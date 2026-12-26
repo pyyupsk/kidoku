@@ -278,6 +278,22 @@ const bot = new Bot<Env>().route(staff).text('ping', 'pong');
 
 Middleware covers only the routes after it, so put it before the routes that it protects. It runs when one of them matches.
 
+## Deploy a change
+
+```sh
+bun run deploy
+```
+
+After a deploy, a chat that is active can run your old code for up to 5 minutes, because Cloudflare [lets a running Durable Object finish first](https://developers.cloudflare.com/durable-objects/deployments/durable-objects-code-updates/). This includes the values from `env`, such as the id of your staff group. Other chats use the new code at once.
+
+If you test a change or fix an urgent bug, make every chat use the new code at once:
+
+```sh
+bun run deploy --durable-objects-code-update-mode immediate
+```
+
+This stops the answers that are in progress. kidoku starts them again from the stored messages, so a handler can run twice.
+
 ## When something fails
 
 | What happens                                  | What kidoku does                                                     |
