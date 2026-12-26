@@ -18,7 +18,7 @@
   "options": {
     "typeAware": true
   },
-  "ignorePatterns": [".cloudflare"],
+  "ignorePatterns": [".cloudflare", "dist"],
   "rules": {
     "filename/single-dash": "error",
     "spacing/padding": "error",

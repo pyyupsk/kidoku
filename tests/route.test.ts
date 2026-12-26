@@ -1,7 +1,8 @@
 import { runInDurableObject } from 'cloudflare:test';
 import { env, exports } from 'cloudflare:workers';
-import { Bot } from 'kidoku';
 import { expect, it, vi } from 'vitest';
+
+import { Bot } from '#bot';
 
 async function ask(bot: Bot<Env>, text: string) {
   vi.restoreAllMocks();

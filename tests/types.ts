@@ -1,4 +1,4 @@
-import { Bot } from 'kidoku';
+import { Bot } from '#bot';
 
 // Only `tsc` reads this file. Each line marked as an error must stay one.
 export const bot = new Bot()

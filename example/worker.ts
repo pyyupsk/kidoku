@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
-import { Bot, buttons, choices, image } from 'kidoku';
+
+import { Bot, buttons, choices, image } from '#bot';
 
 const orders = new Bot<Env>()
   .text('สั่ง :item', ({ params }) => {

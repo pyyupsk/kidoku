@@ -1,7 +1,8 @@
 import { reset, runInDurableObject } from 'cloudflare:test';
 import { env, exports } from 'cloudflare:workers';
-import { Bot } from 'kidoku';
 import { afterEach, expect, it, vi } from 'vitest';
+
+import { Bot } from '#bot';
 
 import { countWaiting, mockLine, readSent, send, textEvent } from './support';
 
