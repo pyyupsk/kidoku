@@ -1,7 +1,6 @@
 import { Hono } from 'hono';
-
-import { action, Bot, buttons, choices, image } from '#bot';
-import { handoff } from '#handoff';
+import { action, Bot, buttons, choices, image } from 'kidoku';
+import { handoff } from 'kidoku/handoff';
 
 const buy = action('buy/:item/:size');
 

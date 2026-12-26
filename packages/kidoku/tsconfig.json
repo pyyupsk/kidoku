@@ -11,7 +11,8 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["@cloudflare/vitest-plugin/types"]
+    "types": ["@cloudflare/vitest-plugin/types"],
+    "paths": { "kidoku": ["./src/bot.ts"], "kidoku/handoff": ["./src/handoff.ts"] }
   },
   "include": ["src", "example", "tests", "*.ts", ".cloudflare/types"]
 }

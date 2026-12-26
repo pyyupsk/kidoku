@@ -2,6 +2,7 @@ import { cloudflareTest } from '@cloudflare/vitest-plugin';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  resolve: { tsconfigPaths: true }, // the example then tests src, and not dist
   test: { setupFiles: './tests/setup.ts' },
   plugins: [
     cloudflareTest({

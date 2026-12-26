@@ -3,7 +3,8 @@
   "private": true,
   "workspaces": [
     "packages/*",
-    "packages/create-kidoku/template"
+    "packages/create-kidoku/template",
+    "examples/*"
   ],
   "type": "module",
   "scripts": {
@@ -14,7 +15,7 @@
     "lint": "oxlint --deny-warnings && markdownlint-cli2",
     "release": "test -z \"$(git status --short)\" || (echo \"Commit your changes first.\" && exit 1) && bumpp --recursive --all --execute \"bun install\"",
     "test": "bun run --filter './packages/*' test",
-    "typecheck": "bun run --filter './packages/*' typecheck"
+    "typecheck": "bun run --filter './packages/*' --filter './examples/*' typecheck"
   },
   "devDependencies": {
     "bumpp": "12.3.0",

@@ -1,0 +1,27 @@
+{
+  "name": "ai-shop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "cf build",
+    "deploy": "cf deploy --secrets-file .dev.vars",
+    "dev": "cf dev",
+    "login": "cf auth login",
+    "typecheck": "cf workers types && tsc"
+  },
+  "dependencies": {
+    "@ai-sdk/provider": "^4.0.43",
+    "@kidoku/ai": "*",
+    "agents": "^0.38.1",
+    "ai": "^7.1.20",
+    "hono": "^5.0.6",
+    "kidoku": "*",
+    "zod": "^4.1.8"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "cf": "^1.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

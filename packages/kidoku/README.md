@@ -12,7 +12,7 @@ Never leave a customer on read. kidoku is a TypeScript framework for LINE bots o
 - 日本語: Cloudflare Workers と Hono で LINE Bot（LINE公式アカウント）を作る TypeScript フレームワークです。AI の返信が遅くて replyToken の期限が切れても、プッシュメッセージで返信します。
 - 繁體中文：用 Cloudflare Workers 和 Hono 製作 LINE Bot（LINE 官方帳號）的 TypeScript 框架。AI 回覆太慢、reply token 過期時，會改用推播訊息回覆。
 
-[🤖 Example bot](https://github.com/pyyupsk/kidoku/blob/main/packages/kidoku/example/worker.ts) · [📝 Changelog](https://github.com/pyyupsk/kidoku/releases) · [🐛 Issues](https://github.com/pyyupsk/kidoku/issues)
+[🤖 Example bot](https://github.com/pyyupsk/kidoku/blob/main/packages/kidoku/example/worker.ts) · [🛍️ AI shop](https://github.com/pyyupsk/kidoku/tree/main/examples/ai-shop#readme) · [📝 Changelog](https://github.com/pyyupsk/kidoku/releases) · [🐛 Issues](https://github.com/pyyupsk/kidoku/issues)
 
 ## Features
 
