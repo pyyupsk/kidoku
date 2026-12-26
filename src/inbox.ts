@@ -6,12 +6,21 @@ import { LineError, reply } from './line';
 
 type Keys = { LINE_CHANNEL_ACCESS_TOKEN: string };
 
-type Todo = { event: AnyEvent; messages?: messagingApi.Message[]; tries: number };
+type Todo = {
+  event: AnyEvent;
+  messages?: messagingApi.Message[];
+  tries: number;
+  crashed?: boolean;
+};
 
 export type InboxObject<B> = DurableObject<B> & { receive(event: AnyEvent): Promise<void> };
 
 // Each wait is twice the last one, so the last try comes about 18 hours after the first.
 const MAX_TRIES = 17;
+
+function waitAfter(tries: number) {
+  return tries === 0 ? 0 : 1000 * 2 ** (tries - 1);
+}
 
 export function createInbox<B extends Keys>(
   createMessages: (event: AnyEvent, env: B) => Promise<messagingApi.Message[]>,
@@ -33,34 +42,45 @@ export function createInbox<B extends Keys>(
     }
 
     override async alarm() {
-      const waits: number[] = [];
+      const todos = [...(await this.ctx.storage.list<Todo>({ prefix: 'todo:' }))];
 
-      // One at a time, so answers keep the order of the messages.
-      for (const [key, todo] of await this.ctx.storage.list<Todo>({ prefix: 'todo:' })) {
-        // oxlint-disable-next-line no-await-in-loop
-        const wait = await this.#settle(key, todo);
+      // A message that stopped the Worker goes last, so it cannot hold back the others.
+      todos.sort(([, a], [, b]) => Number(a.crashed ?? false) - Number(b.crashed ?? false));
 
-        if (wait !== null) {
-          waits.push(wait);
-        }
+      // Set before the work starts, because a stopped Worker cannot set it.
+      await this.#schedule(1);
+
+      for (const [key, todo] of todos) {
+        // oxlint-disable-next-line no-await-in-loop -- answers keep the order of the messages
+        await this.#settle(key, todo);
       }
 
-      // A message that came in during this run has set an earlier alarm.
-      if (waits.length > 0 && (await this.ctx.storage.getAlarm()) === null) {
-        await this.ctx.storage.setAlarm(Date.now() + Math.min(...waits));
-      }
+      await this.#schedule(0);
     }
 
-    // Returns how long to wait before the next try, or null when there is none.
-    async #settle(key: string, todo: Todo) {
-      const { event } = todo;
-      const tries = todo.tries + 1;
-      let { messages } = todo;
+    async #schedule(extraTries: number) {
+      const todos = await this.ctx.storage.list<Todo>({ prefix: 'todo:' });
+      const waits = [...todos.values()].map(({ tries }) => waitAfter(tries + extraTries));
+
+      await (waits.length > 0
+        ? this.ctx.storage.setAlarm(Date.now() + Math.min(...waits))
+        : this.ctx.storage.deleteAlarm());
+    }
+
+    async #settle(key: string, { event, messages: saved, tries: failed }: Todo) {
+      const tries = failed + 1;
+      let messages = saved;
 
       try {
+        if (tries > MAX_TRIES) {
+          throw new Error('No tries left');
+        }
+
+        await this.ctx.storage.put<Todo>(key, { event, messages, tries, crashed: true });
+
         if (!messages) {
           messages = await createMessages(event, this.env);
-          await this.ctx.storage.put<Todo>(key, { ...todo, messages });
+          await this.ctx.storage.put<Todo>(key, { event, messages, tries, crashed: true });
         }
 
         if (messages.length > 0) {
@@ -73,10 +93,10 @@ export function createInbox<B extends Keys>(
         const refused = error instanceof LineError && error.status === 400;
         console.error(`kidoku: try ${tries} to answer ${event.webhookEventId} failed.`, error);
 
-        if (!refused && tries < MAX_TRIES) {
+        if (!refused && tries <= MAX_TRIES) {
           await this.ctx.storage.put<Todo>(key, { event, messages, tries });
 
-          return 1000 * 2 ** todo.tries;
+          return;
         }
       }
 
@@ -84,8 +104,6 @@ export function createInbox<B extends Keys>(
         this.ctx.storage.delete(key),
         this.ctx.storage.put(`done:${event.webhookEventId}`, Date.now()),
       ]);
-
-      return null;
     }
   };
 }
