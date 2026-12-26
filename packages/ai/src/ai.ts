@@ -51,7 +51,10 @@ type Texts = {
   approved: string;
   /** The answer to the staff after they stop the work. */
   denied: string;
-  /** The answer to the customer when a person stops the work and the model returns no text or asks again. */
+  /**
+   * The answer to the customer after they stop the work. With `staff`, the model answers after a no,
+   * and this is the answer when it returns no text or asks again.
+   */
   notDone: string;
   /** The answer to a tap on a request that has a decision, or is older than a day. */
   expired: string;
@@ -365,10 +368,13 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     context: Pick<TextContext<B>, 'env' | 'chat' | 'step'>,
     { event, messages, approvals }: Pending<B>,
     isApproved: boolean,
-  ) {
-    const reason = staff
-      ? 'The staff did not allow this. It was not done. Tell the customer.'
-      : 'The customer did not allow this. It was not done.';
+  ): Promise<Result> {
+    // The customer said no, and some models then say that the work is done.
+    if (!isApproved && !staff) {
+      return { messages, requests: [], needsPerson: false, text: says.notDone };
+    }
+
+    const reason = 'The staff did not allow this. It was not done. Tell the customer.';
     const result = await ask({ ...context, event }, [
       ...messages,
       createAnswer(

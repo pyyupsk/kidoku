@@ -75,39 +75,11 @@ it('asks the customer, then does the work once', async () => {
   expect(JSON.stringify(model.doGenerateCalls[2]?.prompt)).toContain('You get 500 baht.');
 });
 
-it.each([
-  ['customer', {}, 'U1', undefined],
-  ['staff', { staff: () => 'C-staff' }, 'C-staff', group],
-])('does not do the work when the %s says no, and tells the model who', async (...row) => {
-  const [who, options, chat, source] = row;
+const notDone = 'This was not allowed, so it was not done.';
+
+it('tells the customer itself after their own no, so the model cannot say that it is done', async () => {
   const line = mockLine();
-  const { model, bot } = createBot([ask, 'Fine, no refund.'], options);
-
-  await openChat(bot, ({ say }) => say('refund please'));
-  await openChat(
-    bot,
-    async ({ tap, alarm }) => {
-      await tap(readButtons(line)[1], source);
-      await alarm();
-    },
-    chat,
-  );
-
-  expect(refund).not.toHaveBeenCalled();
-  expect(model.doGenerateCalls[1]?.prompt.at(-1)?.content).toEqual([
-    expect.objectContaining({
-      output: {
-        type: 'execution-denied',
-        reason: expect.stringContaining(`The ${who} did not allow this.`),
-      },
-    }),
-  ]);
-  expect(readAnswers(line)).toContainEqual(['Fine, no refund.']);
-});
-
-it('tells the customer about a no when the model says nothing', async () => {
-  const line = mockLine();
-  const { model, bot } = createBot([ask, '', 'Bye.']);
+  const { model, bot } = createBot([ask, 'Bye.']);
 
   await openChat(bot, async ({ say, tap }) => {
     await say('refund please');
@@ -115,9 +87,38 @@ it('tells the customer about a no when the model says nothing', async () => {
     await say('thanks');
   });
 
-  const text = 'This was not allowed, so it was not done.';
-  expect(readAnswers(line).slice(1)).toEqual([[text], ['Bye.']]);
-  expect(JSON.stringify(model.doGenerateCalls[2]?.prompt)).toContain(text);
+  expect(refund).not.toHaveBeenCalled();
+  expect(readAnswers(line).slice(1)).toEqual([[notDone], ['Bye.']]);
+  expect(JSON.stringify(model.doGenerateCalls[1]?.prompt)).toContain(notDone);
+});
+
+it.each([
+  ['Fine, no refund.', 'Fine, no refund.'],
+  ['', notDone],
+])('tells the model that the staff said no, and answers %j with %j', async (reply, answer) => {
+  const line = mockLine();
+  const { model, bot } = createBot([ask, reply], { staff: () => 'C-staff' });
+
+  await openChat(bot, ({ say }) => say('refund please'));
+  await openChat(
+    bot,
+    async ({ tap, alarm }) => {
+      await tap(readButtons(line)[1], group);
+      await alarm();
+    },
+    'C-staff',
+  );
+
+  expect(refund).not.toHaveBeenCalled();
+  expect(model.doGenerateCalls[1]?.prompt.at(-1)?.content).toEqual([
+    expect.objectContaining({
+      output: {
+        type: 'execution-denied',
+        reason: expect.stringContaining('The staff did not allow this.'),
+      },
+    }),
+  ]);
+  expect(readAnswers(line).at(-1)).toEqual([answer]);
 });
 
 it('does not ask the staff again for work that they did not allow', async () => {
@@ -145,19 +146,21 @@ it('does not ask the staff again for work that they did not allow', async () => 
 
 it('asks for other work after a no, but never goes back to the first', async () => {
   const line = mockLine();
-  const { bot } = createBot([ask, { tools: { coupon: {} } }, ask]);
+  const { bot } = createBot([ask, { tools: { coupon: {} } }, ask], { staff: () => 'C-staff' });
 
-  await openChat(bot, async ({ say, tap }) => {
-    await say('refund please');
-    await tap(readButtons(line)[1]);
-    await tap(readButtons(line)[1]);
-  });
+  await openChat(bot, ({ say }) => say('refund please'));
+  await openChat(
+    bot,
+    async ({ tap, alarm }) => {
+      await tap(readButtons(line)[1], group);
+      await tap(readButtons(line)[1], group);
+      await alarm();
+    },
+    'C-staff',
+  );
 
-  expect(readAnswers(line)).toEqual([
-    [undefined],
-    [undefined],
-    ['This was not allowed, so it was not done.'],
-  ]);
+  expect(readSent(line).flatMap(({ messages }) => messages.filter(isCard))).toHaveLength(2);
+  expect(readAnswers(line).at(-1)).toEqual([notDone]);
 });
 
 it('asks the staff, and only they can decide', async () => {
