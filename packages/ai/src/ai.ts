@@ -4,6 +4,7 @@ import { isCardValid, readName } from 'kidoku/card';
 
 import { type Agent, runAgent } from '#lib/agent';
 import {
+  asksAgain,
   createRequest,
   type Describe,
   describe,
@@ -49,7 +50,7 @@ type Texts = {
   approved: string;
   /** The answer to the staff after they stop the work. */
   denied: string;
-  /** The answer to the customer when a person stops the work and the model returns no text. */
+  /** The answer to the customer when a person stops the work and the model returns no text or asks again. */
   notDone: string;
   /** The answer to a tap on a request that has a decision, or is older than a day. */
   expired: string;
@@ -272,6 +273,26 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     };
   }
 
+  async function decide(
+    context: Pick<TextContext<B>, 'env' | 'chat' | 'step'>,
+    { event, messages, approvals }: Pending<B>,
+    isApproved: boolean,
+  ) {
+    const result = await ask({ ...context, event }, [
+      ...messages,
+      createDecision(approvals, isApproved),
+    ]);
+
+    if (isApproved) {
+      return result;
+    }
+
+    // Some models ask again after a no, or say nothing.
+    return asksAgain(result.messages, result.requests)
+      ? { ...result, requests: [], text: says.notDone }
+      : { ...result, text: result.text || says.notDone };
+  }
+
   return {
     async answer(context) {
       const { event, chat } = context;
@@ -345,20 +366,15 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
       }
 
       await customer.delete(key);
-      const result = await ask({ env, event: pending.event, chat: customer, step }, [
-        ...pending.messages,
-        createDecision(pending.approvals, tap.approved),
-      ]);
+      const result = await decide({ env, chat: customer, step }, pending, tap.approved);
 
       if (!result.needsPerson && result.requests.length > 0) {
         return hold(event.webhookEventId, { env, event: pending.event, chat: customer }, result);
       }
 
-      // Some models say nothing after a no.
-      const spoken = result.text || (tap.approved ? '' : says.notDone);
       const text = result.needsPerson
         ? await callStaff({ env, event: pending.event, chat: customer, pushNow })
-        : spoken;
+        : result.text;
 
       if (text) {
         await remember(customer, [...(turns ?? []), { role: 'assistant', content: text }]);

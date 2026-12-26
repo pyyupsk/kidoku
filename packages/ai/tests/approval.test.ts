@@ -30,8 +30,9 @@ function createBot(replies: Parameters<typeof createModel>[0], options: Options 
             execute: ({ amount }) => refund(chat.id, amount, event.message.text),
           }),
           find: tool({ inputSchema: z.object({}), execute: () => find() }),
+          coupon: tool({ inputSchema: z.object({}), execute: () => 'sent' }),
         },
-        toolApproval: { refund: 'user-approval' },
+        toolApproval: { refund: 'user-approval', coupon: 'user-approval' },
       }),
     ...options,
   });
@@ -116,6 +117,46 @@ it('tells the customer about a no when the model says nothing', async () => {
   const text = 'This was not allowed, so it was not done.';
   expect(readAnswers(line).slice(1)).toEqual([[text], ['Bye.']]);
   expect(JSON.stringify(model.doGenerateCalls[2]?.prompt)).toContain(text);
+});
+
+it('does not ask the staff again for work that they did not allow', async () => {
+  const line = mockLine();
+  const { bot } = createBot([ask, { tools: { refund: { amount: 400 } } }], {
+    staff: () => 'C-staff',
+  });
+
+  await openChat(bot, ({ say }) => say('refund please'));
+  await openChat(
+    bot,
+    async ({ tap, alarm }) => {
+      await tap(readButtons(line)[1], group);
+      await alarm();
+    },
+    'C-staff',
+  );
+
+  expect(readSent(line).flatMap(({ messages }) => messages.filter(isCard))).toHaveLength(1);
+  expect(readAnswers(line).slice(2)).toEqual([
+    ['Not allowed. The customer gets the answer.'],
+    ['This was not allowed, so it was not done.'],
+  ]);
+});
+
+it('asks for other work after a no, but never goes back to the first', async () => {
+  const line = mockLine();
+  const { bot } = createBot([ask, { tools: { coupon: {} } }, ask]);
+
+  await openChat(bot, async ({ say, tap }) => {
+    await say('refund please');
+    await tap(readButtons(line)[1]);
+    await tap(readButtons(line)[1]);
+  });
+
+  expect(readAnswers(line)).toEqual([
+    [undefined],
+    [undefined],
+    ['This was not allowed, so it was not done.'],
+  ]);
 });
 
 it('asks the staff, and only they can decide', async () => {

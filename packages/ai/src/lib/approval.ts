@@ -31,6 +31,24 @@ export function findRequests(messages: ModelMessage[]): Request[] {
   });
 }
 
+// The input does not count, because a model can ask for the same work with another amount.
+export function asksAgain(messages: ModelMessage[], requests: Request[]) {
+  const denied = new Set(
+    messages
+      .flatMap((message) => (message.role === 'tool' ? message.content : []))
+      .flatMap((part) =>
+        part.type === 'tool-approval-response' && !part.approved ? [part.approvalId] : [],
+      ),
+  );
+  const tools = new Set(
+    findRequests(messages)
+      .filter(({ id }) => denied.has(id))
+      .map(({ tool }) => tool),
+  );
+
+  return requests.some(({ tool }) => tools.has(tool));
+}
+
 const MAX_CARD_SIZE = 25_000; // LINE takes 30 KB
 
 export type Describe = (request: {
