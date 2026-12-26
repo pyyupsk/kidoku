@@ -8,6 +8,7 @@ type Part = Exclude<ModelMessage['content'], string>[number];
 type AgentStep = { messages: ModelMessage[]; text: string };
 
 export type Agent = {
+  tools?: object; // the AI SDK gives undefined for an agent without tools, although its type says no
   generate(options: {
     messages: ModelMessage[];
     abortSignal: AbortSignal;

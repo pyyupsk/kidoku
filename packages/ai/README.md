@@ -16,7 +16,7 @@ Answer LINE messages with AI. It connects an agent of the [AI SDK](https://ai-sd
 bun add @kidoku/ai ai zod workers-ai-provider
 ```
 
-This example uses [Workers AI](https://developers.cloudflare.com/workers-ai/). Add `AI: bindings.ai()` to `env` in `cloudflare.config.ts`. Any other [model of the AI SDK](https://ai-sdk.dev/providers/ai-sdk-providers) works too.
+This example uses [Workers AI](https://developers.cloudflare.com/workers-ai/). Add `AI: bindings.ai({ dev: { remote: true } })` to `env` in `cloudflare.config.ts`. The model always runs on Cloudflare, also in `cf dev`, so run `cf auth login` first. Any other [model of the AI SDK](https://ai-sdk.dev/providers/ai-sdk-providers) works too.
 
 ```ts
 import { ai } from '@kidoku/ai';
@@ -142,6 +142,7 @@ const bot = new Bot<Env>({ plugins: [person, assistant] })
 
 The customer gets the `wait` text of `handoff`, your staff get its card, and the bot stays silent in this chat for 30 minutes. The card shows the last message of the customer.
 
+- Set `handoff` in `ai()`. Without it, kidoku logs an error for the first message and does not ask the model
 - Keep the name `callPerson` in `tools`, because kidoku looks for it
 - Put `person` in `plugins`, or the bot keeps answering while your staff talk
 - Keep a route such as `talk to a person`, because it works even when the model fails or the chat is over its limit

@@ -140,6 +140,10 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
   function ask({ env, event, chat, step }: Omit<TextContext<B>, 'push'>, messages: ModelMessage[]) {
     const assistant = agent(env, { event, chat });
 
+    if (!handoff && 'callPerson' in (assistant.tools ?? {})) {
+      throw new Error('kidoku: the agent has the tool `callPerson`, but ai() has no `handoff`.');
+    }
+
     return runAgent(
       async (options) => {
         const [result] = await Promise.all([

@@ -138,13 +138,14 @@ it('hands over the chat of the customer after the staff decide', async () => {
   );
 });
 
-it('says how to fix an assistant without a handoff', async () => {
+it('says how to fix an assistant without a handoff, before it asks the model', async () => {
   const logs = vi.spyOn(console, 'error').mockImplementation(() => {});
   mockLine();
-  const model = createModel([call]);
+  const model = createModel(['Hello.']);
   const { answer } = ai<Env>({ agent: () => new ToolLoopAgent({ model, tools: { callPerson } }) });
 
-  await openChat(new Bot<Env>().text(answer), ({ say }) => say('help'));
+  await openChat(new Bot<Env>().text(answer), ({ say }) => say('hi'));
 
+  expect(model.doGenerateCalls).toEqual([]);
   expect(String(logs.mock.calls[0]?.[1])).toContain('`handoff`');
 });
