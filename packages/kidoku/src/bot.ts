@@ -61,6 +61,7 @@ type Tools = {
   /**
    * Runs `run` and saves its result at once. If the handler fails later and runs again, it gets the
    * saved result and `run` does not run again. Use a different name for each step of a handler.
+   * A step that takes more than 2 minutes can run again.
    * Do not call `push` or `chat.set` in `run`, because the next run would skip them.
    */
   step: Step;

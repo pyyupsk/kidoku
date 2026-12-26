@@ -234,7 +234,7 @@ const assistant = ai<Env>({
 
 - The messages of your customers go to the company that runs the model. Tell your customers, and ask them not to send secrets
 - If an answer takes more than about a minute, kidoku sends it as a push message, which counts toward your message quota
-- If the model fails, kidoku asks again for about 18 hours, up to 17 times. The customer gets no message in that time
+- If the model fails, or one step of the agent with its tools takes more than 2 minutes, kidoku asks again for about 18 hours, up to 17 times. The customer gets no message in that time
 - LINE shows the typing animation only in a chat with one person, for up to 60 seconds
 - A long answer becomes up to five messages of 5,000 characters. The rest is cut
 

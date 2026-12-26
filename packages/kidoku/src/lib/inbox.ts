@@ -34,12 +34,36 @@ export type CreateWork<B> = (
 // kidoku does not try again after this one, because the work of the step is done.
 class UnsavedStepError extends Error {}
 
+class SlowError extends Error {}
+
 type InboxObject<B> = DurableObject<B> & NoteStore & { receive(event: AnyEvent): Promise<void> };
 
 const MAX_TRIES = 17; // about 18 hours
 
 // LINE can repeat an event, so its id stays for a day.
 const DAY = 24 * 60 * 60 * 1000;
+
+const MAX_WAIT = 2 * 60_000; // for each step, and for the work between two steps
+
+// Stops the wait for a handler. JavaScript cannot stop its code, so its next step fails.
+function createTimer() {
+  const { promise, reject } = Promise.withResolvers<never>();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let isStopped = false;
+
+  return {
+    late: promise,
+    isStopped: () => isStopped,
+    clear: () => clearTimeout(timer),
+    restart() {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        isStopped = true;
+        reject(new SlowError('kidoku: the handler made no progress for 2 minutes.'));
+      }, MAX_WAIT);
+    },
+  };
+}
 
 function timeAfter(tries: number) {
   return Date.now() + 1000 * 2 ** (tries - 1);
@@ -152,10 +176,14 @@ export function createInbox<B extends Keys>(
       }
     }
 
-    #createStep({ webhookEventId }: AnyEvent): Step {
+    #createStep({ webhookEventId }: AnyEvent, timer: ReturnType<typeof createTimer>): Step {
       const names = new Set<string>();
 
       return async (name, run) => {
+        if (timer.isStopped()) {
+          throw new SlowError(`kidoku: step "${name}" came too late.`);
+        }
+
         if (names.has(name)) {
           throw new Error(`kidoku: two steps of one handler have the name "${name}".`);
         }
@@ -168,7 +196,20 @@ export function createInbox<B extends Keys>(
           return saved.value;
         }
 
+        timer.restart();
         const result = await run();
+
+        // A late result still helps the next run, but only if that run did not get its own.
+        if (timer.isStopped()) {
+          const todo = `todo:${webhookEventId}`;
+          const found = await this.ctx.storage.get([todo, key]);
+
+          if (!found.has(todo) || found.has(key)) {
+            throw new SlowError(`kidoku: step "${name}" ended too late.`);
+          }
+        } else {
+          timer.restart();
+        }
 
         try {
           const value = structuredClone(result); // the same copy that a later run gets
@@ -181,6 +222,23 @@ export function createInbox<B extends Keys>(
           });
         }
       };
+    }
+
+    async #runHandler(event: AnyEvent) {
+      const timer = createTimer();
+      timer.restart();
+
+      try {
+        return await Promise.race([
+          timer.late,
+          createWork(event, this.env, {
+            readNote: (name) => this.readNote(name),
+            step: this.#createStep(event, timer),
+          }),
+        ]);
+      } finally {
+        timer.clear();
+      }
     }
 
     async #settle(key: string, todo: Todo) {
@@ -198,10 +256,7 @@ export function createInbox<B extends Keys>(
         await this.ctx.storage.put<Todo>(key, started);
 
         if (!answer) {
-          const work = await createWork(event, this.env, {
-            readNote: (name) => this.readNote(name),
-            step: this.#createStep(event),
-          });
+          const work = await this.#runHandler(event);
           const created = { messages: work.messages, retryKey: crypto.randomUUID() };
 
           // All or nothing, so a handler that runs again cannot push or count twice.
@@ -235,6 +290,7 @@ export function createInbox<B extends Keys>(
             answer,
             tries,
             nextTry: timeAfter(tries),
+            crashed: error instanceof SlowError,
           });
 
           return;

@@ -149,8 +149,9 @@ kidoku saves the result of each step at once. If `sendReceipt` fails, the next r
 
 - Give each step of a handler its own name. In a loop, put the item in the name, for example `` `save ${item.id}` ``
 - A result can be anything that `structuredClone` copies, up to 8 MB, so return `await response.json()` and not the `Response`. If kidoku cannot save a result, it logs the reason and does not run the handler again. The customer then gets no answer
+- Each step has 2 minutes, and so has the work between two steps. After that, kidoku runs the handler again, but it cannot stop the old code. Give your own `fetch` calls a shorter limit, for example `signal: AbortSignal.timeout(10_000)`
 - Do not call `push` or `chat.set` in a step, because the next run skips them. Call them after it
-- A step can still run twice if the Worker stops after the work is done and before the result is saved. For payments, also send an id such as `event.webhookEventId` to the other service, so that it can refuse the second request
+- A step can still run twice if it takes more than 2 minutes, or if the Worker stops after the work is done and before the result is saved. For payments, also send an id such as `event.webhookEventId` to the other service, so that it can refuse the second request
 
 ## Tell another chat
 
@@ -304,6 +305,7 @@ This stops the answers that are in progress. kidoku starts them again from the s
 | What happens                                  | What kidoku does                                                       |
 | --------------------------------------------- | ---------------------------------------------------------------------- |
 | LINE is down, or your handler throws          | Tries again after 1 second, then 2, then 4, for about 18 hours         |
+| Your handler makes no progress for 2 minutes  | Stops the wait, answers newer messages, and tries again                |
 | The Worker stops in the middle of an answer   | Starts again from the stored message                                   |
 | Your handler or the AI is slow                | Answers LINE before the handler runs, so the webhook does not time out |
 | The reply token expired, after about 1 minute | Sends a push message, which counts toward your message quota           |
@@ -312,7 +314,7 @@ This stops the answers that are in progress. kidoku starts them again from the s
 
 To spend no quota on late answers, use `new Bot({ push: false })`. The customer then does not get them. `push` in a handler still works.
 
-Your handler can run twice if it throws, or if the Worker stops before the answer is saved. If it takes an order or a payment, put that work in a [step](#do-work-once).
+Your handler can run twice if it throws, if it takes too long, or if the Worker stops before the answer is saved. If it takes an order or a payment, put that work in a [step](#do-work-once).
 
 ## Limits
 
