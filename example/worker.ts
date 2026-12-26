@@ -1,15 +1,15 @@
 import { Hono } from 'hono';
 
-import { Bot, buttons, choices, image } from '#bot';
+import { action, Bot, buttons, choices, image } from '#bot';
+
+const buy = action('buy/:item/:size');
 
 const orders = new Bot<Env>()
-  .text('สั่ง :item', ({ params }) => {
-    const item = params.item.replaceAll('/', '%2F');
-
-    return choices(`${params.item} ไซซ์ไหนครับ`, { S: `buy/${item}/S`, M: `buy/${item}/M` });
-  })
+  .text('สั่ง :item', ({ params: { item } }) =>
+    choices(`${item} ไซซ์ไหนครับ`, { S: buy({ item, size: 'S' }), M: buy({ item, size: 'M' }) }),
+  )
   .text(/^#(?<id>\d+)$/, ({ params }) => `กำลังเช็กออเดอร์ ${params.id} ครับ`)
-  .postback('buy/:item/:size', ({ params }) => `รับ ${params.item} ไซซ์ ${params.size} แล้วครับ`);
+  .postback(buy, ({ params }) => `รับ ${params.item} ไซซ์ ${params.size} แล้วครับ`);
 
 const staff = new Bot<Env>()
   .use(({ event }, next) => (event.source?.userId === 'U-staff' ? next() : 'เฉพาะพนักงานครับ'))

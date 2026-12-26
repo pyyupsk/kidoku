@@ -1,4 +1,4 @@
-import { Bot } from '#bot';
+import { action, Bot, choices } from '#bot';
 
 // Only `tsc` reads this file. Each line marked as an error must stay one.
 export const bot = new Bot()
@@ -35,3 +35,23 @@ export const bot = new Bot()
   .text('ping', { type: 'nope' })
   // @ts-expect-error the answer is missing
   .text('ping');
+
+const buy = action('buy/:item/:size');
+const help = action('help');
+
+export const question = choices('?', { S: buy({ item: 'shirt', size: 'S' }), Help: help() });
+
+// @ts-expect-error the size is missing
+buy({ item: 'shirt' });
+// @ts-expect-error the pattern has no such name
+buy({ item: 'shirt', size: 'S', color: 'red' });
+// @ts-expect-error the pattern has no names
+help({ item: 'shirt' });
+// @ts-expect-error an action needs a call
+choices('?', { Help: help });
+
+export const taps = new Bot()
+  .postback(buy, ({ params }) => params.item + params.size)
+  .postback(help, 'We are here.')
+  // @ts-expect-error the pattern has no such name
+  .postback(buy, ({ params }) => params.color);

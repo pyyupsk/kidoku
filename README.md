@@ -35,15 +35,17 @@ bun add -D cf vite @cloudflare/vite-plugin typescript
 ```ts
 // src/index.ts
 import { Hono } from 'hono';
-import { Bot, choices } from 'kidoku';
+import { action, Bot, choices } from 'kidoku';
+
+const size = action('size/:size');
 
 const bot = new Bot<Env>()
   .follow('Thanks for adding us!')
   .text('ping', 'pong')
   .text('order :item', ({ params }) =>
-    choices(`Which size of ${params.item}?`, { S: 'size/S', M: 'size/M' }),
+    choices(`Which size of ${params.item}?`, { S: size({ size: 'S' }), M: size({ size: 'M' }) }),
   )
-  .postback('size/:size', ({ params }) => `Size ${params.size}, got it.`)
+  .postback(size, ({ params }) => `Size ${params.size}, got it.`)
   .text(({ event }) => `You said: ${event.message.text}`);
 
 const app = new Hono<{ Bindings: Env }>();
@@ -113,7 +115,7 @@ The first route that matches gives the answer. Without a pattern, a route matche
 | ----------------------------- | --------------------------------------------------------------- |
 | `.text('order :item', ...)`   | The whole text, in upper or lower case. `:item` can have spaces |
 | `.text(/^#(?<id>\d+)$/, ...)` | A regex, with its named groups in `params`                      |
-| `.postback('buy/:id', ...)`   | The data of a tapped button. `:id` stops at `/`                 |
+| `.postback(size, ...)`        | A tap on a button made with that `action()`                     |
 | `.follow(...)`                | A new friend, or one who unblocked the account                  |
 | `.on('sticker', ...)`         | A `sticker`, `image`, `video`, `audio`, `file` or `location`    |
 
@@ -124,18 +126,20 @@ A handler gets `event`, `env` and `params`, and can be async.
 An answer is a text, a [LINE message object](https://developers.line.biz/en/reference/messaging-api/#message-objects), a list of up to five of them, or `null` to say nothing:
 
 ```ts
-import { Bot, buttons, choices, image } from 'kidoku';
+import { action, Bot, buttons, choices, image } from 'kidoku';
+
+const size = action('size/:size');
 
 new Bot<Env>()
   .text('menu', ['Today:', image('https://example.com/menu.jpg')])
   .text('contact', buttons('Contact us', { Call: 'tel:021234567', Web: 'https://example.com' }))
-  .text('size', choices('Which size?', { S: 'size/S', M: 'size/M' }))
+  .text('size', choices('Which size?', { S: size({ size: 'S' }), M: size({ size: 'M' }) }))
   .text('thanks', null);
 ```
 
 `choices` shows quick replies, which disappear after a tap. `buttons` shows a card that stays in the chat. A button with a URL or a `tel:` link opens it, and any other value goes to `.postback()`.
 
-If a value in a postback can contain `/`, write it as `%2F`. kidoku turns it back.
+`action` names the data of a button once. TypeScript then checks the button and `params` in `.postback()` against the same pattern, and a value can contain `/`. A plain string such as `'size/S'` works too, but TypeScript does not check it, and you must write `/` in a value as `%2F`.
 
 ## Split a bot
 

@@ -75,7 +75,7 @@ it('opens links from buttons', async () => {
   });
 });
 
-it.each(['เสื้อ ดำ', 'เสื้อ/กางเกง', 'เสื้อ 50%'])('takes an order for "%s"', async (item) => {
+it.each(['เสื้อ ดำ', 'เสื้อ/กางเกง', 'เสื้อ 50%', 'เสื้อ %2F'])('takes an order for "%s"', async (item) => {
   const [question] = await readAnswer(textEvent(`สั่ง ${item}`, customer));
   const [, medium] = question.quickReply.items;
 

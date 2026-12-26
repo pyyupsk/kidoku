@@ -16,9 +16,11 @@ type Names<P extends string> = P extends `${string}:${infer Rest}`
 
 export type Params<P extends string> = Record<Names<P>, string>;
 
+const NAME = /:([a-z_]\w*)/i;
+
 function compile(pattern: string, value: string, flags: string) {
   const source = pattern
-    .split(/:([a-z_]\w*)/i)
+    .split(NAME)
     .map((part, index) => (index % 2 ? value.replace('?<>', `?<${part}>`) : RegExp.escape(part)))
     .join('');
 
@@ -46,6 +48,15 @@ function decode(value: string) {
   } catch {
     return value;
   }
+}
+
+export function fillPath(pattern: string, params: Record<string, string>) {
+  return pattern
+    .split(NAME)
+    .map((part, index) =>
+      index % 2 ? (params[part] ?? '').replaceAll('%', '%25').replaceAll('/', '%2F') : part,
+    )
+    .join('');
 }
 
 export function matchPath(pattern: string): Matcher {

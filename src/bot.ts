@@ -15,6 +15,9 @@ import {
 import { matchAll, type Matcher, matchPath, matchText, type Params } from '#utils/pattern';
 import { isSigned } from '#utils/signature';
 
+import type { Action } from './action';
+
+export { action } from './action';
 export { buttons, choices, image } from './message';
 
 type Message = string | messagingApi.Message;
@@ -103,15 +106,20 @@ export class Bot<B extends Keys = Keys> {
 
   /** Answers every tap on a button that sends data. */
   postback(answer: Respond<B, Events['postback'], unknown>): this;
-  /** Answers a tap whose data matches `pattern`. `:name` stops at `/`, so write `/` in a value as `%2F`. */
+  /** Answers a tap whose data matches an `action()` or a pattern such as `'size/:size'`. */
   postback<P extends string>(
-    pattern: P,
+    pattern: P | Action<P>,
     answer: Answer | Respond<B, Events['postback'], Params<P>>,
   ): this;
-  postback(...args: Args<B, Events['postback'], string>): this {
-    return args.length === 1
-      ? this.#add('postback', matchAll, args[0])
-      : this.#add('postback', matchPath(args[0]), args[1]);
+  postback(...args: Args<B, Events['postback'], string | { pattern: string }>): this {
+    if (args.length === 1) {
+      return this.#add('postback', matchAll, args[0]);
+    }
+
+    const [target, answer] = args;
+    const pattern = typeof target === 'string' ? target : target.pattern;
+
+    return this.#add('postback', matchPath(pattern), answer);
   }
 
   /** Answers a new friend, or one who unblocked the account. */
