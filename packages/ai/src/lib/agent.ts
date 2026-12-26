@@ -1,12 +1,15 @@
 import type { ModelMessage } from 'ai';
 import type { Context } from 'kidoku';
 
+import { findRequests } from './approval';
+
 type AgentStep = { messages: ModelMessage[]; text: string };
 
 export type Agent = {
   generate(options: {
     messages: ModelMessage[];
     abortSignal: AbortSignal;
+    onStepStart: (step: { messages: ModelMessage[] }) => Promise<void>;
     onStepEnd: (step: { response: { messages: ModelMessage[] }; text: string }) => Promise<void>;
   }): PromiseLike<{ text: string }>;
 };
@@ -16,19 +19,31 @@ const MAX_WAIT = 5 * 60_000; // an alarm of a Durable Object can run for 15 minu
 function startAgent(generate: Agent['generate'], messages: ModelMessage[]) {
   let current = Promise.withResolvers<AgentStep>();
   let saved = Promise.withResolvers<void>();
+  let isFirst = true;
+
+  // The agent waits for this, so it does nothing new before kidoku saves the step.
+  async function save(step: AgentStep) {
+    current.resolve(step);
+    await saved.promise;
+  }
 
   async function run() {
     try {
-      const { text } = await generate({
+      const result = await generate({
         messages,
         abortSignal: AbortSignal.timeout(MAX_WAIT),
-        async onStepEnd(step) {
-          current.resolve({ messages: step.response.messages, text: step.text });
-          // The agent waits here, so it does nothing new before kidoku saves this step.
-          await saved.promise;
+        async onStepStart(step) {
+          const results = isFirst ? step.messages.slice(messages.length) : [];
+          isFirst = false;
+
+          // An approved tool runs before the first step.
+          if (results.length > 0) {
+            await save({ messages: results, text: '' });
+          }
         },
+        onStepEnd: ({ response, text }) => save({ messages: response.messages, text }),
       });
-      current.resolve({ messages: [], text });
+      current.resolve({ messages: [], text: result.text });
     } catch (error) {
       current.reject(error);
     }
@@ -70,12 +85,14 @@ export async function runAgent(
     });
     history.push(...added);
 
+    const requests = findRequests(added);
+
     // After the results of tools, the model speaks again.
-    if (added.at(-1)?.role !== 'tool') {
+    if (added.at(-1)?.role !== 'tool' || requests.length > 0) {
       // oxlint-disable-next-line no-await-in-loop -- the loop ends here
       await agent?.end();
 
-      return text.trim();
+      return { text: text.trim(), messages: history, requests };
     }
   }
 }

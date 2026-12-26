@@ -6,6 +6,7 @@ Answer LINE messages with AI. It connects an agent of the [AI SDK](https://ai-sd
 - 💬 Shows that the bot is typing while the model thinks
 - 🔁 Asks the model again when it fails, and does not pay twice for an answer that it has
 - 🛠️ Uses your tools, and does not repeat a finished one when something fails later
+- ✋ Asks a person with two buttons before an important tool runs
 - 💸 Limits the messages of each chat, so that one person cannot use up your money
 
 ## Start
@@ -65,10 +66,51 @@ Take the customer from `chat.id`, and never from the input of a tool. A customer
 kidoku saves each step of the agent, which is one answer of the model together with the results of its tools. If the model fails or the Worker stops later, the agent continues after the last saved step.
 
 - A tool can still run twice if the Worker stops in the middle of its step. For orders and payments, also send an id such as `event.webhookEventId` to the other service, so that it can refuse the second request
-- The model decides when to use a tool, so it can be wrong. Do not give it a tool for work that a person must approve
+- The model decides when to use a tool, so it can be wrong. Let a person [approve](#ask-before-a-tool-runs) work such as a refund
 - If a tool throws, the model sees the text of the error and can tell the customer. Keep secrets out of it
 - Return only what the model needs, because each result costs money and goes to the company that runs the model
 - One message can use the model many times. Set the most steps with `stopWhen: isStepCount(5)` in the `ToolLoopAgent`. The default is 20
+
+## Ask before a tool runs
+
+Name the tool in `toolApproval`, and add the assistant to `plugins`, because it must see the taps on its buttons:
+
+```ts
+import { ai } from '@kidoku/ai';
+import { tool, ToolLoopAgent } from 'ai';
+import { Bot } from 'kidoku';
+import { z } from 'zod';
+
+const assistant = ai<Env>({
+  agent: (env, { chat }) =>
+    new ToolLoopAgent({
+      model: createModel(env),
+      instructions:
+        'You work in a shirt shop. If a person does not allow a refund, do not ask again.',
+      tools: {
+        refund: tool({
+          description: 'Pays money back to this customer.',
+          inputSchema: z.object({ amount: z.number() }),
+          execute: ({ amount }, { toolCallId }) => payBack(env, chat.id, amount, toolCallId),
+        }),
+      },
+      toolApproval: { refund: 'user-approval' },
+    }),
+  staff: (env) => env.STAFF_GROUP,
+  texts: {
+    wait: 'รอพนักงานยืนยันสักครู่นะคะ',
+    request: ({ input, text }) => `ขอคืนเงิน ${JSON.stringify(input)}\nลูกค้าพิมพ์ว่า: ${text}`,
+  },
+});
+
+const bot = new Bot<Env>({ plugins: [assistant] }).text(assistant.answer);
+```
+
+With `staff`, the request goes to that chat, and everyone in it can decide. The customer then gets the answer as a push message. Without `staff`, the customer decides, and in a group only the member who asked.
+
+A decision counts once, and a request ends after a day. The customer can keep writing in that time. `toolCallId` stays the same when an approved tool runs again, so send it to your payment service to pay only once.
+
+If you write your own `request`, show all of `input`. The tool gets exactly that input, and the person must see what they allow.
 
 ## Settings
 

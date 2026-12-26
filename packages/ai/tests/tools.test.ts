@@ -1,59 +1,19 @@
 import { isStepCount, tool, ToolLoopAgent } from 'ai';
-import { MockLanguageModelV4 } from 'ai/test';
 import { Bot } from 'kidoku';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { ai } from '#ai';
 
+import { createModel } from './model';
 import { mockLine, openChat, readAnswers } from './support';
-
-const usage = {
-  inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
-  outputTokens: { total: 1, text: 1, reasoning: undefined },
-};
 
 const order = vi.fn<(customer: string, item: string) => string>();
 
-type Reply = 'order' | 'fail' | 'stop' | (string & {});
+const shirt = { tools: { order: { item: 'shirt' } } };
 
-// Each call of the model takes the next reply.
-function createBot(replies: Reply[], maxSteps = 20) {
-  const model = new MockLanguageModelV4({
-    doGenerate: async () => {
-      const call = model.doGenerateCalls.length;
-      const reply = replies[call - 1] ?? 'no reply left';
-
-      if (reply === 'fail') {
-        throw new Error('overloaded');
-      }
-
-      if (reply === 'stop') {
-        return new Promise(() => {});
-      }
-
-      return reply === 'order'
-        ? {
-            content: [
-              {
-                type: 'tool-call',
-                toolCallId: `call-${call}`,
-                toolName: 'order',
-                input: '{"item":"shirt"}',
-              },
-            ],
-            finishReason: { unified: 'tool-calls', raw: undefined },
-            usage,
-            warnings: [],
-          }
-        : {
-            content: [{ type: 'text', text: reply }],
-            finishReason: { unified: 'stop', raw: undefined },
-            usage,
-            warnings: [],
-          };
-    },
-  });
+function createBot(replies: Parameters<typeof createModel>[0], maxSteps = 20) {
+  const model = createModel(replies);
   const assistant = ai<Env>({
     agent: (_, { chat }) =>
       new ToolLoopAgent({
@@ -79,7 +39,7 @@ beforeEach(() => {
 
 it('uses a tool for this customer, and answers with its result', async () => {
   const line = mockLine();
-  const { model, bot } = createBot(['order', 'Your shirt is on its way.']);
+  const { model, bot } = createBot([shirt, 'Your shirt is on its way.']);
 
   await openChat(bot, ({ say }) => say('one shirt'));
 
@@ -90,7 +50,7 @@ it('uses a tool for this customer, and answers with its result', async () => {
 
 it('does not repeat the tools when the model fails after them', async () => {
   const line = mockLine();
-  const { model, bot } = createBot(['order', 'order', 'fail', 'Two shirts.']);
+  const { model, bot } = createBot([shirt, shirt, 'fail', 'Two shirts.']);
 
   await openChat(bot, async ({ say, alarm }) => {
     await say('two shirts');
@@ -104,7 +64,7 @@ it('does not repeat the tools when the model fails after them', async () => {
 
 it('does not repeat the tools when the Worker stops after them', async () => {
   const line = mockLine();
-  const { model, bot } = createBot(['order', 'stop', 'One shirt.']);
+  const { model, bot } = createBot([shirt, 'stop', 'One shirt.']);
 
   await openChat(bot, async ({ say, alarm }) => {
     void say('one shirt');
@@ -119,7 +79,7 @@ it('does not repeat the tools when the Worker stops after them', async () => {
 it('stops when kidoku cannot save the result of a tool', async () => {
   mockLine();
   order.mockImplementation(() => 'x'.repeat(9_000_000));
-  const { model, bot } = createBot(['order', 'order', 'done']);
+  const { model, bot } = createBot([shirt, shirt, 'done']);
 
   await openChat(bot, async ({ say, alarm }) => {
     await say('one shirt');
@@ -135,7 +95,7 @@ it('tells the model when a tool fails', async () => {
   order.mockImplementation(() => {
     throw new Error('sold out');
   });
-  const { model, bot } = createBot(['order', 'Sorry, it is sold out.']);
+  const { model, bot } = createBot([shirt, 'Sorry, it is sold out.']);
 
   await openChat(bot, ({ say }) => say('one shirt'));
 
@@ -145,7 +105,7 @@ it('tells the model when a tool fails', async () => {
 
 it('answers when the agent stops after a tool', async () => {
   const line = mockLine();
-  const { bot } = createBot(['order'], 1);
+  const { bot } = createBot([shirt], 1);
 
   await openChat(bot, ({ say }) => say('one shirt'));
 

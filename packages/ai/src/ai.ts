@@ -1,6 +1,8 @@
-import type { Context } from 'kidoku';
+import type { ModelMessage } from 'ai';
+import type { Context, Plugin } from 'kidoku';
 
 import { type Agent, runAgent } from '#lib/agent';
+import { createCard, readTap, type Reply, type Request } from '#lib/approval';
 import { showLoading } from '#lib/loading';
 import { splitText } from '#utils/split';
 
@@ -13,9 +15,28 @@ type Texts = {
   limit: string;
   /** The answer when the model returns no text. */
   empty: string;
+  /** The answer to the customer while your staff decide. */
+  wait: string;
+  /**
+   * Says what the agent wants to do, for each tool that needs approval. Show all of `input`, because
+   * the tool gets it. `text` is the message of the customer.
+   */
+  request: (request: { tool: string; input: unknown; chat: string; text: string }) => string;
+  /** The question above the buttons, up to 240 characters. */
+  question: string;
+  /** The button that allows the work, up to 20 characters. */
+  approveButton: string;
+  /** The button that stops the work, up to 20 characters. */
+  denyButton: string;
+  /** The answer to the staff after they allow the work. */
+  approved: string;
+  /** The answer to the staff after they stop the work. */
+  denied: string;
+  /** The answer to a tap on a request that has a decision, or is older than a day. */
+  expired: string;
 };
 
-type TextContext<B> = Pick<Context<B>, 'env' | 'chat' | 'step'> & {
+type TextContext<B> = Pick<Context<B>, 'env' | 'chat' | 'push' | 'step'> & {
   event: Extract<Context<B>['event'], { message: { type: 'text' } }>;
 };
 
@@ -37,8 +58,24 @@ type Options<B> = {
   memory?: { messages: number; minutes: number };
   /** How many messages of one chat the agent answers in some minutes. The default is 50 in a day. */
   limit?: { messages: number; minutes: number };
+  /**
+   * Returns the id of the chat of your staff, who then decide about the tools in `toolApproval`.
+   * Without it, the customer decides.
+   */
+  staff?: (env: B) => string;
   /** Your own texts, in place of the English ones. */
   texts?: Partial<Texts>;
+};
+
+type Pending<B> = {
+  event: TextContext<B>['event'];
+  messages: ModelMessage[];
+  approvals: string[];
+};
+
+type Assistant<B> = Plugin<B> & {
+  /** A handler for `.text()` that answers with the agent. */
+  answer: (context: TextContext<B>) => Promise<Reply>;
 };
 
 const DAY = 24 * 60;
@@ -59,26 +96,75 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
   agent,
   memory = { messages: 20, minutes: DAY },
   limit = { messages: 50, minutes: DAY },
+  staff,
   texts,
-}: Options<B>): {
-  /** A handler for `.text()` that answers with the agent. */
-  answer: (context: TextContext<B>) => Promise<string | string[]>;
-} {
+}: Options<B>): Assistant<B> {
   const says: Texts = {
     limit: 'You sent many messages. Please try again later.',
     empty: 'Sorry, I have no answer. Please ask in another way.',
+    wait: 'I asked a person. Please wait for the answer.',
+    request({ tool, input, chat, text }) {
+      const work = `${tool}\n${JSON.stringify(input, null, 2)}`;
+
+      return staff ? `${work}\n\n…${chat.slice(-4)}: ${text}` : work;
+    },
+    question: 'Allow this?',
+    approveButton: 'Allow',
+    denyButton: 'Do not allow',
+    approved: 'Allowed. The customer gets the answer.',
+    denied: 'Not allowed. The customer gets the answer.',
+    expired: 'This request has ended.',
     ...texts,
   };
+  const seen = new WeakSet<object>();
 
-  function remember(turns: Turn[]) {
+  function remember(chat: Context<B>['chat'], turns: Turn[]) {
     const last = turns.slice(Math.max(0, turns.length - memory.messages));
 
     // Some models want the user to speak first.
-    return last[0]?.role === 'assistant' ? last.slice(1) : last;
+    return chat.set('ai:turns', last[0]?.role === 'assistant' ? last.slice(1) : last, {
+      minutes: memory.minutes,
+    });
+  }
+
+  function ask({ env, event, chat, step }: Omit<TextContext<B>, 'push'>, messages: ModelMessage[]) {
+    const assistant = agent(env, { event, chat });
+
+    return runAgent(
+      async (options) => {
+        const [result] = await Promise.all([
+          assistant.generate(options),
+          event.source?.type === 'user' && event.source.userId
+            ? showLoading(env.LINE_CHANNEL_ACCESS_TOKEN, event.source.userId)
+            : null,
+        ]);
+
+        return result;
+      },
+      messages,
+      step,
+    );
+  }
+
+  // Keeps the work of the agent until a person taps a button.
+  async function hold(
+    id: string,
+    { event, chat }: Pick<TextContext<B>, 'event' | 'chat'>,
+    { messages, requests }: { messages: ModelMessage[]; requests: Request[] },
+  ) {
+    const pending: Pending<B> = { event, messages, approvals: requests.map((item) => item.id) };
+    await chat.set(`ai:pending:${id}`, pending, { minutes: DAY });
+
+    const { text } = event.message;
+
+    return requests
+      .map(({ tool, input }) => says.request({ tool, input, chat: chat.id, text }))
+      .join('\n\n');
   }
 
   return {
-    async answer({ env, event, chat, step }) {
+    async answer(context) {
+      const { env, event, chat, push } = context;
       const now = Date.now();
       const saved = await chat.get<Uses>('ai:uses');
       const uses =
@@ -91,21 +177,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
       const turns = (await chat.get<Turn[]>('ai:turns')) ?? [];
       turns.push({ role: 'user', content: event.message.text });
 
-      const assistant = agent(env, { event, chat });
-      const text = await runAgent(
-        async (options) => {
-          const [result] = await Promise.all([
-            assistant.generate(options),
-            event.source?.type === 'user' && event.source.userId
-              ? showLoading(env.LINE_CHANNEL_ACCESS_TOKEN, event.source.userId)
-              : null,
-          ]);
-
-          return result;
-        },
-        turns,
-        step,
-      );
+      const result = await ask(context, turns);
 
       await chat.set(
         'ai:uses',
@@ -113,14 +185,107 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
         { minutes: (uses.end - now) / 60_000 },
       );
 
-      if (!text) {
+      if (result.requests.length > 0) {
+        if (!seen.has(event)) {
+          throw new Error(
+            'kidoku: add the assistant to `plugins` of the bot, or its buttons fail.',
+          );
+        }
+
+        const id = event.webhookEventId;
+        const request = await hold(id, context, result);
+        const card = createCard(request, { chat: chat.id, id }, says);
+        await remember(chat, [
+          ...turns,
+          { role: 'assistant', content: staff ? says.wait : request },
+        ]);
+
+        if (!staff) {
+          return card;
+        }
+
+        const group = staff(env);
+
+        if (!group) {
+          throw new Error('kidoku: `staff` of ai() returned no chat id.');
+        }
+
+        push(group, card);
+
+        return says.wait;
+      }
+
+      if (!result.text) {
         return says.empty;
       }
 
-      turns.push({ role: 'assistant', content: text });
-      await chat.set('ai:turns', remember(turns), { minutes: memory.minutes });
+      await remember(chat, [...turns, { role: 'assistant', content: result.text }]);
 
-      return splitText(text);
+      return splitText(result.text);
+    },
+
+    async onEvent({ env, event, chat, openChat, push, step }, next) {
+      seen.add(event);
+      const tap = event.type === 'postback' ? readTap(event.postback.data) : null;
+
+      if (!tap) {
+        return next();
+      }
+
+      if (chat.id !== (staff ? staff(env) : tap.chat)) {
+        return null;
+      }
+
+      const customer = openChat(tap.chat);
+      const key = `ai:pending:${tap.id}`;
+      // Steps, because a change of another chat stays when this handler fails and runs again.
+      const pending = await step('ai:pending', () => customer.get<Pending<B>>(key));
+      const turns = await step('ai:turns', () => customer.get<Turn[]>('ai:turns'));
+
+      if (!pending) {
+        return says.expired;
+      }
+
+      const userId = event.source?.userId;
+
+      // In a group, only the member who asked can decide.
+      if (!staff && (!userId || userId !== pending.event.source?.userId)) {
+        return null;
+      }
+
+      await customer.delete(key);
+      const result = await ask({ env, event: pending.event, chat: customer, step }, [
+        ...pending.messages,
+        {
+          role: 'tool',
+          content: pending.approvals.map((approvalId) => ({
+            type: 'tool-approval-response',
+            approvalId,
+            approved: tap.approved,
+          })),
+        },
+      ]);
+
+      if (result.requests.length > 0) {
+        const id = event.webhookEventId;
+        const request = await hold(id, { event: pending.event, chat: customer }, result);
+
+        return createCard(request, { chat: tap.chat, id }, says);
+      }
+
+      if (result.text) {
+        await remember(customer, [...(turns ?? []), { role: 'assistant', content: result.text }]);
+      }
+
+      const answer = result.text ? splitText(result.text) : says.empty;
+
+      if (tap.chat === chat.id) {
+        return answer;
+      }
+
+      push(tap.chat, answer);
+
+      return tap.approved ? says.approved : says.denied;
     },
   };
 }

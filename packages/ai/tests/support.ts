@@ -9,17 +9,16 @@ let count = 0;
 
 const customer = { type: 'user', userId: 'U1' };
 
-function textEvent(text: string, source: object) {
+function createEvent(source: object, content: object) {
   const id = `${++count}`.padStart(4, '0');
 
   return {
-    type: 'message',
     mode: 'active',
     timestamp: Date.now(),
     webhookEventId: `event-${id}`,
     replyToken: `reply-${id}`,
     source,
-    message: { type: 'text', id, text },
+    ...content,
   };
 }
 
@@ -39,10 +38,12 @@ export function openChat<T>(
   bot: Bot<Env>,
   use: (chat: {
     say: (text: string, source?: object) => Promise<void>;
+    tap: (data: string, source?: object) => Promise<void>;
     alarm: () => Promise<void>;
   }) => Promise<T>,
+  id = 'U1',
 ) {
-  return runInDurableObject(exports.Inbox.getByName('test'), (_, state) =>
+  return runInDurableObject(exports.Inbox.getByName(id), (_, state) =>
     // The block keeps out the alarms of the Worker, which owns this object.
     state.blockConcurrencyWhile(() => {
       const inbox = new bot.inbox(state, env);
@@ -55,12 +56,19 @@ export function openChat<T>(
         await inbox.alarm?.();
       }
 
+      async function receive(event: object) {
+        await inbox.receive(event as Parameters<typeof inbox.receive>[0]);
+        await alarm();
+      }
+
       return use({
         alarm,
-        async say(text, source = customer) {
-          await inbox.receive(textEvent(text, source) as Parameters<typeof inbox.receive>[0]);
-          await alarm();
-        },
+        say: (text, source = customer) =>
+          receive(
+            createEvent(source, { type: 'message', message: { type: 'text', id: '1', text } }),
+          ),
+        tap: (data, source = customer) =>
+          receive(createEvent(source, { type: 'postback', postback: { data } })),
       });
     }),
   );
