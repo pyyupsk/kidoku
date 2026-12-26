@@ -40,7 +40,7 @@ export function findInbox<B>(workerExports: object) {
 
   // Without the entry in the config, Inbox is a plain class.
   if (typeof Inbox?.getByName !== 'function') {
-    throw new Error(
+    throw new TypeError(
       'kidoku: the Worker has no Inbox. Add `export const Inbox = bot.inbox;` to its main file, and add Inbox to `exports` in cloudflare.config.ts.',
     );
   }

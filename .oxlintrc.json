@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["./tools/oxlint/sonarqube.json"],
   "plugins": ["typescript", "unicorn", "oxc", "import", "promise"],
   "jsPlugins": [
     "./tools/oxlint/single-dash.js",

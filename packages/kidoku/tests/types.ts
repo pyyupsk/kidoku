@@ -65,11 +65,11 @@ export const lists = new Bot()
   // @ts-expect-error LINE takes five messages at most
   .text('six', () => ['1', '2', '3', '4', '5', '6'])
   // @ts-expect-error LINE takes five messages at most
-  .text(async () => ['1', '2', '3', '4', '5', '6'])
+  .text(() => Promise.resolve(['1', '2', '3', '4', '5', '6']))
   .text('mixed', ({ event }) => ['1', { type: 'text', text: event.message.text }])
   .text('empty', () => [])
   .text('lines', lines)
-  .text('lines', async () => lines)
+  .text('lines', () => Promise.resolve(lines))
   .text('more', () => ['first', ...lines])
   .text('either', ({ event }) => (event.message.text ? ['1', '2'] : 'none'))
   .use(async (_, next) => {

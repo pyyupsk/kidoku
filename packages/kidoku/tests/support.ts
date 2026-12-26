@@ -12,10 +12,12 @@ async function sign(body: string) {
   const key = await crypto.subtle.importKey('raw', secret, algorithm, false, ['sign']);
   const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(body));
 
-  return btoa(String.fromCharCode(...new Uint8Array(signature)));
+  return new Uint8Array(signature).toBase64();
 }
 
-export function textEvent(text: string, source: object = { type: 'user', userId: 'U1' }) {
+const customer = { type: 'user', userId: 'U1' };
+
+export function textEvent(text: string, source: object = customer) {
   return {
     type: 'message',
     mode: 'active',
@@ -37,7 +39,7 @@ export async function send(events: object[], signature?: string) {
   });
 }
 
-export function mockLine(answer: typeof fetch = async () => Response.json({})) {
+export function mockLine(answer: typeof fetch = () => Promise.resolve(Response.json({}))) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(answer);
 }
 

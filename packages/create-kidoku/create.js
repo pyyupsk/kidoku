@@ -85,7 +85,7 @@ const manager = process.env.npm_config_user_agent?.split('/')[0] ?? 'npm';
 const run = (command) => `   ${styleText('cyan', command)}`;
 
 /** @param {number} number @param {string} title */
-const step = (number, title) => `${styleText('green', `${number}`)}  ${title}`;
+const step = (number, title) => `${styleText('green', String(number))}  ${title}`;
 
 log.success(`Created ${styleText('bold', name)}`);
 
