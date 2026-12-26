@@ -123,6 +123,13 @@ const WAITS =
 const DECIDED =
   'Not sent, because a person just decided about the first request, and the customer gets that answer. Do not use this tool now. Answer the last message of the customer.';
 
+function findHeld({ messages, approvals }: Pick<Pending<unknown>, 'messages' | 'approvals'>) {
+  return findRequests(messages).filter(({ id }) => approvals.includes(id));
+}
+
+const showWork = (requests: Request[]) =>
+  requests.map(({ tool, input }) => `${tool} ${JSON.stringify(input)}`).join(', ');
+
 // Allows each request that has no reason against it.
 function createAnswer<R extends { id: string }>(
   requests: R[],
@@ -227,16 +234,28 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     return handoff.start(context);
   }
 
-  async function setOpen(
-    chat: Pick<Context<B>['chat'], 'set'>,
-    { event, messages, approvals }: Pending<B>,
-    open: Open,
-  ) {
-    const requests = findRequests(messages).filter(({ id }) => approvals.includes(id));
-
+  async function setOpen(chat: Pick<Context<B>['chat'], 'set'>, pending: Pending<B>, open: Open) {
     await Promise.all(
-      requests.map(({ tool }) => chat.set(openKey(event, tool), open, { minutes: DAY })),
+      findHeld(pending).map(({ tool }) =>
+        chat.set(openKey(pending.event, tool), open, { minutes: DAY }),
+      ),
     );
+  }
+
+  async function endRequest(
+    chat: Context<B>['chat'],
+    pending: Pending<B>,
+    { id, approved }: { id: string; approved: boolean },
+  ) {
+    await setOpen(chat, pending, { id, end: Date.now() });
+
+    if (staff && !approved) {
+      // Only the model reads this. Without it, many models ask again when the customer writes.
+      await remember(chat, {
+        role: 'assistant',
+        content: `(Note for me: the staff did not allow ${showWork(findHeld(pending))}. It was not done. I ask again only if the customer gives a new reason.)`,
+      });
+    }
   }
 
   // Finds the last request of each tool, if it waits or its decision came after the message was sent.
@@ -336,10 +355,9 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     const card = await hold(event.webhookEventId, context, result);
 
     if (!staff) {
-      const work = result.requests.map(({ tool, input }) => `${tool} ${JSON.stringify(input)}`);
       await remember(chat, asked, {
         role: 'assistant',
-        content: `${says.label}: ${work.join(', ')}`,
+        content: `${says.label}: ${showWork(result.requests)}`,
       });
 
       return card;
@@ -474,7 +492,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
         since: event.timestamp,
         own: [tap.id, event.webhookEventId],
       });
-      await setOpen(customer, pending, { id: tap.id, end: Date.now() });
+      await endRequest(customer, pending, tap);
 
       if (!result.needsPerson && result.requests.length > 0) {
         return hold(event.webhookEventId, { env, event: pending.event, chat: customer }, result);

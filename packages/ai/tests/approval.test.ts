@@ -121,6 +121,22 @@ it.each([
   expect(readAnswers(line).at(-1)).toEqual([answer]);
 });
 
+it('remembers which work the staff did not allow, and does not show the note', async () => {
+  const line = mockLine();
+  const { model, bot } = createBot([ask, 'Sorry, no.', 'Not yet.'], { staff: () => 'C-staff' });
+
+  await openChat(bot, ({ say }) => say('refund please'));
+  await openChat(bot, ({ tap }) => tap(readButtons(line)[1], group), 'C-staff');
+  await openChat(bot, ({ say }) => say('was it paid back?'));
+
+  const note = 'the staff did not allow refund {"amount":500}';
+  const texts = model.doGenerateCalls[2]?.prompt.flatMap(({ content }) =>
+    typeof content === 'string' ? [] : content.map((part) => ('text' in part ? part.text : '')),
+  );
+  expect(texts).toContainEqual(expect.stringContaining(note));
+  expect(JSON.stringify(readAnswers(line))).not.toContain('did not allow');
+});
+
 it('does not ask the staff again for work that they did not allow', async () => {
   const line = mockLine();
   const { bot } = createBot([ask, { tools: { refund: { amount: 400 } } }], {
