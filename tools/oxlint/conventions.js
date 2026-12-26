@@ -6,7 +6,9 @@ const singleLineComment = {
     docs: {
       description: 'Keep source comments to one short single-line comment.',
     },
-    schema: [],
+    schema: [
+      { type: 'object', properties: { jsdoc: { type: 'boolean' } }, additionalProperties: false },
+    ],
     messages: {
       block: 'Use one short // comment instead of a block comment.',
       multiLine: 'Keep comments to one short line explaining a constraint or non-obvious reason.',
@@ -15,13 +17,17 @@ const singleLineComment = {
   create(context) {
     return {
       Program() {
+        const allowJsdoc = context.options[0]?.jsdoc ?? false;
         const comments = context.sourceCode.getAllComments();
         const lines = context.sourceCode.lines;
         let previousLine = null;
 
         for (const comment of comments) {
           if (comment.type === 'Block') {
-            context.report({ loc: comment.loc, messageId: 'block' });
+            if (!(allowJsdoc && comment.value.startsWith('*'))) {
+              context.report({ loc: comment.loc, messageId: 'block' });
+            }
+
             previousLine = null;
             continue;
           }

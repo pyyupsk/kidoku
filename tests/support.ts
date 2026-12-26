@@ -2,6 +2,8 @@ import { runInDurableObject } from 'cloudflare:test';
 import { env, exports } from 'cloudflare:workers';
 import { vi } from 'vitest';
 
+import type { Bot } from '#bot';
+
 const encoder = new TextEncoder();
 
 async function sign(body: string) {
@@ -41,6 +43,35 @@ export function mockLine(answer: typeof fetch = async () => Response.json({})) {
 
 export function readSent(line: ReturnType<typeof mockLine>) {
   return line.mock.calls.map(([, init]) => JSON.parse(init?.body as string));
+}
+
+export function mockLogs() {
+  return vi.spyOn(console, 'error').mockImplementation(() => {});
+}
+
+export function openInbox<T>(
+  bot: Bot<Env>,
+  use: (inbox: {
+    receive(event: object): Promise<void>;
+    alarm(): Promise<void>;
+    storage: DurableObjectStorage;
+  }) => Promise<T>,
+) {
+  return runInDurableObject(exports.Inbox.getByName('test'), (_, state) =>
+    // The block keeps out the alarms of the example bot, which owns this object.
+    state.blockConcurrencyWhile(() => {
+      const inbox = new bot.inbox(state, env);
+
+      return use({
+        receive: (event) => inbox.receive(event as Parameters<typeof inbox.receive>[0]),
+        alarm: async () => {
+          await state.storage.deleteAlarm(); // the runtime does this before each alarm
+          await inbox.alarm?.();
+        },
+        storage: state.storage,
+      });
+    }),
+  );
 }
 
 export function countWaiting(chat: string) {

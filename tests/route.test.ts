@@ -1,25 +1,20 @@
-import { runInDurableObject } from 'cloudflare:test';
-import { env, exports } from 'cloudflare:workers';
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 
 import { Bot } from '#bot';
 
+import { mockLine, openInbox, readSent, textEvent } from './support';
+
 async function ask(bot: Bot<Env>, text: string) {
-  vi.restoreAllMocks();
+  const line = mockLine();
+  line.mockClear();
 
-  const line = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({}));
-  const message = { type: 'text', id: '1', text };
-
-  await runInDurableObject(exports.Inbox.getByName('route'), async (_, state) => {
-    await state.storage.put('todo:event', {
-      event: { type: 'message', replyToken: 'reply', message },
-      tries: 0,
-    });
-    await new bot.inbox(state, env).alarm?.();
+  await openInbox(bot, async (inbox) => {
+    await inbox.receive(textEvent(text));
+    await inbox.alarm();
   });
 
-  return line.mock.calls.flatMap(([, init]) =>
-    JSON.parse(init?.body as string).messages.map((sent: { text: string }) => sent.text),
+  return readSent(line).flatMap(({ messages }) =>
+    messages.map((sent: { text: string }) => sent.text),
   );
 }
 

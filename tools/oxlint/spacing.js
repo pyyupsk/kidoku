@@ -78,7 +78,6 @@ const padding = {
         context.report({
           node: statement,
           messageId,
-          // Keep trailing comments attached to their statements.
           fix: (fixer) => {
             const eol = text.indexOf('\n', before.range[1]);
 

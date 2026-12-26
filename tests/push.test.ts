@@ -1,23 +1,15 @@
-import { reset, runInDurableObject } from 'cloudflare:test';
-import { env, exports } from 'cloudflare:workers';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it } from 'vitest';
 
 import { Bot } from '#bot';
 
-import { mockLine, textEvent } from './support';
+import { countWaiting, mockLine, mockLogs, openInbox, textEvent } from './support';
 
 const PUSH = 'https://api.line.me/v2/bot/message/push';
-const HOUR = 60 * 60 * 1000;
 
-let logs: ReturnType<typeof vi.spyOn>;
+let logs: ReturnType<typeof mockLogs>;
 
 beforeEach(() => {
-  logs = vi.spyOn(console, 'error').mockImplementation(() => {});
-});
-
-afterEach(async () => {
-  await reset();
-  vi.restoreAllMocks();
+  logs = mockLogs();
 });
 
 function mockExpired(push: () => Response = () => Response.json({})) {
@@ -35,23 +27,19 @@ function readPushes(line: ReturnType<typeof mockLine>) {
     }));
 }
 
-async function runAlarms(
-  runs: number,
-  { bot = new Bot<Env>(), age = HOUR, tries = 0, source = { type: 'user', userId: 'U1' } } = {},
+function answer(
+  tries: number,
+  { bot = new Bot<Env>(), age = 61_000, source = { type: 'user', userId: 'U1' } } = {},
 ) {
-  const event = { ...textEvent('hi', source), timestamp: Date.now() - age };
   bot.text(() => 'late answer');
 
-  return runInDurableObject(exports.Inbox.getByName('push'), async (_, state) => {
-    const inbox = new bot.inbox(state, env);
-    await state.storage.put('todo:1', { event, tries });
+  return openInbox(bot, async (inbox) => {
+    await inbox.receive({ ...textEvent('hi', source), timestamp: Date.now() - age });
 
-    for (let run = 0; run < runs; run++) {
+    for (let run = 0; run < tries; run++) {
       // oxlint-disable-next-line no-await-in-loop -- alarms never overlap
-      await inbox.alarm?.();
+      await inbox.alarm();
     }
-
-    return (await state.storage.list({ prefix: 'todo:' })).size;
   });
 }
 
@@ -61,10 +49,12 @@ it.each([
 ])('pushes to the $source.type when the reply token expires', async ({ source, to }) => {
   const line = mockExpired();
 
-  expect(await runAlarms(1, { source })).toBe(0);
+  await answer(1, { source });
+
   expect(readPushes(line)).toEqual([
     { body: { to, messages: [{ type: 'text', text: 'late answer' }] }, key: expect.any(String) },
   ]);
+  expect(await countWaiting('test')).toBe(0);
   expect(logs).not.toHaveBeenCalled();
 });
 
@@ -72,26 +62,41 @@ it('pushes again with the same key, so LINE shows it once', async () => {
   const statuses = [500, 409];
   const line = mockExpired(() => new Response(null, { status: statuses.shift() }));
 
-  expect(await runAlarms(2)).toBe(0);
+  await answer(2);
 
   const [first, second, ...rest] = readPushes(line);
   expect(first?.key).toMatch(/^[\da-f-]{36}$/);
   expect(second).toEqual(first);
   expect(rest).toEqual([]);
+  expect(await countWaiting('test')).toBe(0);
   expect(logs).toHaveBeenCalledOnce();
 });
 
 it('does not push when an earlier try already used a fresh token', async () => {
   const line = mockExpired();
+  line.mockRejectedValueOnce(new Error('LINE took the reply, but the network failed'));
 
-  expect(await runAlarms(1, { age: 5000, tries: 1 })).toBe(0);
+  await answer(2, { age: 5000 });
+
+  expect(line).toHaveBeenCalledTimes(2);
   expect(readPushes(line)).toEqual([]);
+  expect(await countWaiting('test')).toBe(0);
+});
+
+it('pushes when LINE refuses a fresh token on the first try', async () => {
+  const line = mockExpired();
+
+  await answer(1, { age: 5000 });
+
+  expect(readPushes(line)).toHaveLength(1);
 });
 
 it('spends no push quota when push is off', async () => {
   const line = mockExpired();
 
-  expect(await runAlarms(1, { bot: new Bot<Env>({ push: false }) })).toBe(0);
+  await answer(1, { bot: new Bot<Env>({ push: false }) });
+
   expect(readPushes(line)).toEqual([]);
+  expect(await countWaiting('test')).toBe(0);
   expect(logs).toHaveBeenCalledOnce();
 });

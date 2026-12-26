@@ -1,0 +1,77 @@
+import type { messagingApi } from '@line/bot-sdk';
+
+import { type AnyEvent, readChat } from '#utils/event';
+
+export type Keys = { LINE_CHANNEL_ACCESS_TOKEN: string; LINE_CHANNEL_SECRET: string };
+
+export type SavedAnswer = { messages: messagingApi.Message[]; retryKey: string };
+
+// LINE promises that a reply token works for one minute.
+const TOKEN_LIFE = 60_000;
+
+class LineError extends Error {
+  constructor(
+    readonly status: number,
+    readonly detail: string,
+  ) {
+    super(`LINE answered ${status}: ${detail}`);
+  }
+}
+
+export function isRefused(error: unknown) {
+  return error instanceof LineError && error.status === 400;
+}
+
+function isTokenInvalid(error: unknown) {
+  return error instanceof LineError && /invalid reply token/i.test(error.detail);
+}
+
+async function post(token: string, path: string, body: object, headers = {}) {
+  const response = await fetch(`https://api.line.me/v2/bot/message/${path}`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(10_000),
+  });
+
+  if (!response.ok) {
+    throw new LineError(response.status, await response.text());
+  }
+}
+
+async function push(token: string, request: messagingApi.PushMessageRequest, retryKey: string) {
+  try {
+    await post(token, 'push', request, { 'x-line-retry-key': retryKey });
+  } catch (error) {
+    // 409 means that LINE already took a push with this key.
+    if (!(error instanceof LineError && error.status === 409)) {
+      throw error;
+    }
+  }
+}
+
+export async function sendAnswer(
+  token: string,
+  event: AnyEvent,
+  { messages, retryKey }: SavedAnswer,
+  options: { isRetry: boolean; push: boolean },
+) {
+  try {
+    await post(token, 'reply', { replyToken: event.replyToken, messages });
+  } catch (error) {
+    if (!isTokenInvalid(error)) {
+      throw error;
+    }
+
+    // LINE takes a token once. A fresh token that fails on a later try was already used.
+    if (options.isRetry && Date.now() - event.timestamp < TOKEN_LIFE) {
+      return;
+    }
+
+    if (!options.push) {
+      throw error;
+    }
+
+    await push(token, { to: readChat(event), messages }, retryKey);
+  }
+}

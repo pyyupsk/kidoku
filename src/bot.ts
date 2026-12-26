@@ -2,6 +2,8 @@ import type { messagingApi, webhook } from '@line/bot-sdk';
 import { exports } from 'cloudflare:workers';
 import type { Handler } from 'hono';
 
+import { createInbox, type InboxObject } from '#lib/inbox';
+import type { Keys } from '#lib/line';
 import {
   type AnyEvent,
   canAnswer,
@@ -9,14 +11,11 @@ import {
   type MessageKind,
   readChat,
   readInput,
-} from './event';
-import { createInbox, type InboxObject } from './inbox';
-import { isSigned } from './line';
-import { type Matcher, matchPath, matchText, type Params } from './pattern';
+} from '#utils/event';
+import { matchAll, type Matcher, matchPath, matchText, type Params } from '#utils/pattern';
+import { isSigned } from '#utils/signature';
 
 export { buttons, choices, image } from './message';
-
-type Keys = { LINE_CHANNEL_ACCESS_TOKEN: string; LINE_CHANNEL_SECRET: string };
 
 type Message = string | messagingApi.Message;
 
@@ -24,7 +23,7 @@ type Answer = Message | Message[] | null;
 
 type Respond<B, E, P> = (context: { env: B; event: E; params: P }) => Answer | Promise<Answer>;
 
-type Args<B, E, P = string> =
+type Args<B, E, P> =
   | [answer: Respond<B, E, unknown>]
   | [pattern: P, answer: Answer | Respond<B, E, Record<string, string>>];
 
@@ -39,23 +38,47 @@ type Route<B> = {
   answer: Answer | ((context: Context<B>) => Answer | Promise<Answer>);
 };
 
+/**
+ * A LINE bot. The first route that matches a message gives the answer.
+ *
+ * @example
+ * ```ts
+ * const bot = new Bot<Env>()
+ *   .text('ping', 'pong')
+ *   .text(({ event }) => `You said: ${event.message.text}`);
+ *
+ * app.post('/webhook', bot.webhook);
+ *
+ * export const Inbox = bot.inbox;
+ * ```
+ */
 export class Bot<B extends Keys = Keys> {
   readonly #routes: Route<B>[] = [];
   readonly #middleware: Middleware<B>[] = [];
+
+  /** The Durable Object class that stores messages. Export it from the Worker as `Inbox`. */
   readonly inbox: ReturnType<typeof createInbox<B>>;
 
-  // A push costs message quota, so it goes out only when the free reply is too late.
+  /**
+   * Creates a bot without routes.
+   *
+   * @param options - The settings of the bot.
+   * @param options.push - Set it to `false` to drop an answer that is too late for the free reply.
+   * Otherwise kidoku sends it as a push message, which counts toward your message quota.
+   */
   constructor({ push = true }: { push?: boolean } = {}) {
     this.inbox = createInbox<B>((event, env) => this.#createMessages(event, env), { push });
   }
 
-  use(middleware: Middleware<B>) {
+  /** Runs `middleware` before each route that you add after it, when that route matches. */
+  use(middleware: Middleware<B>): this {
     this.#middleware.push(middleware);
 
     return this;
   }
 
-  route(bot: Bot<B>) {
+  /** Adds the routes that `bot` has now, together with their middleware. */
+  route(bot: Bot<B>): this {
     for (const route of bot.#routes) {
       this.#routes.push({ ...route, middleware: [...this.#middleware, ...route.middleware] });
     }
@@ -63,55 +86,63 @@ export class Bot<B extends Keys = Keys> {
     return this;
   }
 
+  /** Answers every text message. */
   text(answer: Respond<B, Events['text'], unknown>): this;
+  /** Answers a text that matches all of `pattern`, in upper or lower case. `:name` can have spaces. */
   text<P extends string>(pattern: P, answer: Answer | Respond<B, Events['text'], Params<P>>): this;
+  /** Answers a text that matches a regex. Its named groups are in `params`. */
   text(
     pattern: RegExp,
     answer: Answer | Respond<B, Events['text'], Partial<Record<string, string>>>,
   ): this;
-  text(...args: Args<B, Events['text'], string | RegExp>) {
-    return this.#add('text', matchText, args);
+  text(...args: Args<B, Events['text'], string | RegExp>): this {
+    return args.length === 1
+      ? this.#add('text', matchAll, args[0])
+      : this.#add('text', matchText(args[0]), args[1]);
   }
 
+  /** Answers every tap on a button that sends data. */
   postback(answer: Respond<B, Events['postback'], unknown>): this;
+  /** Answers a tap whose data matches `pattern`. `:name` stops at `/`, so write `/` in a value as `%2F`. */
   postback<P extends string>(
     pattern: P,
     answer: Answer | Respond<B, Events['postback'], Params<P>>,
   ): this;
-  postback(...args: Args<B, Events['postback']>) {
-    return this.#add('postback', matchPath, args);
+  postback(...args: Args<B, Events['postback'], string>): this {
+    return args.length === 1
+      ? this.#add('postback', matchAll, args[0])
+      : this.#add('postback', matchPath(args[0]), args[1]);
   }
 
-  follow(answer: Answer | Respond<B, Events['follow'], unknown>) {
-    return this.#add('follow', matchText, ['', answer]);
+  /** Answers a new friend, or one who unblocked the account. */
+  follow(answer: Answer | Respond<B, Events['follow'], unknown>): this {
+    return this.#add('follow', matchAll, answer);
   }
 
+  /** Answers a message that is not text, such as a `sticker` or an `image`. */
   on<K extends Exclude<MessageKind, 'text'>>(
     kind: K,
     answer: Answer | Respond<B, Events[K], unknown>,
-  ) {
-    return this.#add(kind, matchText, ['', answer]);
+  ): this {
+    return this.#add(kind, matchAll, answer);
   }
 
-  #add<K extends keyof Events, P>(
+  #add<K extends keyof Events>(
     kind: K,
-    createMatcher: (pattern: P) => Matcher,
-    args: Args<B, Events[K], P>,
+    match: Matcher,
+    answer: Answer | Respond<B, Events[K], Record<string, string>>,
   ) {
-    const [match, answer] =
-      args.length === 1 ? [() => ({}), args[0]] : [createMatcher(args[0]), args[1]];
-
-    // The kind of a route decides which events reach its answer.
     this.#routes.push({
       kind,
       match,
       middleware: [...this.#middleware],
-      answer: answer as Route<B>['answer'],
+      answer: answer as Route<B>['answer'], // #answer() compares the kind first
     });
 
     return this;
   }
 
+  /** The Hono handler for the webhook. It stores the messages before it answers LINE. */
   webhook: Handler<{ Bindings: B }> = async (c) => {
     const body = await c.req.text();
     const signature = c.req.header('x-line-signature') ?? '';

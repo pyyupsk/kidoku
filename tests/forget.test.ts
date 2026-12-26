@@ -1,50 +1,55 @@
-import { reset, runInDurableObject } from 'cloudflare:test';
-import { exports } from 'cloudflare:workers';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
-import { mockLine, send, textEvent } from './support';
+import { Bot } from '#bot';
+
+import { mockLine, openInbox, textEvent } from './support';
 
 const DAY = 24 * 60 * 60 * 1000;
+const START = Date.now();
 
-afterEach(async () => {
-  await reset();
-  vi.restoreAllMocks();
-});
-
-function read(chat: string, prepare?: (storage: DurableObjectStorage) => Promise<unknown>) {
-  return runInDurableObject(exports.Inbox.getByName(chat), async (inbox, { storage }) => {
-    if (prepare) {
-      await prepare(storage);
-      await inbox.alarm?.();
-    }
-
-    return { keys: [...(await storage.list()).keys()], alarm: await storage.getAlarm() };
-  });
-}
-
-it('keeps only the event id after an answer, for a day', async () => {
+it('keeps no text after an answer, and forgets a chat after a quiet day', async () => {
   mockLine();
+  vi.useFakeTimers({ toFake: ['Date'], now: START });
 
-  await send([textEvent('secret')]);
+  await openInbox(new Bot<Env>().text('secret', 'ok'), async (inbox) => {
+    await inbox.receive(textEvent('secret'));
+    await inbox.alarm();
 
-  await vi.waitFor(async () => expect((await read('U1')).keys).toEqual(['done:event-secret']));
-  await vi.waitFor(async () => {
-    const { alarm } = await read('U1');
-    expect(Math.abs((alarm ?? 0) - Date.now() - DAY)).toBeLessThan(5000);
+    expect(JSON.stringify([...(await inbox.storage.list()).values()])).not.toContain('secret');
+    expect(await inbox.storage.getAlarm()).toBe(START + DAY);
+
+    vi.setSystemTime(START + DAY);
+    await inbox.alarm();
+
+    expect((await inbox.storage.list()).size).toBe(0);
+    expect(await inbox.storage.getAlarm()).toBeNull();
   });
 });
 
-it('forgets a chat after a quiet day', async () => {
-  const chat = await read('quiet', (storage) => storage.put('done:old', Date.now() - DAY));
+it('forgets only the old events of a busy chat', async () => {
+  const line = mockLine();
+  vi.useFakeTimers({ toFake: ['Date'], now: START });
 
-  expect(chat).toEqual({ keys: [], alarm: null });
-});
+  await openInbox(
+    new Bot<Env>().text(() => 'ok'),
+    async (inbox) => {
+      await inbox.receive(textEvent('old'));
+      await inbox.alarm();
 
-it('forgets old events of a busy chat', async () => {
-  const now = Date.now();
-  const chat = await read('busy', (storage) =>
-    storage.put({ 'done:old': now - DAY - 1, 'done:new': now - 1000 }),
+      vi.setSystemTime(START + DAY - 1000);
+      await inbox.receive(textEvent('new'));
+      await inbox.alarm();
+
+      vi.setSystemTime(START + DAY);
+      await inbox.alarm();
+
+      expect((await inbox.storage.list()).size).toBe(1);
+      expect(await inbox.storage.getAlarm()).toBe(START + 2 * DAY - 1000);
+
+      await inbox.receive(textEvent('new'));
+      await inbox.alarm();
+    },
   );
 
-  expect(chat).toEqual({ keys: ['done:new'], alarm: now - 1000 + DAY });
+  expect(line).toHaveBeenCalledTimes(2);
 });

@@ -4,7 +4,11 @@
   "jsPlugins": [
     "./tools/oxlint/single-dash.js",
     "./tools/oxlint/spacing.js",
-    "./tools/oxlint/conventions.js"
+    "./tools/oxlint/conventions.js",
+    {
+      "name": "docs",
+      "specifier": "eslint-plugin-jsdoc"
+    }
   ],
   "categories": {
     "correctness": "error",
@@ -50,7 +54,12 @@
     "no-new-func": "error",
     "no-script-url": "error",
     "eqeqeq": "error",
-    "no-console": ["error", { "allow": ["error"] }],
+    "no-console": [
+      "error",
+      {
+        "allow": ["error"]
+      }
+    ],
     "no-nested-ternary": "error",
     "no-param-reassign": "error",
     "no-use-before-define": [
@@ -78,6 +87,79 @@
       "rules": {
         "conventions/single-line-comment": "error",
         "conventions/no-process-env": "error"
+      }
+    },
+    {
+      "files": ["src/*.ts"],
+      "rules": {
+        "conventions/single-line-comment": [
+          "error",
+          {
+            "jsdoc": true
+          }
+        ],
+        "docs/require-jsdoc": [
+          "error",
+          {
+            "enableFixer": false,
+            "require": {
+              "FunctionDeclaration": false
+            },
+            "contexts": [
+              "ExportNamedDeclaration[declaration]",
+              "MethodDefinition[key.type!='PrivateIdentifier']:not(MethodDefinition[value.type='TSEmptyBodyFunctionExpression'] + MethodDefinition[value.type='FunctionExpression'])",
+              "PropertyDefinition[key.type!='PrivateIdentifier']",
+              "ExportNamedDeclaration[source=null][declaration=null]"
+            ],
+            "skipInterveningOverloadedDeclarations": false
+          }
+        ],
+        "docs/require-description": "error",
+        "docs/informative-docs": "error",
+        "docs/no-types": "error",
+        "docs/check-tag-names": "error",
+        "docs/check-param-names": "error",
+        "typescript/explicit-module-boundary-types": "error"
+      }
+    },
+    {
+      "files": ["src/lib/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../*", "../**"],
+                "message": "Use ./name for the same folder or #name for a file in src/."
+              },
+              {
+                "group": ["#*"],
+                "message": "src/lib must not depend on the public files."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/utils/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../*", "../**"],
+                "message": "Use ./name for the same folder or #name for a file in src/."
+              },
+              {
+                "group": ["#*", "#lib/*", "hono", "hono/**", "cloudflare:*"],
+                "message": "src/utils holds pure functions only."
+              }
+            ]
+          }
+        ]
       }
     },
     {

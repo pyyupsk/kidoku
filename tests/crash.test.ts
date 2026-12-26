@@ -1,15 +1,11 @@
-import { abortAllDurableObjects, reset, runInDurableObject } from 'cloudflare:test';
-import { env, exports } from 'cloudflare:workers';
-import { afterEach, expect, it, vi } from 'vitest';
+import { abortAllDurableObjects } from 'cloudflare:test';
+import { expect, it, vi } from 'vitest';
 
 import { Bot } from '#bot';
 
-import { countWaiting, mockLine, readSent, send, textEvent } from './support';
+import { countWaiting, mockLine, mockLogs, openInbox, readSent, send, textEvent } from './support';
 
-afterEach(async () => {
-  await reset();
-  vi.restoreAllMocks();
-});
+const never = new Promise<never>(() => {});
 
 it('answers after the Worker stops midway', async () => {
   const line = mockLine();
@@ -24,52 +20,77 @@ it('answers after the Worker stops midway', async () => {
   await vi.waitFor(async () => expect(await countWaiting('U1')).toBe(0));
 });
 
-it('has the next try ready before it asks the handler', async () => {
-  mockLine();
-  const seen: unknown[] = [];
+it('sends the saved answer when the Worker stops while it sends', async () => {
+  const line = mockLine();
+  line.mockImplementationOnce(() => never);
+  let asked = 0;
+  const bot = new Bot<Env>().text(() => `answer ${++asked}`);
 
-  await runInDurableObject(exports.Inbox.getByName('ready'), async (_, state) => {
-    const bot = new Bot<Env>().text(async () => {
-      const [todo] = (await state.storage.list({ prefix: 'todo:' })).values();
-      seen.push(todo, await state.storage.getAlarm());
+  await openInbox(bot, async (inbox) => {
+    await inbox.receive(textEvent('hi'));
+    void inbox.alarm();
+    await vi.waitFor(() => expect(line).toHaveBeenCalledOnce());
 
-      return 'done';
-    });
-
-    await state.storage.put('todo:1', { event: textEvent('hi'), tries: 0 });
-    await new bot.inbox(state, env).alarm?.();
+    await inbox.alarm();
   });
 
-  expect(seen).toEqual([expect.objectContaining({ tries: 1, crashed: true }), expect.any(Number)]);
+  expect(readSent(line).map(({ messages }) => messages[0].text)).toEqual(['answer 1', 'answer 1']);
+});
+
+it('has the next try ready before it asks the handler', async () => {
+  mockLine();
+  const readAlarm = vi.fn<() => Promise<number | null>>();
+  const bot = new Bot<Env>().text(async () => `${await readAlarm()}`);
+
+  await openInbox(bot, async (inbox) => {
+    readAlarm.mockImplementation(() => inbox.storage.getAlarm());
+    await inbox.receive(textEvent('hi'));
+    await inbox.alarm();
+  });
+
+  await expect(readAlarm.mock.results[0]?.value).resolves.toBeGreaterThan(Date.now() - 1000);
 });
 
 it('lets other messages go before one that stopped the Worker', async () => {
   const line = mockLine();
-  const bot = new Bot<Env>().text(({ event }) => event.message.text);
+  const handler = vi.fn(async (text: string) => text);
+  handler.mockImplementationOnce(() => never);
+  const bot = new Bot<Env>().text(({ event }) => handler(event.message.text));
 
-  await runInDurableObject(exports.Inbox.getByName('order'), async (_, state) => {
-    await state.storage.put('todo:1', { event: textEvent('heavy'), tries: 1, crashed: true });
-    await state.storage.put('todo:2', { event: textEvent('light'), tries: 0 });
-    await new bot.inbox(state, env).alarm?.();
+  await openInbox(bot, async (inbox) => {
+    await inbox.receive(textEvent('1-heavy'));
+    void inbox.alarm();
+    await vi.waitFor(() => expect(handler).toHaveBeenCalledOnce());
+
+    await inbox.receive(textEvent('2-light'));
+    await inbox.alarm();
   });
 
   expect(readSent(line).map(({ replyToken }) => replyToken)).toEqual([
-    'reply-light',
-    'reply-heavy',
+    'reply-2-light',
+    'reply-1-heavy',
   ]);
 });
 
 it('gives up on a message that stops the Worker every time', async () => {
-  const logs = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const logs = mockLogs();
   const line = mockLine();
-  const bot = new Bot<Env>().text(() => 'never');
+  const handler = vi.fn(() => never);
 
-  await runInDurableObject(exports.Inbox.getByName('give-up'), async (_, state) => {
-    await state.storage.put('todo:1', { event: textEvent('heavy'), tries: 17, crashed: true });
-    await new bot.inbox(state, env).alarm?.();
+  await openInbox(new Bot<Env>().text(handler), async (inbox) => {
+    await inbox.receive(textEvent('heavy'));
+
+    for (let tries = 1; tries <= 17; tries++) {
+      void inbox.alarm();
+      // oxlint-disable-next-line no-await-in-loop -- alarms never overlap
+      await vi.waitFor(() => expect(handler).toHaveBeenCalledTimes(tries));
+    }
+
+    await inbox.alarm();
   });
 
+  expect(handler).toHaveBeenCalledTimes(17);
   expect(line).not.toHaveBeenCalled();
-  expect(await countWaiting('give-up')).toBe(0);
+  expect(await countWaiting('test')).toBe(0);
   expect(logs).toHaveBeenCalledOnce();
 });

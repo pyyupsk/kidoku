@@ -1,25 +1,20 @@
 import type { messagingApi } from '@line/bot-sdk';
 import { DurableObject } from 'cloudflare:workers';
 
-import { type AnyEvent, readChat } from './event';
-import { LineError, push, reply } from './line';
+import type { AnyEvent } from '#utils/event';
 
-type Keys = { LINE_CHANNEL_ACCESS_TOKEN: string };
+import { isRefused, type Keys, type SavedAnswer, sendAnswer } from './line';
 
 type Todo = {
   event: AnyEvent;
-  answer?: { messages: messagingApi.Message[]; retryKey: string };
+  answer?: SavedAnswer;
   tries: number;
   crashed?: boolean;
 };
 
 export type InboxObject<B> = DurableObject<B> & { receive(event: AnyEvent): Promise<void> };
 
-// Each wait is twice the last one, so the last try comes about 18 hours after the first.
-const MAX_TRIES = 17;
-
-// LINE promises that a reply token works for one minute.
-const TOKEN_LIFE = 60_000;
+const MAX_TRIES = 17; // about 18 hours
 
 // LINE can repeat an event, so its id stays for a day.
 const DAY = 24 * 60 * 60 * 1000;
@@ -34,6 +29,7 @@ export function createInbox<B extends Keys>(
 ): new (ctx: DurableObjectState, env: B) => InboxObject<B> {
   return class extends DurableObject<B> {
     async receive(event: AnyEvent) {
+      // LINE makes the id a ULID, so storage lists the messages in time order.
       const key = `todo:${event.webhookEventId}`;
       const known = await this.ctx.storage.get([key, `done:${event.webhookEventId}`]);
 
@@ -41,7 +37,7 @@ export function createInbox<B extends Keys>(
         return;
       }
 
-      // One batch, so a stored message always has an alarm.
+      // Durable Objects save writes that start together as one, so a message always has an alarm.
       await Promise.all([
         this.ctx.storage.put<Todo>(key, { event, tries: 0 }),
         this.ctx.storage.setAlarm(Date.now()),
@@ -51,10 +47,9 @@ export function createInbox<B extends Keys>(
     override async alarm() {
       const todos = [...(await this.ctx.storage.list<Todo>({ prefix: 'todo:' }))];
 
-      // A message that stopped the Worker goes last, so it cannot hold back the others.
       todos.sort(([, a], [, b]) => Number(a.crashed ?? false) - Number(b.crashed ?? false));
 
-      // Set before the work starts, because a stopped Worker cannot set it.
+      // Set first, because a stopped Worker cannot set it.
       await this.#schedule(1);
 
       for (const [key, todo] of todos) {
@@ -84,35 +79,9 @@ export function createInbox<B extends Keys>(
       if (times.length > 0) {
         await this.ctx.storage.setAlarm(Math.min(...times));
       } else {
+        // Before compatibility date 2026-02-24, deleteAll() keeps the alarm.
         await this.ctx.storage.deleteAlarm();
         await this.ctx.storage.deleteAll();
-      }
-    }
-
-    async #send(
-      event: AnyEvent,
-      { messages, retryKey }: NonNullable<Todo['answer']>,
-      tries: number,
-    ) {
-      const token = this.env.LINE_CHANNEL_ACCESS_TOKEN;
-
-      try {
-        await reply(token, { replyToken: event.replyToken, messages });
-      } catch (error) {
-        if (!(error instanceof LineError && /invalid reply token/i.test(error.detail))) {
-          throw error;
-        }
-
-        // LINE takes a token once. A fresh token that fails on a later try was already used.
-        if (tries > 1 && Date.now() - event.timestamp < TOKEN_LIFE) {
-          return;
-        }
-
-        if (!options.push) {
-          throw error;
-        }
-
-        await push(token, { to: readChat(event), messages }, retryKey);
       }
     }
 
@@ -134,13 +103,15 @@ export function createInbox<B extends Keys>(
         }
 
         if (answer.messages.length > 0) {
-          await this.#send(event, answer, tries);
+          await sendAnswer(this.env.LINE_CHANNEL_ACCESS_TOKEN, event, answer, {
+            isRetry: tries > 1,
+            push: options.push,
+          });
         }
       } catch (error) {
-        const refused = error instanceof LineError && error.status === 400;
         console.error(`kidoku: try ${tries} to answer ${event.webhookEventId} failed.`, error);
 
-        if (!refused && tries <= MAX_TRIES) {
+        if (!isRefused(error) && tries <= MAX_TRIES) {
           await this.ctx.storage.put<Todo>(key, { event, answer, tries });
 
           return;

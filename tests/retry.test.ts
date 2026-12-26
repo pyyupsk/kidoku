@@ -1,19 +1,8 @@
-import { reset, runInDurableObject } from 'cloudflare:test';
-import { env, exports } from 'cloudflare:workers';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { Bot } from '#bot';
 
-import { countWaiting, mockLine, readSent, send, textEvent } from './support';
-
-afterEach(async () => {
-  await reset();
-  vi.restoreAllMocks();
-});
-
-function mockLogs() {
-  return vi.spyOn(console, 'error').mockImplementation(() => {});
-}
+import { countWaiting, mockLine, mockLogs, openInbox, readSent, send, textEvent } from './support';
 
 it('sends the same answer again without asking the handler again', async () => {
   mockLogs();
@@ -22,14 +11,33 @@ it('sends the same answer again without asking the handler again', async () => {
   let asked = 0;
   const bot = new Bot<Env>().text(() => `answer ${++asked}`);
 
-  await runInDurableObject(exports.Inbox.getByName('same-answer'), async (_, state) => {
-    const inbox = new bot.inbox(state, env);
-    await state.storage.put('todo:1', { event: textEvent('hi'), tries: 0 });
-    await inbox.alarm?.();
-    await inbox.alarm?.();
+  await openInbox(bot, async (inbox) => {
+    await inbox.receive(textEvent('hi'));
+    await inbox.alarm();
+    await inbox.alarm();
   });
 
   expect(readSent(line).map(({ messages }) => messages[0].text)).toEqual(['answer 1', 'answer 1']);
+});
+
+it('waits twice as long after each failed try', async () => {
+  mockLogs();
+  mockLine(async () => new Response('down', { status: 500 }));
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const waits: number[] = [];
+
+  await openInbox(new Bot<Env>().text('hi', 'hello'), async (inbox) => {
+    await inbox.receive(textEvent('hi'));
+
+    for (let tries = 0; tries < 4; tries++) {
+      // oxlint-disable-next-line no-await-in-loop -- alarms never overlap
+      await inbox.alarm();
+      // oxlint-disable-next-line no-await-in-loop -- reads the alarm of this try
+      waits.push(((await inbox.storage.getAlarm()) ?? 0) - Date.now());
+    }
+  });
+
+  expect(waits).toEqual([1000, 2000, 4000, 8000]);
 });
 
 it.each([

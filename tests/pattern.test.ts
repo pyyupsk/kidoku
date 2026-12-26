@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { matchPath, matchText } from '#pattern';
+import { matchPath, matchText } from '#utils/pattern';
 
 it.each([
   { pattern: 'ping', text: 'PING', params: {} },
