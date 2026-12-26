@@ -39,7 +39,11 @@ async function post(token: string, path: string, body: object, headers = {}) {
   }
 }
 
-async function push(token: string, request: messagingApi.PushMessageRequest, retryKey: string) {
+export async function push(
+  token: string,
+  request: messagingApi.PushMessageRequest,
+  retryKey: string,
+) {
   try {
     await post(token, 'push', request, { 'x-line-retry-key': retryKey });
   } catch (error) {

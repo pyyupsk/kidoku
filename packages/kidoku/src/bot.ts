@@ -2,7 +2,7 @@ import type { messagingApi, webhook } from '@line/bot-sdk';
 import { exports } from 'cloudflare:workers';
 import type { Handler } from 'hono';
 
-import { createInbox, findInbox } from '#lib/inbox';
+import { createInbox, findInbox, type Work } from '#lib/inbox';
 import type { Keys } from '#lib/line';
 import {
   type AnyEvent,
@@ -27,13 +27,22 @@ type Messages = Message[] & { 0?: Message; 5?: 'LINE takes five messages at most
 
 type Answer = Message | Messages | null;
 
-type Respond<B, E, P> = (context: { env: B; event: E; params: P }) => Answer | Promise<Answer>;
+type Context<B, E = AnyEvent, P = Record<string, string>> = {
+  env: B;
+  event: E;
+  params: P;
+  /**
+   * Sends a message to another chat after the answer, for example to a group of your staff.
+   * `to` is the id of a user, a group or a room. A push counts toward your message quota.
+   */
+  push: (to: string, message: Exclude<Answer, null>) => void;
+};
+
+type Respond<B, E, P> = (context: Context<B, E, P>) => Answer | Promise<Answer>;
 
 type Args<B, E, P> =
   | [answer: Respond<B, E, unknown>]
   | [pattern: P, answer: Answer | Respond<B, E, Record<string, string>>];
-
-type Context<B> = { env: B; event: AnyEvent; params: Record<string, string> };
 
 type Middleware<B> = (context: Context<B>, next: () => Promise<Answer>) => Answer | Promise<Answer>;
 
@@ -43,6 +52,15 @@ type Route<B> = {
   middleware: Middleware<B>[];
   answer: Answer | ((context: Context<B>) => Answer | Promise<Answer>);
 };
+
+function toMessages(answer: Answer) {
+  return [answer]
+    .flat()
+    .filter((message): message is Message => Boolean(message))
+    .map((message) =>
+      typeof message === 'string' ? { type: 'text' as const, text: message } : message,
+    );
+}
 
 /**
  * A LINE bot. The first route that matches a message gives the answer.
@@ -73,7 +91,7 @@ export class Bot<B extends Keys = Keys> {
    * Otherwise kidoku sends it as a push message, which counts toward your message quota.
    */
   constructor({ push = true }: { push?: boolean } = {}) {
-    this.inbox = createInbox<B>((event, env) => this.#createMessages(event, env), { push });
+    this.inbox = createInbox<B>((event, env) => this.#createWork(event, env), { push });
   }
 
   /** Runs `middleware` before each route that you add after it, when that route matches. */
@@ -172,14 +190,14 @@ export class Bot<B extends Keys = Keys> {
     return c.body(null, 200);
   };
 
-  async #answer(event: AnyEvent, env: B) {
+  async #answer(event: AnyEvent, env: B, push: Context<B>['push']) {
     const received = readInput(event);
 
     for (const { kind, match, middleware, answer } of this.#routes) {
       const params = kind === received?.kind ? match(received.input) : null;
 
       if (params) {
-        const context = { env, event, params };
+        const context = { env, event, params, push };
         const run = middleware.reduceRight<() => Promise<Answer>>(
           (next, layer) => async () => layer(context, next),
           async () => (typeof answer === 'function' ? answer(context) : answer),
@@ -192,12 +210,12 @@ export class Bot<B extends Keys = Keys> {
     return null;
   }
 
-  async #createMessages(event: AnyEvent, env: B) {
-    return [await this.#answer(event, env)]
-      .flat()
-      .filter((message): message is Message => Boolean(message))
-      .map((message) =>
-        typeof message === 'string' ? { type: 'text' as const, text: message } : message,
-      );
+  async #createWork(event: AnyEvent, env: B): Promise<Work> {
+    const pushes: Work['pushes'] = [];
+    const answer = await this.#answer(event, env, (to, message) => {
+      pushes.push({ to, messages: toMessages(message) });
+    });
+
+    return { messages: toMessages(answer), pushes };
   }
 }

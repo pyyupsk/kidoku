@@ -77,3 +77,19 @@ export const lists = new Bot()
 
     return Array.isArray(answer) ? answer.slice(0, 5) : answer;
   });
+
+export const pushes = new Bot()
+  .text(({ push }) => {
+    push('C1', ['1', '2']);
+    // @ts-expect-error LINE takes five messages at most
+    push('C1', ['1', '2', '3', '4', '5', '6']);
+    // @ts-expect-error a push needs a message
+    push('C1', null);
+
+    return null;
+  })
+  .use(({ push }, next) => {
+    push('C1', 'hi');
+
+    return next();
+  });

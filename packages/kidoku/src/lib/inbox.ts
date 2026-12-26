@@ -3,15 +3,20 @@ import { DurableObject } from 'cloudflare:workers';
 
 import type { AnyEvent } from '#utils/event';
 
-import { isRefused, type Keys, type SavedAnswer, sendAnswer } from './line';
+import { isRefused, type Keys, push, type SavedAnswer, sendAnswer } from './line';
 
 type Todo = {
   event: AnyEvent;
+  to?: string;
   answer?: SavedAnswer;
   tries: number;
   nextTry: number;
   crashed?: boolean;
 };
+
+type Push = { to: string; messages: messagingApi.Message[] };
+
+export type Work = { messages: messagingApi.Message[]; pushes: Push[] };
 
 type InboxObject<B> = DurableObject<B> & { receive(event: AnyEvent): Promise<void> };
 
@@ -22,6 +27,12 @@ const DAY = 24 * 60 * 60 * 1000;
 
 function timeAfter(tries: number) {
   return Date.now() + 1000 * 2 ** (tries - 1);
+}
+
+function toTodo(event: AnyEvent, { to, messages }: Push): Todo {
+  const answer = { messages, retryKey: crypto.randomUUID() };
+
+  return { event, to, answer, tries: 0, nextTry: Date.now() };
 }
 
 export function findInbox<B>(workerExports: object) {
@@ -38,7 +49,7 @@ export function findInbox<B>(workerExports: object) {
 }
 
 export function createInbox<B extends Keys>(
-  createMessages: (event: AnyEvent, env: B) => Promise<messagingApi.Message[]>,
+  createWork: (event: AnyEvent, env: B) => Promise<Work>,
   options: { push: boolean },
 ): new (ctx: DurableObjectState, env: B) => InboxObject<B> {
   return class extends DurableObject<B> {
@@ -102,36 +113,46 @@ export function createInbox<B extends Keys>(
       }
     }
 
-    async #settle(key: string, { event, answer: saved, tries: failed }: Todo) {
-      const tries = failed + 1;
-      let answer = saved;
+    async #settle(key: string, todo: Todo) {
+      const { event, to } = todo;
+      const token = this.env.LINE_CHANNEL_ACCESS_TOKEN;
+      const tries = todo.tries + 1;
+      let { answer } = todo;
 
       try {
         if (tries > MAX_TRIES) {
           throw new Error('No tries left');
         }
 
-        const nextTry = timeAfter(tries);
-        await this.ctx.storage.put<Todo>(key, { event, answer, tries, nextTry, crashed: true });
+        const started = { ...todo, tries, nextTry: timeAfter(tries), crashed: true };
+        await this.ctx.storage.put<Todo>(key, started);
 
         if (!answer) {
-          const messages = await createMessages(event, this.env);
+          const { messages, pushes } = await createWork(event, this.env);
           answer = { messages, retryKey: crypto.randomUUID() };
-          await this.ctx.storage.put<Todo>(key, { event, answer, tries, nextTry, crashed: true });
+
+          // Saved as one, so a handler that runs again cannot push twice.
+          await Promise.all([
+            this.ctx.storage.put<Todo>(key, { ...started, answer }),
+            ...pushes.map((item, index) =>
+              this.ctx.storage.put<Todo>(`${key}:${index}`, toTodo(event, item)),
+            ),
+          ]);
         }
 
-        if (answer.messages.length > 0) {
-          await sendAnswer(this.env.LINE_CHANNEL_ACCESS_TOKEN, event, answer, {
-            isRetry: tries > 1,
-            push: options.push,
-          });
+        if (to) {
+          await push(token, { to, messages: answer.messages }, answer.retryKey);
+        } else if (answer.messages.length > 0) {
+          await sendAnswer(token, event, answer, { isRetry: tries > 1, push: options.push });
         }
       } catch (error) {
-        console.error(`kidoku: try ${tries} to answer ${event.webhookEventId} failed.`, error);
+        const work = to ? 'push for' : 'answer';
+        console.error(`kidoku: try ${tries} to ${work} ${event.webhookEventId} failed.`, error);
 
         if (!isRefused(error) && tries <= MAX_TRIES) {
           await this.ctx.storage.put<Todo>(key, {
             event,
+            to,
             answer,
             tries,
             nextTry: timeAfter(tries),

@@ -76,7 +76,7 @@ The first route that matches gives the answer. Without a pattern, a route matche
 | `.follow(...)`                | A new friend, or one who unblocked the account                  |
 | `.on('sticker', ...)`         | A `sticker`, `image`, `video`, `audio`, `file` or `location`    |
 
-A handler gets `event`, `env` and `params`, and can be async.
+A handler gets `event`, `env`, `params` and `push`, and can be async.
 
 ## Answers
 
@@ -97,6 +97,22 @@ new Bot<Env>()
 `choices` shows quick replies, which disappear after a tap. `buttons` shows a card that stays in the chat. A button with a URL or a `tel:` link opens it, and any other value goes to `.postback()`.
 
 `action` names the data of a button once. TypeScript then checks the button and `params` in `.postback()` against the same pattern, and a value can contain `/`. A plain string such as `'size/S'` works too, but TypeScript does not check it, and you must write `/` in a value as `%2F`.
+
+## Tell another chat
+
+`push` sends a message to another chat, for example to a group of your staff:
+
+```ts
+new Bot<Env>().text('talk to a person', ({ env, push }) => {
+  push(env.STAFF_GROUP, 'A customer wants to talk to a person.');
+
+  return 'One moment, please.';
+});
+```
+
+kidoku saves the push together with the answer, so it goes out once even if your handler fails and runs again. If LINE is down, kidoku tries again, as it does for an answer. A push counts toward your message quota.
+
+`push` takes the id of a user, a group or a room. To find the id of a group, add the bot to it and log `event.source` when someone writes there.
 
 ## Split a bot
 
@@ -122,7 +138,7 @@ Middleware covers only the routes after it, so put it before the routes that it 
 | LINE refuses the message with status 400      | Logs the reason and stops, because the same message would fail again |
 | LINE delivers the same event again            | Ignores it. kidoku keeps the id of an answered event for a day       |
 
-To spend no quota on late answers, use `new Bot({ push: false })`. The customer then does not get them.
+To spend no quota on late answers, use `new Bot({ push: false })`. The customer then does not get them. `push` in a handler still works.
 
 Your handler can run twice if it throws, or if the Worker stops before the answer is saved. If it takes an order or a payment, use `event.webhookEventId` to count it once.
 
