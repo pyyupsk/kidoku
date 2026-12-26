@@ -1,8 +1,10 @@
+import { reset } from 'cloudflare:test';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { countWaiting, mockLine, readSent, send, textEvent } from './support';
 
-afterEach(() => {
+afterEach(async () => {
+  await reset();
   vi.restoreAllMocks();
 });
 
@@ -51,8 +53,9 @@ it('stores the message until LINE takes the answer', async () => {
 });
 
 it('answers the next message when one answer fails', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
   const line = mockLine();
-  line.mockResolvedValueOnce(new Response('expired', { status: 400 }));
+  line.mockImplementationOnce(async () => new Response('expired', { status: 400 }));
 
   await send([textEvent('1-fails'), textEvent('2-works')]);
 

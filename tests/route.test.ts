@@ -10,7 +10,10 @@ async function ask(bot: Bot<Env>, text: string) {
   const message = { type: 'text', id: '1', text };
 
   await runInDurableObject(exports.Inbox.getByName('route'), async (_, state) => {
-    await state.storage.put('todo:event', { type: 'message', replyToken: 'reply', message });
+    await state.storage.put('todo:event', {
+      event: { type: 'message', replyToken: 'reply', message },
+      tries: 0,
+    });
     await new bot.inbox(state, env).alarm?.();
   });
 

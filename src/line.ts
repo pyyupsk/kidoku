@@ -16,14 +16,24 @@ export async function isSigned(body: string, secret: string, signature: string) 
   }
 }
 
+export class LineError extends Error {
+  constructor(
+    readonly status: number,
+    detail: string,
+  ) {
+    super(`LINE answered ${status}: ${detail}`);
+  }
+}
+
 export async function reply(token: string, request: messagingApi.ReplyMessageRequest) {
   const response = await fetch('https://api.line.me/v2/bot/message/reply', {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     body: JSON.stringify(request),
+    signal: AbortSignal.timeout(10_000),
   });
 
   if (!response.ok) {
-    throw new Error(`LINE reply failed (${response.status}): ${await response.text()}`);
+    throw new LineError(response.status, await response.text());
   }
 }

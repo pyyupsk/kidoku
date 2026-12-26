@@ -50,7 +50,7 @@
     "no-new-func": "error",
     "no-script-url": "error",
     "eqeqeq": "error",
-    "no-console": "error",
+    "no-console": ["error", { "allow": ["error"] }],
     "no-nested-ternary": "error",
     "no-param-reassign": "error",
     "no-use-before-define": [
