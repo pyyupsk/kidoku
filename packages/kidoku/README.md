@@ -77,7 +77,7 @@ The first route that matches gives the answer. Without a pattern, a route matche
 | `.follow(...)`                | A new friend, or one who unblocked the account                  |
 | `.on('sticker', ...)`         | A `sticker`, `image`, `video`, `audio`, `file` or `location`    |
 
-A handler gets `event`, `env`, `params`, `push`, `chat`, `openChat` and `step`, and can be async.
+A handler gets `event`, `env`, `params`, `push`, `pushNow`, `chat`, `openChat` and `step`, and can be async.
 
 ## Answers
 
