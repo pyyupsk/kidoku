@@ -1,1 +1,55 @@
-packages/kidoku/README.md
+# kidoku
+
+[![NPM version](https://img.shields.io/npm/v/kidoku?label=npm&logo=npm&logoColor=white)](https://www.npmjs.com/package/kidoku)
+[![Check](https://github.com/pyyupsk/kidoku/actions/workflows/check.yml/badge.svg)](https://github.com/pyyupsk/kidoku/actions/workflows/check.yml)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-f38020?logo=cloudflareworkers&logoColor=white)](https://workers.cloudflare.com)
+[![License](https://img.shields.io/github/license/pyyupsk/kidoku)](https://github.com/pyyupsk/kidoku/blob/main/LICENSE)
+
+Never leave a customer on read. kidoku is a TypeScript framework for LINE bots on Cloudflare Workers and Hono. It uses the LINE Messaging API, sends an answer again when LINE is down, and still answers when the AI is slow and the reply token expired.
+
+- ภาษาไทย: เฟรมเวิร์ก TypeScript สำหรับสร้าง LINE bot และแชทบอท LINE OA บน Cloudflare Workers กับ Hono ถ้า AI ตอบช้าจน reply token หมดอายุ บอทจะส่งคำตอบเป็น push message แทน
+- 日本語: Cloudflare Workers と Hono で LINE Bot（LINE公式アカウント）を作る TypeScript フレームワークです。AI の返信が遅くて replyToken の期限が切れても、プッシュメッセージで返信します。
+- 繁體中文：用 Cloudflare Workers 和 Hono 製作 LINE Bot（LINE 官方帳號）的 TypeScript 框架。AI 回覆太慢、reply token 過期時，會改用推播訊息回覆。
+
+## Start a bot
+
+```sh
+bun create kidoku my-bot
+```
+
+The command creates a bot and shows the steps to put it online. A bot looks like this:
+
+```ts
+import { Bot } from 'kidoku';
+
+const bot = new Bot<Env>()
+  .follow('Thanks for adding us!')
+  .text('ping', 'pong')
+  .text('order :item', ({ params }) => `One ${params.item}, got it.`);
+```
+
+[📖 Read the guide](packages/kidoku#readme) for routes, buttons, memory, staff handoff and plugins.
+
+## Packages
+
+| Package                                   | What it does                                                   |
+| ----------------------------------------- | -------------------------------------------------------------- |
+| [`kidoku`](packages/kidoku#readme)        | The bot: receives, stores and answers messages                 |
+| [`@kidoku/ai`](packages/ai#readme)        | Answers with an AI agent, which can use tools and ask a person |
+| [`create-kidoku`](packages/create-kidoku) | Creates a new bot with one command                             |
+
+## Examples
+
+- [AI shop](examples/ai-shop#readme): answers questions, looks up orders, and asks your staff before a refund
+- [Bot without AI](packages/kidoku/example/worker.ts): shows routes, buttons and a handoff to your staff in one file
+
+## Why?
+
+In LINE, 既読 (_kidoku_) is the mark that shows that a message was read. Many bots tell LINE "got it" first and do the work after that. If the work then fails, the customer sees 既読 and no answer. kidoku stores the message first.
+
+kidoku is not affiliated with LINE or Cloudflare.
+
+## License
+
+[MIT](LICENSE) License © 2026 [Pongsakorn Thipayanate](https://github.com/pyyupsk)

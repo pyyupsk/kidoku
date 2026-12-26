@@ -1,6 +1,6 @@
 # AI shop
 
-A LINE bot for a T-shirt shop, with [kidoku](https://github.com/pyyupsk/kidoku#readme) and [`@kidoku/ai`](https://github.com/pyyupsk/kidoku/tree/main/packages/ai#readme). The shop is pretend, so no money moves.
+A LINE bot for a T-shirt shop, with [kidoku](https://github.com/pyyupsk/kidoku/tree/main/packages/kidoku#readme) and [`@kidoku/ai`](https://github.com/pyyupsk/kidoku/tree/main/packages/ai#readme). The shop is pretend, so no money moves.
 
 | The customer writes          | What happens                                                  |
 | ---------------------------- | ------------------------------------------------------------- |
