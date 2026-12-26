@@ -1,53 +1,6 @@
-import { runInDurableObject } from 'cloudflare:test';
-import { env, exports } from 'cloudflare:workers';
 import { afterEach, expect, it, vi } from 'vitest';
 
-const encoder = new TextEncoder();
-
-async function sign(body: string) {
-  const algorithm = { name: 'HMAC', hash: 'SHA-256' };
-  const secret = encoder.encode(env.LINE_CHANNEL_SECRET);
-  const key = await crypto.subtle.importKey('raw', secret, algorithm, false, ['sign']);
-  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(body));
-
-  return btoa(String.fromCharCode(...new Uint8Array(signature)));
-}
-
-function textEvent(text: string, source: object = { type: 'user', userId: 'U1' }) {
-  return {
-    type: 'message',
-    mode: 'active',
-    webhookEventId: `event-${text}`,
-    replyToken: `reply-${text}`,
-    source,
-    message: { type: 'text', id: '1', text },
-  };
-}
-
-async function send(events: object[], signature?: string) {
-  const body = JSON.stringify({ destination: 'bot', events });
-
-  return exports.default.fetch('https://bot.example/webhook', {
-    method: 'POST',
-    headers: { 'x-line-signature': signature ?? (await sign(body)) },
-    body,
-  });
-}
-
-function mockLine(answer: () => Promise<Response> = async () => Response.json({})) {
-  return vi.spyOn(globalThis, 'fetch').mockImplementation(answer);
-}
-
-function readSent(line: ReturnType<typeof mockLine>) {
-  return line.mock.calls.map(([, init]) => JSON.parse(init?.body as string));
-}
-
-function countWaiting(chat: string) {
-  return runInDurableObject(
-    exports.Inbox.getByName(chat),
-    async (_, state) => (await state.storage.list({ prefix: 'todo:' })).size,
-  );
-}
+import { countWaiting, mockLine, readSent, send, textEvent } from './support';
 
 afterEach(() => {
   vi.restoreAllMocks();

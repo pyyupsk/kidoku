@@ -1,27 +1,22 @@
 import type { messagingApi, webhook } from '@line/bot-sdk';
-import { DurableObject, exports } from 'cloudflare:workers';
+import { exports } from 'cloudflare:workers';
 import type { Handler } from 'hono';
 
-import { isSigned, reply } from './line';
+import {
+  type AnyEvent,
+  canAnswer,
+  type Events,
+  type MessageKind,
+  readChat,
+  readInput,
+} from './event';
+import { createInbox, type InboxObject } from './inbox';
+import { isSigned } from './line';
 import { type Matcher, matchPath, matchText, type Params } from './pattern';
 
 export { buttons, choices, image } from './message';
 
 type Keys = { LINE_CHANNEL_ACCESS_TOKEN: string; LINE_CHANNEL_SECRET: string };
-
-type MessageKind = webhook.MessageContent['type'];
-
-type Events = {
-  [K in MessageKind]: webhook.MessageEvent & {
-    message: Extract<webhook.MessageContent, { type: K }>;
-    replyToken: string;
-  };
-} & {
-  postback: webhook.PostbackEvent & { replyToken: string };
-  follow: webhook.FollowEvent;
-};
-
-type AnyEvent = Events[keyof Events];
 
 type Message = string | messagingApi.Message;
 
@@ -43,40 +38,6 @@ type Route<B> = {
   middleware: Middleware<B>[];
   answer: Answer | ((context: Context<B>) => Answer | Promise<Answer>);
 };
-
-type InboxObject<B> = DurableObject<B> & { receive(event: AnyEvent): Promise<void> };
-
-function readInput(event: webhook.Event): { kind: keyof Events; input: string } | null {
-  switch (event.type) {
-    case 'message':
-      return {
-        kind: event.message.type,
-        input: event.message.type === 'text' ? event.message.text : '',
-      };
-    case 'postback':
-      return { kind: 'postback', input: event.postback.data };
-    case 'follow':
-      return { kind: 'follow', input: '' };
-    default:
-      return null;
-  }
-}
-
-// LINE sends no reply token when another module of the account answers the chat.
-function canAnswer(event: webhook.Event): event is AnyEvent {
-  return readInput(event) !== null && 'replyToken' in event && Boolean(event.replyToken);
-}
-
-function readChat({ source, webhookEventId }: AnyEvent) {
-  switch (source?.type) {
-    case 'group':
-      return source.groupId;
-    case 'room':
-      return source.roomId;
-    default:
-      return source?.userId ?? webhookEventId;
-  }
-}
 
 export class Bot<B extends Keys = Keys> {
   readonly #routes: Route<B>[] = [];
@@ -163,7 +124,7 @@ export class Bot<B extends Keys = Keys> {
     return c.body(null, 200);
   };
 
-  inbox = this.#createInbox();
+  inbox = createInbox<B>((event, env) => this.#createMessages(event, env));
 
   async #answer(event: AnyEvent, env: B) {
     const received = readInput(event);
@@ -185,58 +146,12 @@ export class Bot<B extends Keys = Keys> {
     return null;
   }
 
-  #createInbox(): new (ctx: DurableObjectState, env: B) => InboxObject<B> {
-    const respond = async (event: AnyEvent, env: B) => {
-      const messages = [await this.#answer(event, env)]
-        .flat()
-        .filter((message): message is Message => Boolean(message))
-        .map((message) =>
-          typeof message === 'string' ? { type: 'text' as const, text: message } : message,
-        );
-
-      if (messages.length > 0) {
-        await reply(env.LINE_CHANNEL_ACCESS_TOKEN, { replyToken: event.replyToken, messages });
-      }
-    };
-
-    return class extends DurableObject<B> {
-      async receive(event: AnyEvent) {
-        const todo = `todo:${event.webhookEventId}`;
-        const known = await this.ctx.storage.get([todo, `done:${event.webhookEventId}`]);
-
-        if (known.size > 0) {
-          return;
-        }
-
-        // One batch, so a stored message always has an alarm.
-        await Promise.all([
-          this.ctx.storage.put(todo, event),
-          this.ctx.storage.setAlarm(Date.now()),
-        ]);
-      }
-
-      override async alarm() {
-        const errors: unknown[] = [];
-
-        // One at a time, so answers keep the order of the messages.
-        for (const [todo, event] of await this.ctx.storage.list<AnyEvent>({ prefix: 'todo:' })) {
-          try {
-            // oxlint-disable-next-line no-await-in-loop
-            await respond(event, this.env);
-            // oxlint-disable-next-line no-await-in-loop
-            await Promise.all([
-              this.ctx.storage.delete(todo),
-              this.ctx.storage.put(`done:${event.webhookEventId}`, Date.now()),
-            ]);
-          } catch (error) {
-            errors.push(error);
-          }
-        }
-
-        if (errors.length > 0) {
-          throw new AggregateError(errors, 'Some LINE messages have no answer yet');
-        }
-      }
-    };
+  async #createMessages(event: AnyEvent, env: B) {
+    return [await this.#answer(event, env)]
+      .flat()
+      .filter((message): message is Message => Boolean(message))
+      .map((message) =>
+        typeof message === 'string' ? { type: 'text' as const, text: message } : message,
+      );
   }
 }
