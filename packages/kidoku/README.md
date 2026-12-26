@@ -6,7 +6,11 @@
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-f38020?logo=cloudflareworkers&logoColor=white)](https://workers.cloudflare.com)
 [![License](https://img.shields.io/github/license/pyyupsk/kidoku)](https://github.com/pyyupsk/kidoku/blob/main/LICENSE)
 
-Never leave a customer on read. LINE bots for Hono and Cloudflare Workers.
+Never leave a customer on read. kidoku is a TypeScript framework for LINE bots on Cloudflare Workers and Hono. It uses the LINE Messaging API, sends an answer again when LINE is down, and still answers when the AI is slow and the reply token expired.
+
+- ภาษาไทย: เฟรมเวิร์ก TypeScript สำหรับสร้าง LINE bot และแชทบอท LINE OA บน Cloudflare Workers กับ Hono ถ้า AI ตอบช้าจน reply token หมดอายุ บอทจะส่งคำตอบเป็น push message แทน
+- 日本語: Cloudflare Workers と Hono で LINE Bot（LINE公式アカウント）を作る TypeScript フレームワークです。AI の返信が遅くて replyToken の期限が切れても、プッシュメッセージで返信します。
+- 繁體中文：用 Cloudflare Workers 和 Hono 製作 LINE Bot（LINE 官方帳號）的 TypeScript 框架。AI 回覆太慢、reply token 過期時，會改用推播訊息回覆。
 
 [🤖 Example bot](https://github.com/pyyupsk/kidoku/blob/main/packages/kidoku/example/worker.ts) · [📝 Changelog](https://github.com/pyyupsk/kidoku/releases) · [🐛 Issues](https://github.com/pyyupsk/kidoku/issues)
 
@@ -17,7 +21,8 @@ Never leave a customer on read. LINE bots for Hono and Cloudflare Workers.
 - 🔁 Sends the saved answer again when LINE is down, without a second call to your handler
 - 🛟 Continues after the Worker stops in the middle of an answer
 - ☝️ Answers once when LINE delivers the same event twice
-- ⏰ Pushes the answer when the free reply is too late
+- ⏰ Sends a push message when the reply token expired
+- 🤖 Answers with an AI agent, through [`@kidoku/ai`](#answer-with-ai)
 - 🙋 Hands a chat over to a person, and stays silent until they are done
 - 🧹 Deletes a message from storage once the answer is out
 - 🪶 No `nodejs_compat`
@@ -296,13 +301,14 @@ This stops the answers that are in progress. kidoku starts them again from the s
 
 ## When something fails
 
-| What happens                                  | What kidoku does                                                     |
-| --------------------------------------------- | -------------------------------------------------------------------- |
-| LINE is down, or your handler throws          | Tries again after 1 second, then 2, then 4, for about 18 hours       |
-| The Worker stops in the middle of an answer   | Starts again from the stored message                                 |
-| The reply token expired, after about 1 minute | Sends a push message, which counts toward your message quota         |
-| LINE refuses the message with status 400      | Logs the reason and stops, because the same message would fail again |
-| LINE delivers the same event again            | Ignores it. kidoku keeps the id of an answered event for a day       |
+| What happens                                  | What kidoku does                                                       |
+| --------------------------------------------- | ---------------------------------------------------------------------- |
+| LINE is down, or your handler throws          | Tries again after 1 second, then 2, then 4, for about 18 hours         |
+| The Worker stops in the middle of an answer   | Starts again from the stored message                                   |
+| Your handler or the AI is slow                | Answers LINE before the handler runs, so the webhook does not time out |
+| The reply token expired, after about 1 minute | Sends a push message, which counts toward your message quota           |
+| LINE refuses the message with status 400      | Logs the reason and stops, because the same message would fail again   |
+| LINE delivers the same event again            | Ignores it. kidoku keeps the id of an answered event for a day         |
 
 To spend no quota on late answers, use `new Bot({ push: false })`. The customer then does not get them. `push` in a handler still works.
 

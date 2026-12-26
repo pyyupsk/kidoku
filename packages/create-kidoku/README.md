@@ -1,6 +1,6 @@
 # create-kidoku
 
-Create a LINE bot for Hono and Cloudflare Workers with one command.
+Create a LINE bot with TypeScript, Hono and Cloudflare Workers in one command.
 
 ```sh
 bun create kidoku my-bot

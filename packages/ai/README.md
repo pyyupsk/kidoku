@@ -1,6 +1,6 @@
 # @kidoku/ai
 
-Answer LINE messages with AI. It connects an agent of the [AI SDK](https://ai-sdk.dev) to a [kidoku](https://github.com/pyyupsk/kidoku#readme) bot.
+Answer the messages of your LINE Official Account with an AI agent. It connects an agent of the [AI SDK](https://ai-sdk.dev) to a [kidoku](https://github.com/pyyupsk/kidoku#readme) bot on Cloudflare Workers, and works with models such as GPT, Claude, Gemini and Workers AI.
 
 - 🧠 Remembers the last messages of each chat, and deletes them after a day
 - 💬 Shows that the bot is typing while the model thinks
