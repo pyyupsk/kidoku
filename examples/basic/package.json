@@ -1,0 +1,22 @@
+{
+  "name": "basic",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "cf build",
+    "deploy": "cf deploy --secrets-file .dev.vars",
+    "dev": "cf dev",
+    "login": "cf auth login",
+    "typecheck": "cf workers types && tsc"
+  },
+  "dependencies": {
+    "hono": "^5.0.6",
+    "kidoku": "*"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "cf": "^1.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

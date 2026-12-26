@@ -32,6 +32,7 @@ const person = handoff<Env>({
 
 const bot = new Bot<Env>({ plugins: [person] })
   .follow('ขอบคุณที่เพิ่มเพื่อนครับ')
+  .text('chat id', ({ chat }) => chat.id) // write this in the group of your staff to get STAFF_GROUP
   .text('ping', 'pong')
   .text('เมนู', ['เมนูวันนี้ครับ', image('https://example.com/menu.jpg')])
   .text('ขอบคุณ', null)

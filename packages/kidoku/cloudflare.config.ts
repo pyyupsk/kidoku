@@ -1,10 +1,10 @@
 import { bindings, defineConfig, exports } from 'cf/config';
 
-import * as entrypoint from './example/worker.ts' with { type: 'cf-worker' };
+import * as entrypoint from '../../examples/basic/src/index.ts' with { type: 'cf-worker' };
 
 export default defineConfig({
   worker: {
-    name: 'kidoku-example',
+    name: 'kidoku-test',
     compatibilityDate: '2026-12-17',
     entrypoint,
     env: {

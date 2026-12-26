@@ -42,7 +42,7 @@ const bot = new Bot<Env>()
 ## Examples
 
 - [AI shop](examples/ai-shop#readme): answers questions, looks up orders, and asks your staff before a refund
-- [Bot without AI](packages/kidoku/example/worker.ts): shows routes, buttons and a handoff to your staff in one file
+- [Basic bot](examples/basic#readme): shows routes, buttons and a handoff to your staff in one file, without AI
 
 ## Why?
 

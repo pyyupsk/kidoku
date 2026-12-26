@@ -164,6 +164,12 @@
       }
     },
     {
+      "files": ["packages/kidoku/cloudflare.config.ts"],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    },
+    {
       "files": ["examples/**"],
       "rules": {
         "no-console": "off"
@@ -173,7 +179,6 @@
       "files": [
         "**/*.config.ts",
         "packages/ai/tests/worker.ts",
-        "packages/kidoku/example/worker.ts",
         "examples/*/src/index.ts",
         "packages/create-kidoku/template/src/index.ts",
         "tools/**"
