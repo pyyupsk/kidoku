@@ -1,4 +1,5 @@
-# Push a v* tag to publish. The trusted publisher on npmjs.com must name this file.
+# `bun run release` pushes a v* tag, which publishes both packages with that version.
+# On npmjs.com, the trusted publisher of each package must name this file.
 name: Release
 
 on:
@@ -32,17 +33,18 @@ jobs:
           bun-version-file: package.json
           no-cache: true
 
-      - name: Tag matches package.json
-        run: test "v$(node -p 'require("./packages/kidoku/package.json").version')" = "$GITHUB_REF_NAME"
+      - name: Tag matches both packages
+        run: test "v$(jq -r .version packages/*/package.json | sort -u)" = "$GITHUB_REF_NAME"
 
       - run: bun install --frozen-lockfile
       - run: bun run check
       - run: npm publish ./packages/kidoku --dry-run
-      - run: mkdir release && npm pack ./packages/kidoku --pack-destination release
+      - run: npm publish ./packages/create-kidoku --dry-run
+      - run: mkdir release && npm pack ./packages/kidoku ./packages/create-kidoku --pack-destination release
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: package
+          name: packages
           path: release/*.tgz
           if-no-files-found: error
 
@@ -51,6 +53,10 @@ jobs:
     needs: build
     runs-on: ubuntu-latest # trusted publishing needs a GitHub-hosted runner
     timeout-minutes: 10
+    strategy:
+      max-parallel: 1 # a new bot needs kidoku on npm first
+      matrix:
+        package: [kidoku, create-kidoku]
     permissions:
       id-token: write # npm trusted publishing (OIDC), no NPM_TOKEN
     steps:
@@ -65,10 +71,10 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: package
+          name: packages
           path: release
 
-      - run: npm publish ./release/*.tgz
+      - run: npm publish ./release/${{ matrix.package }}-*.tgz
 
   notes:
     needs: publish

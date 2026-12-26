@@ -12,10 +12,12 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint": "oxlint --deny-warnings",
+    "release": "test -z \"$(git status --short)\" || (echo \"Commit your changes first.\" && exit 1) && bumpp --recursive --all --execute \"bun install\"",
     "test": "bun run --filter './packages/*' test",
     "typecheck": "bun run --filter './packages/*' typecheck"
   },
   "devDependencies": {
+    "bumpp": "12.3.0",
     "eslint-plugin-jsdoc": "65.10.1",
     "oxfmt": "0.84.0",
     "oxlint": "1.99.0",
