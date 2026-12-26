@@ -1,0 +1,66 @@
+# @kidoku/ai
+
+Answer LINE messages with AI. It connects an agent of the [AI SDK](https://ai-sdk.dev) to a [kidoku](https://github.com/pyyupsk/kidoku#readme) bot.
+
+- 🧠 Remembers the last messages of each chat, and deletes them after a day
+- 💬 Shows that the bot is typing while the model thinks
+- 🔁 Asks the model again when it fails, and does not pay twice for an answer that it has
+- 💸 Limits the messages of each chat, so that one person cannot use up your money
+
+## Start
+
+```sh
+bun add @kidoku/ai ai zod workers-ai-provider
+```
+
+This example uses [Workers AI](https://developers.cloudflare.com/workers-ai/). Add `AI: bindings.ai()` to `env` in `cloudflare.config.ts`. Any other [model of the AI SDK](https://ai-sdk.dev/providers/ai-sdk-providers) works too.
+
+```ts
+import { ai } from '@kidoku/ai';
+import { ToolLoopAgent } from 'ai';
+import { Bot } from 'kidoku';
+import { createWorkersAI } from 'workers-ai-provider';
+
+const assistant = ai<Env>({
+  agent: (env) =>
+    new ToolLoopAgent({
+      model: createWorkersAI({ binding: env.AI })('@cf/zai-org/glm-4.7-flash'),
+      instructions: 'You work in a shirt shop. Answer in short, plain text without Markdown.',
+    }),
+});
+
+const bot = new Bot<Env>().text('ping', 'pong').text(assistant.answer);
+```
+
+Put `assistant.answer` last. The routes before it answer first and cost nothing. Ask for plain text in `instructions`, because LINE shows Markdown as it is.
+
+## Settings
+
+```ts
+const assistant = ai<Env>({
+  agent: createAgent,
+  memory: { messages: 20, minutes: 24 * 60 },
+  limit: { messages: 50, minutes: 24 * 60 },
+  texts: {
+    limit: 'วันนี้ถามครบแล้วค่ะ ลองใหม่พรุ่งนี้นะคะ',
+    empty: 'ขออภัยค่ะ ลองถามใหม่อีกครั้งนะคะ',
+  },
+});
+```
+
+- `memory` is how many messages the model sees again, from the customer and from the bot, and for how long after the last one. More messages cost more
+- `limit` is how many messages of one chat go to the model in that time. After that, the bot answers with `texts.limit`. A group counts as one chat
+- `texts.empty` is the answer when the model returns no text
+
+## Good to know
+
+- The messages of your customers go to the company that runs the model. Tell your customers, and ask them not to send secrets
+- If an answer takes more than about a minute, kidoku sends it as a push message, which counts toward your message quota
+- If the model fails, kidoku asks again for about 18 hours, up to 17 times. The customer gets no message in that time
+- LINE shows the typing animation only in a chat with one person, for up to 60 seconds
+- A long answer becomes up to five messages of 5,000 characters. The rest is cut
+- Do not give the agent tools that change something yet. If a later tool fails, the first one can run again
+
+## License
+
+[MIT](https://github.com/pyyupsk/kidoku/blob/main/LICENSE) License © 2026 [Pongsakorn Thipayanate](https://github.com/pyyupsk)

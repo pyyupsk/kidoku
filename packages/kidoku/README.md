@@ -201,6 +201,10 @@ LINE gives the name of a friend or a group member. If it does not give one, `nam
 
 kidoku ignores the messages that arrive in the pause, and does not answer them later.
 
+## Answer with AI
+
+[`@kidoku/ai`](https://github.com/pyyupsk/kidoku/tree/main/packages/ai#readme) answers messages with an agent of the AI SDK, and remembers each chat.
+
 ## Write a plugin
 
 A plugin runs around the routes, for every event that kidoku can answer, even when no route matches:
