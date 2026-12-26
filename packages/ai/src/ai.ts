@@ -31,6 +31,8 @@ type Texts = {
   wait: string;
   /** The answer to the customer when LINE does not take the request to your staff. */
   unreachable: string;
+  /** The answer to the customer when the input of a tool is too long to show to a person. */
+  tooLong: string;
   /** The small line at the top of the card, which says that the work needs a decision. */
   label: string;
   /** The name of the row that shows the customer to the staff. */
@@ -175,6 +177,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     empty: 'Sorry, I have no answer. Please ask in another way.',
     wait: 'I asked a person. Please wait for the answer.',
     unreachable: 'Sorry, I cannot reach our staff right now. Please try again later.',
+    tooLong: 'Sorry, this request is too long to check. Please ask for less at once.',
     label: 'Needs approval',
     customer: 'Customer',
     message: 'Message',
@@ -313,32 +316,41 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
       : { ...next, text: next.text || says.wait };
   }
 
-  // Keeps the work of the agent until a person taps a button.
+  // Keeps the work of the agent until a person taps a button. Returns null if it is too long to show.
   async function hold(
     id: string,
     { env, event, chat }: Pick<TextContext<B>, 'env' | 'event' | 'chat'>,
     { messages, requests }: { messages: ModelMessage[]; requests: Request[] },
   ) {
-    const pending: Pending<B> = { event, messages, approvals: requests.map((item) => item.id) };
-    await chat.set(`ai:pending:${id}`, pending, { minutes: DAY });
-    await setOpen(chat, pending, { id });
-
     const name = (await readName(env.LINE_CHANNEL_ACCESS_TOKEN, event)) ?? `…${chat.id.slice(-4)}`;
     const asker = { chat: chat.id, name, text: event.message.text };
 
     const create = (request: Describe) => {
-      const { texts: details, card } = createRequest(
+      const created = createRequest(
         requests,
         { id, asker, isForStaff: Boolean(staff) },
         { ...says, request },
       );
 
-      return { card, messages: [...details, card] };
+      return created && { card: created.card, messages: [...created.texts, created.card] };
     };
     const own = create(says.request);
-    const isValid = !texts?.request || (await isCardValid(env.LINE_CHANNEL_ACCESS_TOKEN, own.card));
+    const isValid =
+      !own || !texts?.request || (await isCardValid(env.LINE_CHANNEL_ACCESS_TOKEN, own.card));
+    const request = isValid ? own : create(describe);
 
-    return isValid ? own.messages : create(describe).messages;
+    if (!request) {
+      const tools = requests.map(({ tool }) => tool).join(', ');
+      console.error(`kidoku: the input of ${tools} is too long to show, so nobody was asked.`);
+
+      return null;
+    }
+
+    const pending: Pending<B> = { event, messages, approvals: requests.map((item) => item.id) };
+    await chat.set(`ai:pending:${id}`, pending, { minutes: DAY });
+    await setOpen(chat, pending, { id });
+
+    return request.messages;
   }
 
   async function askPerson(
@@ -353,6 +365,12 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     }
 
     const card = await hold(event.webhookEventId, context, result);
+
+    if (!card) {
+      await remember(chat, asked, { role: 'assistant', content: says.tooLong });
+
+      return says.tooLong;
+    }
 
     if (!staff) {
       await remember(chat, asked, {
@@ -380,6 +398,14 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     await remember(chat, asked, { role: 'assistant', content: text });
 
     return text;
+  }
+
+  function findText(context: HandoffContext<B>, { needsPerson, requests, text }: Result) {
+    if (needsPerson) {
+      return callStaff(context);
+    }
+
+    return requests.length > 0 ? says.tooLong : text;
   }
 
   async function decide(
@@ -494,13 +520,16 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
       });
       await endRequest(customer, pending, tap);
 
-      if (!result.needsPerson && result.requests.length > 0) {
-        return hold(event.webhookEventId, { env, event: pending.event, chat: customer }, result);
+      const card =
+        !result.needsPerson && result.requests.length > 0
+          ? await hold(event.webhookEventId, work, result)
+          : null;
+
+      if (card) {
+        return card;
       }
 
-      const text = result.needsPerson
-        ? await callStaff({ env, event: pending.event, chat: customer, pushNow })
-        : result.text;
+      const text = await findText({ ...work, pushNow }, result);
 
       if (text) {
         await remember(customer, { role: 'assistant', content: text });

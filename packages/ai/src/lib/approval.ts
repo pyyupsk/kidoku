@@ -136,7 +136,10 @@ export function createRequest(
       : [[work.title, ...Object.entries(work.rows).map((row) => row.join(': '))].join('\n')],
   );
 
-  return { texts: splitText(texts.join('\n\n')).slice(0, 4), card: create(false) };
+  const parts = splitText(texts.join('\n\n'));
+
+  // LINE takes five messages with the card, and a person must see all of the input.
+  return parts.length > 4 ? null : { texts: parts, card: create(false) };
 }
 
 export function readTap(data: string) {

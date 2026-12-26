@@ -146,7 +146,7 @@ const assistant = ai<Env>({
 const bot = new Bot<Env>({ plugins: [assistant] }).text(assistant.answer);
 ```
 
-With `staff`, the request goes to that chat, and everyone in it can decide. The customer then gets the answer as a push message. If LINE refuses the request, for example because the id of the chat is wrong, the customer gets `texts.unreachable`. Without `staff`, the customer decides, and in a group only the member who asked.
+With `staff`, the request goes to that chat, and everyone in it can decide. The customer then gets the answer as a push message. If LINE refuses the request, for example because the id of the chat is wrong, the customer gets `texts.unreachable`. A person must see all of the input, so if it has more than about 20,000 characters, kidoku asks nobody, logs the name of the tool, and the customer gets `texts.tooLong`. Without `staff`, the customer decides, and in a group only the member who asked.
 
 When a person does not allow the work, the tool does not run. If the customer said no, they get `texts.notDone`, and the model does not run until they write again. If your staff said no, the model learns that and answers the customer in its own words. If it then returns no text, or asks for the same tool again, the customer gets `texts.notDone`. The model can still ask for another tool. kidoku also writes in the memory of the chat which work your staff did not allow, so that the model asks again only for a new reason. Your customers do not see this note. When the customer writes again, the model can ask for the same tool again.
 

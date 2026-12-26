@@ -32,8 +32,9 @@ function createBot(replies: Parameters<typeof createModel>[0], options: Options 
           }),
           find: tool({ inputSchema: z.object({}), execute: () => find() }),
           coupon: tool({ inputSchema: z.object({}), execute: () => 'sent' }),
+          note: tool({ inputSchema: z.object({ text: z.string() }), execute: () => 'saved' }),
         },
-        toolApproval: { refund: 'user-approval', coupon: 'user-approval' },
+        toolApproval: { refund: 'user-approval', coupon: 'user-approval', note: 'user-approval' },
       }),
     ...options,
   });
@@ -524,4 +525,46 @@ it.each([
   expect(cards).toHaveLength(2);
   expect(readTexts(cards[0].contents.body)).toEqual([]);
   expect(readTexts(cards[1].contents.body)).toContain('500');
+});
+
+const long = { tools: { note: { text: 'ก'.repeat(20_000) } } };
+const tooLong = 'Sorry, this request is too long to check. Please ask for less at once.';
+
+it.each([
+  ['the staff', { staff: () => 'C-staff' }],
+  ['the customer', {}],
+])('does not ask %s about work that they cannot read in full', async (_, options) => {
+  const logs = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const line = mockLine();
+  const { model, bot } = createBot([long, ask], options);
+
+  await openChat(bot, async ({ say }) => {
+    await say('write this down');
+    expect(readSent(line)).toHaveLength(1);
+    await say('refund please');
+  });
+
+  expect(readAnswers(line)[0]).toEqual([tooLong]);
+  expect(readCards(line)).toHaveLength(1);
+  expect(JSON.stringify(model.doGenerateCalls[1]?.prompt)).toContain(tooLong);
+  expect(String(logs.mock.calls[0]?.[0])).toContain('note');
+});
+
+it('tells the customer when the next work after a yes is too long', async () => {
+  const line = mockLine();
+  const { bot } = createBot([ask, long], { staff: () => 'C-staff' });
+
+  await openChat(bot, ({ say }) => say('refund please'));
+  await openChat(
+    bot,
+    async ({ tap, alarm }) => {
+      await tap(readButtons(line)[0], group);
+      await alarm();
+    },
+    'C-staff',
+  );
+
+  expect(refund).toHaveBeenCalledOnce();
+  expect(readCards(line)).toHaveLength(1);
+  expect(readSent(line).at(-1)).toMatchObject({ to: 'U1', messages: [{ text: tooLong }] });
 });
