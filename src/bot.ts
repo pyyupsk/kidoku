@@ -3,6 +3,7 @@ import { DurableObject, exports } from 'cloudflare:workers';
 import type { Handler } from 'hono';
 
 import { isSigned, reply } from './line';
+import { createMatcher, type Params } from './pattern';
 
 type Keys = { LINE_CHANNEL_ACCESS_TOKEN: string; LINE_CHANNEL_SECRET: string };
 
@@ -11,7 +12,15 @@ type TextEvent = webhook.MessageEvent & {
   replyToken: string;
 };
 
-type TextHandler<B> = (context: { env: B; event: TextEvent }) => string | Promise<string>;
+type TextHandler<B, P> = (context: {
+  env: B;
+  event: TextEvent;
+  params: P;
+}) => string | Promise<string>;
+
+type Answer<B> = string | TextHandler<B, Record<string, string>>;
+
+type Route<B> = { match: ReturnType<typeof createMatcher>; answer: Answer<B> };
 
 type InboxObject<B> = DurableObject<B> & { receive(event: TextEvent): Promise<void> };
 
@@ -32,10 +41,14 @@ function readChat({ source, webhookEventId }: TextEvent) {
 }
 
 export class Bot<B extends Keys = Keys> {
-  #text?: TextHandler<B>;
+  readonly #routes: Route<B>[] = [];
 
-  text(handler: TextHandler<B>) {
-    this.#text ??= handler;
+  text(answer: TextHandler<B, unknown>): this;
+  text<P extends string>(pattern: P, answer: string | TextHandler<B, Params<P>>): this;
+  text(...args: [answer: Answer<B>] | [pattern: string, answer: Answer<B>]) {
+    const [pattern, answer] = args.length === 1 ? [null, args[0]] : args;
+
+    this.#routes.push({ match: pattern === null ? () => ({}) : createMatcher(pattern), answer });
 
     return this;
   }
@@ -60,9 +73,21 @@ export class Bot<B extends Keys = Keys> {
 
   inbox = this.#createInbox();
 
+  async #answer(event: TextEvent, env: B) {
+    for (const { match, answer } of this.#routes) {
+      const params = match(event.message.text);
+
+      if (params) {
+        return typeof answer === 'string' ? answer : answer({ env, event, params });
+      }
+    }
+
+    return null;
+  }
+
   #createInbox(): new (ctx: DurableObjectState, env: B) => InboxObject<B> {
     const answer = async (event: TextEvent, env: B) => {
-      const text = await this.#text?.({ env, event });
+      const text = await this.#answer(event, env);
 
       if (text) {
         await reply(env.LINE_CHANNEL_ACCESS_TOKEN, {

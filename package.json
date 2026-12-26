@@ -4,6 +4,9 @@
   "private": true,
   "description": "Never leave a customer on read. LINE bots for Hono and Cloudflare Workers.",
   "type": "module",
+  "imports": {
+    "#*": "./src/*.ts"
+  },
   "exports": "./src/bot.ts",
   "scripts": {
     "check": "bun run typecheck && bun run lint && bun run format:check && bun run test",

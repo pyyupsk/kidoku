@@ -135,3 +135,17 @@ it('ignores events it has no answer for', async () => {
   expect(await countStored('U2')).toBe(0);
   expect(line).not.toHaveBeenCalled();
 });
+
+it.each([
+  { text: 'ping', answer: 'pong' },
+  { text: ' Ping ', answer: 'pong' },
+  { text: 'สั่ง เสื้อ ดำ', answer: 'รับ เสื้อ ดำ แล้วครับ' },
+  { text: 'ping me', answer: 'You said: ping me' },
+])('answers "$text" with "$answer"', async ({ text, answer }) => {
+  const line = mockLine();
+
+  await send([textEvent(text, { type: 'user', userId: `customer-${text}` })]);
+
+  await vi.waitFor(() => expect(line).toHaveBeenCalledOnce());
+  expect(readSent(line)[0].messages).toEqual([{ type: 'text', text: answer }]);
+});
