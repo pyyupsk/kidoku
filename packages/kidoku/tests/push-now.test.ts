@@ -59,3 +59,35 @@ it('tries again with the same key when LINE is down', async () => {
   expect(first).toEqual(expect.any(String));
   expect(second).toBe(first);
 });
+
+it('sends to another chat when the handler runs again and picks another one', async () => {
+  mockLogs();
+  const line = mockLine();
+  const runs = [
+    ['C1', 'C2'],
+    ['C2', 'C3'],
+  ];
+  const bot = new Bot<Env>().text(async ({ pushNow }) => {
+    const chats = runs.shift() ?? [];
+
+    for (const chat of chats) {
+      // oxlint-disable-next-line no-await-in-loop -- the order is part of the test
+      await pushNow(chat, 'help');
+    }
+
+    if (runs.length > 0) {
+      throw new Error('later work failed');
+    }
+
+    return 'done';
+  });
+
+  await openInbox(bot, async (inbox) => {
+    await inbox.receive(textEvent('hi'));
+    await inbox.alarm();
+    await inbox.alarm();
+  });
+
+  expect(readSent(line).map(({ to }) => to)).toEqual(['C1', 'C2', 'C3', undefined]);
+  expect(new Set(readKeys(line)).size).toBe(3);
+});

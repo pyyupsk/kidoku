@@ -269,7 +269,7 @@ export class Bot<B extends Keys = Keys> {
         return Promise.resolve();
       },
     });
-    let sent = 0;
+    const sent = new Map<string, number>();
     const tools: Tools = {
       chat,
       step,
@@ -279,7 +279,10 @@ export class Bot<B extends Keys = Keys> {
         pushes.push({ to, messages: toMessages(message) });
       },
       pushNow: async (to, message) => {
-        const name = `kidoku:push:${sent++}`;
+        // Counted for each chat, because a later run can send to other chats.
+        const count = sent.get(to) ?? 0;
+        sent.set(to, count + 1);
+        const name = `kidoku:push:${to}:${count}`;
         // Saved first, so LINE knows the push again when the Worker stops after it.
         const retryKey = await step(`${name}:key`, () => crypto.randomUUID());
 

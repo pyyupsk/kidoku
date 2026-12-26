@@ -176,7 +176,7 @@ new Bot<Env>().text('talk to a person', async ({ env, pushNow }) => {
 });
 ```
 
-It also goes out once. If LINE is down, the handler fails, and kidoku runs it again later. LINE does not say if someone read the message, or if a user blocked you.
+It also goes out once. When the handler runs again, kidoku counts the messages to each chat and does not compare their text. So if the choice of the message can change, make it in a `step`. If LINE is down, the handler fails, and kidoku runs it again later. LINE does not say if someone read the message, or if a user blocked you.
 
 `push` and `pushNow` take the id of a user, a group or a room. To find the id of a group, add the bot to it and log `event.source` when someone writes there.
 
