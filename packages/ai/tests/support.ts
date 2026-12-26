@@ -3,6 +3,8 @@ import { env, exports } from 'cloudflare:workers';
 import type { Bot } from 'kidoku';
 import { vi } from 'vitest';
 
+export const LOADING = 'https://api.line.me/v2/bot/chat/loading/start';
+
 let count = 0;
 
 const customer = { type: 'user', userId: 'U1' };
@@ -23,6 +25,14 @@ function textEvent(text: string, source: object) {
 
 export function mockLine(answer: typeof fetch = () => Promise.resolve(Response.json({}))) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(answer);
+}
+
+export function readAnswers(line: ReturnType<typeof mockLine>) {
+  return line.mock.calls
+    .filter(([url]) => url !== LOADING)
+    .map(([, init]) =>
+      JSON.parse(init?.body as string).messages.map(({ text }: { text: string }) => text),
+    );
 }
 
 export function openChat<T>(

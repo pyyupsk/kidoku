@@ -5,9 +5,8 @@ import { expect, it, vi } from 'vitest';
 
 import { ai } from '#ai';
 
-import { mockLine, openChat } from './support';
+import { LOADING, mockLine, openChat, readAnswers } from './support';
 
-const LOADING = 'https://api.line.me/v2/bot/chat/loading/start';
 const MINUTE = 60_000;
 
 function createModel(reply: (call: number) => string) {
@@ -32,14 +31,6 @@ function createBot(model: MockLanguageModelV4, options: Options = {}) {
   const agent = () => new ToolLoopAgent({ model, instructions: 'You sell shirts.', maxRetries: 0 });
 
   return new Bot<Env>().text(ai<Env>({ agent, ...options }).answer);
-}
-
-function readAnswers(line: ReturnType<typeof mockLine>) {
-  return line.mock.calls
-    .filter(([url]) => url !== LOADING)
-    .map(([, init]) =>
-      JSON.parse(init?.body as string).messages.map(({ text }: { text: string }) => text),
-    );
 }
 
 function readPrompts(model: MockLanguageModelV4) {

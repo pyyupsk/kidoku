@@ -5,6 +5,7 @@ Answer LINE messages with AI. It connects an agent of the [AI SDK](https://ai-sd
 - 🧠 Remembers the last messages of each chat, and deletes them after a day
 - 💬 Shows that the bot is typing while the model thinks
 - 🔁 Asks the model again when it fails, and does not pay twice for an answer that it has
+- 🛠️ Uses your tools, and does not repeat a finished one when something fails later
 - 💸 Limits the messages of each chat, so that one person cannot use up your money
 
 ## Start
@@ -34,6 +35,41 @@ const bot = new Bot<Env>().text('ping', 'pong').text(assistant.answer);
 
 Put `assistant.answer` last. The routes before it answer first and cost nothing. Ask for plain text in `instructions`, because LINE shows Markdown as it is.
 
+## Tools
+
+A tool lets the agent look something up or do some work. `agent` also gets the `event` and the `chat`, so a tool knows who the customer is:
+
+```ts
+import { ai } from '@kidoku/ai';
+import { tool, ToolLoopAgent } from 'ai';
+import { z } from 'zod';
+
+const assistant = ai<Env>({
+  agent: (env, { event, chat }) =>
+    new ToolLoopAgent({
+      model: createModel(env),
+      instructions: 'You work in a shirt shop. Answer in short, plain text without Markdown.',
+      tools: {
+        createOrder: tool({
+          description: 'Orders one shirt for this customer.',
+          inputSchema: z.object({ size: z.enum(['S', 'M', 'L']) }),
+          execute: ({ size }) => createOrder(env, chat.id, size, event.webhookEventId),
+        }),
+      },
+    }),
+});
+```
+
+Take the customer from `chat.id`, and never from the input of a tool. A customer can write any id, and the model believes it.
+
+kidoku saves each step of the agent, which is one answer of the model together with the results of its tools. If the model fails or the Worker stops later, the agent continues after the last saved step.
+
+- A tool can still run twice if the Worker stops in the middle of its step. For orders and payments, also send an id such as `event.webhookEventId` to the other service, so that it can refuse the second request
+- The model decides when to use a tool, so it can be wrong. Do not give it a tool for work that a person must approve
+- If a tool throws, the model sees the text of the error and can tell the customer. Keep secrets out of it
+- Return only what the model needs, because each result costs money and goes to the company that runs the model
+- One message can use the model many times. Set the most steps with `stopWhen: isStepCount(5)` in the `ToolLoopAgent`. The default is 20
+
 ## Settings
 
 ```ts
@@ -59,7 +95,6 @@ const assistant = ai<Env>({
 - If the model fails, kidoku asks again for about 18 hours, up to 17 times. The customer gets no message in that time
 - LINE shows the typing animation only in a chat with one person, for up to 60 seconds
 - A long answer becomes up to five messages of 5,000 characters. The rest is cut
-- Do not give the agent tools that change something yet. If a later tool fails, the first one can run again
 
 ## License
 

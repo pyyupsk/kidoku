@@ -1,19 +1,12 @@
-import type { ModelMessage } from 'ai';
 import type { Context } from 'kidoku';
 
+import { type Agent, runAgent } from '#lib/agent';
 import { showLoading } from '#lib/loading';
 import { splitText } from '#utils/split';
 
 type Turn = { role: 'user' | 'assistant'; content: string };
 
 type Uses = { count: number; end: number };
-
-type Agent = {
-  generate(options: {
-    messages: ModelMessage[];
-    abortSignal: AbortSignal;
-  }): PromiseLike<{ text: string }>;
-};
 
 type Texts = {
   /** The answer after a chat used all its messages. */
@@ -22,9 +15,21 @@ type Texts = {
   empty: string;
 };
 
+type TextContext<B> = Pick<Context<B>, 'env' | 'chat' | 'step'> & {
+  event: Extract<Context<B>['event'], { message: { type: 'text' } }>;
+};
+
+type Message<B> = {
+  event: TextContext<B>['event'];
+  chat: Pick<Context<B>['chat'], 'id' | 'get'>;
+};
+
 type Options<B> = {
-  /** Creates the agent, for example a `ToolLoopAgent`. */
-  agent: (env: B) => Agent;
+  /**
+   * Creates the agent for one message, for example a `ToolLoopAgent`. Take the customer from
+   * `chat.id` in a tool, and not from the model, because a customer can tell the model any id.
+   */
+  agent: (env: B, message: Message<B>) => Agent;
   /**
    * How many messages of a chat the agent sees again, and for how many minutes after the last one.
    * The default is 20 messages for a day.
@@ -36,12 +41,7 @@ type Options<B> = {
   texts?: Partial<Texts>;
 };
 
-type TextContext<B> = Pick<Context<B>, 'env' | 'chat' | 'step'> & {
-  event: Extract<Context<B>['event'], { message: { type: 'text' } }>;
-};
-
 const DAY = 24 * 60;
-const MAX_WAIT = 5 * 60_000; // an alarm of a Durable Object can run for 15 minutes
 
 /**
  * Answers messages with an agent of the AI SDK. It remembers the last messages of each chat.
@@ -91,17 +91,21 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
       const turns = (await chat.get<Turn[]>('ai:turns')) ?? [];
       turns.push({ role: 'user', content: event.message.text });
 
-      // A step, so a handler that runs again does not pay for the same answer twice.
-      const text = await step('ai:answer', async () => {
-        const [result] = await Promise.all([
-          agent(env).generate({ messages: turns, abortSignal: AbortSignal.timeout(MAX_WAIT) }),
-          event.source?.type === 'user' && event.source.userId
-            ? showLoading(env.LINE_CHANNEL_ACCESS_TOKEN, event.source.userId)
-            : null,
-        ]);
+      const assistant = agent(env, { event, chat });
+      const text = await runAgent(
+        async (options) => {
+          const [result] = await Promise.all([
+            assistant.generate(options),
+            event.source?.type === 'user' && event.source.userId
+              ? showLoading(env.LINE_CHANNEL_ACCESS_TOKEN, event.source.userId)
+              : null,
+          ]);
 
-        return result.text.trim();
-      });
+          return result;
+        },
+        turns,
+        step,
+      );
 
       await chat.set(
         'ai:uses',
