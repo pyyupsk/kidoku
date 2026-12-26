@@ -27,7 +27,7 @@ import { createWorkersAI } from 'workers-ai-provider';
 const assistant = ai<Env>({
   agent: (env) =>
     new ToolLoopAgent({
-      model: createWorkersAI({ binding: env.AI })('@cf/zai-org/glm-4.7-flash'),
+      model: createWorkersAI({ binding: env.AI })('@cf/openai/gpt-oss-120b'),
       instructions: 'You work in a shirt shop. Answer in short, plain text without Markdown.',
     }),
 });
