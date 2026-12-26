@@ -73,18 +73,49 @@ it('asks the customer, then does the work once', async () => {
   expect(JSON.stringify(model.doGenerateCalls[2]?.prompt)).toContain('You get 500 baht.');
 });
 
-it('does not do the work when the customer says no, and tells the model', async () => {
+it.each([
+  ['customer', {}, 'U1', undefined],
+  ['staff', { staff: () => 'C-staff' }, 'C-staff', group],
+])('does not do the work when the %s says no, and tells the model who', async (...row) => {
+  const [who, options, chat, source] = row;
   const line = mockLine();
-  const { model, bot } = createBot([ask, 'Fine, no refund.']);
+  const { model, bot } = createBot([ask, 'Fine, no refund.'], options);
+
+  await openChat(bot, ({ say }) => say('refund please'));
+  await openChat(
+    bot,
+    async ({ tap, alarm }) => {
+      await tap(readButtons(line)[1], source);
+      await alarm();
+    },
+    chat,
+  );
+
+  expect(refund).not.toHaveBeenCalled();
+  expect(model.doGenerateCalls[1]?.prompt.at(-1)?.content).toEqual([
+    expect.objectContaining({
+      output: {
+        type: 'execution-denied',
+        reason: expect.stringContaining(`The ${who} did not allow this.`),
+      },
+    }),
+  ]);
+  expect(readAnswers(line)).toContainEqual(['Fine, no refund.']);
+});
+
+it('tells the customer about a no when the model says nothing', async () => {
+  const line = mockLine();
+  const { model, bot } = createBot([ask, '', 'Bye.']);
 
   await openChat(bot, async ({ say, tap }) => {
     await say('refund please');
     await tap(readButtons(line)[1]);
+    await say('thanks');
   });
 
-  expect(refund).not.toHaveBeenCalled();
-  expect(JSON.stringify(model.doGenerateCalls[1]?.prompt)).toContain('execution-denied');
-  expect(readAnswers(line).at(-1)).toEqual(['Fine, no refund.']);
+  const text = 'This was not allowed, so it was not done.';
+  expect(readAnswers(line).slice(1)).toEqual([[text], ['Bye.']]);
+  expect(JSON.stringify(model.doGenerateCalls[2]?.prompt)).toContain(text);
 });
 
 it('asks the staff, and only they can decide', async () => {

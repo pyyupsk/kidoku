@@ -49,6 +49,8 @@ type Texts = {
   approved: string;
   /** The answer to the staff after they stop the work. */
   denied: string;
+  /** The answer to the customer when a person stops the work and the model returns no text. */
+  notDone: string;
   /** The answer to a tap on a request that has a decision, or is older than a day. */
   expired: string;
 };
@@ -137,6 +139,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     denyButton: 'Do not allow',
     approved: 'Allowed. The customer gets the answer.',
     denied: 'Not allowed. The customer gets the answer.',
+    notDone: 'This was not allowed, so it was not done.',
     expired: 'This request has ended.',
     ...texts,
   };
@@ -253,6 +256,22 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     return text;
   }
 
+  function createDecision(approvals: string[], isApproved: boolean): ModelMessage {
+    const reason = staff
+      ? 'The staff did not allow this. It was not done. Tell the customer.'
+      : 'The customer did not allow this. It was not done.';
+
+    return {
+      role: 'tool',
+      content: approvals.map((approvalId) => ({
+        type: 'tool-approval-response',
+        approvalId,
+        approved: isApproved,
+        ...(!isApproved && { reason }),
+      })),
+    };
+  }
+
   return {
     async answer(context) {
       const { event, chat } = context;
@@ -328,23 +347,18 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
       await customer.delete(key);
       const result = await ask({ env, event: pending.event, chat: customer, step }, [
         ...pending.messages,
-        {
-          role: 'tool',
-          content: pending.approvals.map((approvalId) => ({
-            type: 'tool-approval-response',
-            approvalId,
-            approved: tap.approved,
-          })),
-        },
+        createDecision(pending.approvals, tap.approved),
       ]);
 
       if (!result.needsPerson && result.requests.length > 0) {
         return hold(event.webhookEventId, { env, event: pending.event, chat: customer }, result);
       }
 
+      // Some models say nothing after a no.
+      const spoken = result.text || (tap.approved ? '' : says.notDone);
       const text = result.needsPerson
         ? await callStaff({ env, event: pending.event, chat: customer, pushNow })
-        : result.text;
+        : spoken;
 
       if (text) {
         await remember(customer, [...(turns ?? []), { role: 'assistant', content: text }]);

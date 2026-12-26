@@ -108,6 +108,8 @@ const bot = new Bot<Env>({ plugins: [assistant] }).text(assistant.answer);
 
 With `staff`, the request goes to that chat, and everyone in it can decide. The customer then gets the answer as a push message. If LINE refuses the request, for example because the id of the chat is wrong, the customer gets `texts.unreachable`. Without `staff`, the customer decides, and in a group only the member who asked.
 
+When a person does not allow the work, the tool does not run. The model learns who said no, and it answers the customer in its own words. If it returns no text, the customer gets `texts.notDone`.
+
 A decision counts once, and a request ends after a day. The customer can keep writing in that time. `toolCallId` stays the same when an approved tool runs again, so send it to your payment service to pay only once.
 
 The card shows the name of the customer, the name of the tool and all of its input. Use your own words with `texts`:
