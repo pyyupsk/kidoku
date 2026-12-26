@@ -110,16 +110,16 @@ export class Bot<B extends Keys = Keys> {
         const errors: unknown[] = [];
 
         // One at a time, so answers keep the order of the messages.
-        /* oxlint-disable no-await-in-loop */
         for (const [id, event] of await this.ctx.storage.list<TextEvent>()) {
           try {
+            // oxlint-disable-next-line no-await-in-loop
             await answer(event, this.env);
+            // oxlint-disable-next-line no-await-in-loop
             await this.ctx.storage.delete(id);
           } catch (error) {
             errors.push(error);
           }
         }
-        /* oxlint-enable no-await-in-loop */
 
         if (errors.length > 0) {
           throw new AggregateError(errors, 'Some LINE messages have no answer yet');

@@ -1,6 +1,11 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "import", "promise"],
+  "jsPlugins": [
+    "./tools/oxlint/single-dash.js",
+    "./tools/oxlint/spacing.js",
+    "./tools/oxlint/conventions.js"
+  ],
   "categories": {
     "correctness": "error",
     "suspicious": "error",
@@ -15,6 +20,8 @@
   },
   "ignorePatterns": [".cloudflare"],
   "rules": {
+    "filename/single-dash": "error",
+    "spacing/padding": "error",
     "curly": ["error", "all"],
     "import/first": "error",
     "import/no-cycle": "error",
@@ -27,7 +34,7 @@
         "patterns": [
           {
             "group": ["../*", "../**"],
-            "message": "Use ./name for the same folder or the @/ alias for anything else."
+            "message": "Use ./name for the same folder or #name for a file in src/."
           }
         ]
       }
@@ -60,11 +67,21 @@
     "unicorn/prefer-string-slice": "error",
     "unicorn/throw-new-error": "error",
     "promise/no-return-wrap": "error",
-    "promise/prefer-await-to-then": "error"
+    "promise/prefer-await-to-then": "error",
+    "typescript/no-deprecated": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error"
   },
   "overrides": [
     {
-      "files": ["*.config.ts", "example/worker.ts"],
+      "files": ["src/**"],
+      "rules": {
+        "conventions/single-line-comment": "error",
+        "conventions/no-process-env": "error"
+      }
+    },
+    {
+      "files": ["*.config.ts", "example/worker.ts", "tools/**"],
       "rules": {
         "import/no-default-export": "off"
       }
