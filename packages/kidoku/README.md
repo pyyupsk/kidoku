@@ -21,14 +21,19 @@ Never leave a customer on read. LINE bots for Hono and Cloudflare Workers.
 - 🧹 Deletes a message from storage once the answer is out
 - 🪶 No `nodejs_compat`
 
-## Install
+## Start a bot
 
 You need a Cloudflare account and a LINE Official Account with the [Messaging API](https://developers.line.biz/en/docs/messaging-api/getting-started/) turned on.
 
 ```sh
-bun add kidoku hono
-bun add -D cf vite @cloudflare/vite-plugin typescript
+bun create kidoku my-bot
 ```
+
+The command creates the project and shows the steps to put it online. `npm create kidoku my-bot` works too.
+
+In the [LINE Developers Console](https://developers.line.biz/console/), set the webhook URL to `https://<your-worker>/webhook`, and turn on "Use webhook" and "Webhook redelivery". With redelivery, LINE sends a message again if your Worker could not store it. Then send `ping` to your account. The bot answers `pong`.
+
+In Thailand, an account that uses the Reply API must [register with LINE](https://lineforbusiness.com/th/news/20261221) from February 1, 2027.
 
 ## Usage
 
@@ -57,55 +62,7 @@ export const Inbox = bot.inbox; // the name must be Inbox
 export default app;
 ```
 
-```ts
-// cloudflare.config.ts
-import { bindings, defineConfig, exports } from 'cf/config';
-
-import * as entrypoint from './src/index.ts' with { type: 'cf-worker' };
-
-export default defineConfig({
-  worker: {
-    name: 'my-line-bot',
-    compatibilityDate: '2026-12-17',
-    entrypoint,
-    env: {
-      LINE_CHANNEL_ACCESS_TOKEN: bindings.secret(),
-      LINE_CHANNEL_SECRET: bindings.secret(),
-    },
-    exports: {
-      Inbox: exports.durableObject({ storage: 'sqlite' }),
-    },
-  },
-});
-```
-
-```ts
-// vite.config.ts
-import { cloudflare } from '@cloudflare/vite-plugin';
-import { defineConfig } from 'vite';
-
-export default defineConfig({ plugins: [cloudflare()] });
-```
-
-For the `Env` type, run `bunx cf workers types`. Then add `.cloudflare/types` to `include` in `tsconfig.json`, and turn on `allowImportingTsExtensions`.
-
-### Deploy
-
-Copy the channel secret and a channel access token from the [LINE Developers Console](https://developers.line.biz/console/) into `.dev.vars`. Keep this file out of Git.
-
-```sh
-LINE_CHANNEL_ACCESS_TOKEN=...
-LINE_CHANNEL_SECRET=...
-```
-
-```sh
-bunx cf auth login
-bunx cf deploy --secrets-file .dev.vars
-```
-
-Then set the webhook URL in the console to `https://<your-worker>/webhook`, and turn on "Use webhook" and "Webhook redelivery". If "Verify" shows an error, read the log of the Worker: kidoku says there when `Inbox` is missing. With redelivery, LINE sends a message again if your Worker could not store it.
-
-Send `ping` to your account. The bot answers `pong`.
+To add kidoku to an app that you have, run `bun add kidoku` and copy the `Inbox` export and the settings in `cloudflare.config.ts` from the [template](https://github.com/pyyupsk/kidoku/tree/main/packages/create-kidoku/template). If "Verify" in the console shows an error, read the log of the Worker: kidoku says there when `Inbox` is missing.
 
 ## Routes
 
