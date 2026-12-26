@@ -1,6 +1,9 @@
 import type { messagingApi } from '@line/bot-sdk';
 
-type Box = messagingApi.FlexBox;
+export { readName } from '#lib/line';
+
+/** A box of a Flex Message. */
+export type Box = messagingApi.FlexBox;
 
 type Button = { label: string; data: string };
 
@@ -12,13 +15,28 @@ function createText(text: string, style: Partial<messagingApi.FlexText> = {}): B
   return text.trim() ? [{ type: 'text', text, wrap: true, color: '#111111', ...style }] : [];
 }
 
+function createRow([label, text]: [label: string, text: string]): Box {
+  return {
+    type: 'box',
+    layout: 'horizontal',
+    spacing: 'md',
+    margin: 'sm',
+    contents: [
+      ...createText(label, { size: 'sm', color: GREY, flex: 2 }),
+      ...createText(text, { size: 'sm', flex: 4 }),
+    ],
+  };
+}
+
+/** The content of a card for your staff. It leaves out the empty texts, because LINE refuses them. */
 export function createBody(card: {
   label: string;
   title: string;
-  message: { label: string; text: string };
-  note: string;
+  rows?: [label: string, text: string][];
+  message?: { label: string; text: string };
+  note?: string;
 }): Box {
-  const text = createText(card.message.text, { size: 'sm', maxLines: 8 });
+  const text = createText(card.message?.text ?? '', { size: 'sm', maxLines: 8 });
   const message: Box = {
     type: 'box',
     layout: 'vertical',
@@ -26,7 +44,7 @@ export function createBody(card: {
     paddingAll: 'md',
     cornerRadius: 'md',
     backgroundColor: '#F3F5F7',
-    contents: [...createText(card.message.label, { size: 'xs', color: GREY }), ...text],
+    contents: [...createText(card.message?.label ?? '', { size: 'xs', color: GREY }), ...text],
   };
 
   return {
@@ -35,13 +53,15 @@ export function createBody(card: {
     contents: [
       ...createText(card.label, { size: 'xs', color: GREY }),
       ...createText(card.title, { size: 'lg', weight: 'bold' }),
+      ...(card.rows?.length ? [{ type: 'separator', margin: 'lg' } as const] : []),
+      ...(card.rows ?? []).map((row) => createRow(row)),
       ...(text.length > 0 ? [message] : []),
-      ...createText(card.note, { size: 'xs', color: GREY, margin: 'lg' }),
+      ...createText(card.note ?? '', { size: 'xs', color: GREY, margin: 'lg' }),
     ],
   };
 }
 
-// The green button is on the right.
+/** Puts two buttons under `body`. The right one is green, and a tap sends its `data`. */
 export function createCard(
   altText: string,
   body: Box,

@@ -100,7 +100,6 @@ const assistant = ai<Env>({
   staff: (env) => env.STAFF_GROUP,
   texts: {
     wait: 'รอพนักงานยืนยันสักครู่นะคะ',
-    request: ({ input, text }) => `ขอคืนเงิน ${JSON.stringify(input)}\nลูกค้าพิมพ์ว่า: ${text}`,
   },
 });
 
@@ -111,7 +110,31 @@ With `staff`, the request goes to that chat, and everyone in it can decide. The 
 
 A decision counts once, and a request ends after a day. The customer can keep writing in that time. `toolCallId` stays the same when an approved tool runs again, so send it to your payment service to pay only once.
 
-If you write your own `request`, show all of `input`. The tool gets exactly that input, and the person must see what they allow.
+The card shows the name of the customer, the name of the tool and all of its input. Use your own words with `texts`:
+
+```ts
+const refundInput = z.object({ amount: z.number() }); // also the inputSchema of the tool
+
+const assistant = ai<Env>({
+  agent: createAgent,
+  staff: (env) => env.STAFF_GROUP,
+  texts: {
+    label: 'รออนุมัติ',
+    customer: 'ลูกค้า',
+    message: 'ลูกค้าพิมพ์ว่า',
+    request: ({ input }) => ({
+      title: 'ขอคืนเงิน',
+      rows: { ยอดเงิน: `${refundInput.parse(input).amount} บาท` },
+    }),
+    approveButton: 'อนุมัติ',
+    denyButton: 'ไม่อนุมัติ',
+  },
+});
+```
+
+`request` also gets `tool`, so it can use other words for each tool. To design the card yourself, return a box of a [Flex Message](https://developers.line.biz/en/docs/messaging-api/using-flex-messages/) in place of the title and the rows. kidoku puts the two buttons under it.
+
+If you write your own `request`, show all of `input`. The tool gets exactly that input, and the person must see what they allow. LINE can refuse a card that you design, and then nobody gets the request, so try it in the [Flex Message Simulator](https://developers.line.biz/flex-simulator/) first.
 
 ## Call a person
 

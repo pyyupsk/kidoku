@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { ai } from '#ai';
 
 import { createModel } from './model';
-import { mockLine, openChat, readAnswers, readButtons, readSent } from './support';
+import { mockLine, openChat, readAnswers, readButtons, readSent, readTexts } from './support';
 
 const DAY = 24 * 60 * 60_000;
 const group = { type: 'group', groupId: 'C-staff', userId: 'U-staff' };
@@ -62,7 +62,7 @@ it('asks the customer, then does the work once', async () => {
 
   expect(refund.mock.calls).toEqual([['U1', 500, 'refund please']]);
   expect(readAnswers(line)).toEqual([
-    ['refund\n{\n  "amount": 500\n}', undefined],
+    [undefined],
     ['You get 500 baht.'],
     ['This request has ended.'],
     ['This request has ended.'],
@@ -98,7 +98,18 @@ it('asks the staff, and only they can decide', async () => {
     { type: 'text', text: 'I asked a person. Please wait for the answer.' },
   ]);
   expect(card.to).toBe('C-staff');
-  expect(card.messages[0].text).toBe('refund\n{\n  "amount": 500\n}\n\n…U1: refund please');
+  expect(card.messages).toHaveLength(1);
+  expect(card.messages[0].altText).toBe('…U1: Needs approval');
+  expect(readTexts(card.messages[0].contents.body)).toEqual([
+    'Needs approval',
+    'refund',
+    'Customer',
+    '…U1',
+    'amount',
+    '500',
+    'Message',
+    'refund please',
+  ]);
 
   const [allow] = readButtons(line);
   await openChat(bot, ({ tap }) => tap(allow));

@@ -1,5 +1,6 @@
 import type { ModelMessage } from 'ai';
 import type { Plugin } from 'kidoku';
+import { type Box, createBody, createCard } from 'kidoku/card';
 
 import { splitText } from '#utils/split';
 
@@ -30,27 +31,94 @@ export function findRequests(messages: ModelMessage[]): Request[] {
   });
 }
 
-export function createCard(
-  request: string,
-  { chat, id }: { chat: string; id: string },
-  says: { question: string; approveButton: string; denyButton: string },
+const MAX_CARD_SIZE = 25_000; // LINE takes 30 KB
+
+export type Describe = (request: {
+  tool: string;
+  input: unknown;
+  chat: string;
+  name: string;
+  text: string;
+}) => { title: string; rows: Record<string, string> } | Box;
+
+// All of the input, because a person must see what they allow.
+export const describe: Describe = ({ tool, input }) => {
+  const entries =
+    typeof input === 'object' && input !== null ? Object.entries(input) : [['input', input]];
+
+  return {
+    title: tool,
+    rows: Object.fromEntries(
+      entries.map(([name, value]) => [
+        name,
+        typeof value === 'string' && value.trim() ? value : JSON.stringify(value),
+      ]),
+    ),
+  };
+};
+
+type Asker = { chat: string; name: string; text: string };
+
+type Says = {
+  request: Describe;
+  label: string;
+  customer: string;
+  message: string;
+  approveButton: string;
+  denyButton: string;
+};
+
+export function createRequest(
+  requests: Request[],
+  { id, asker, isForStaff }: { id: string; asker: Asker; isForStaff: boolean },
+  says: Says,
 ): Reply {
-  return [
-    // A card cuts a long text, and a person must see all that they allow.
-    ...splitText(request).slice(0, 4),
-    {
-      type: 'template',
-      altText: says.question,
-      template: {
-        type: 'confirm',
-        text: says.question,
-        actions: [
-          { type: 'postback', label: says.approveButton, data: `${SCOPE}/approve/${chat}/${id}` },
-          { type: 'postback', label: says.denyButton, data: `${SCOPE}/deny/${chat}/${id}` },
+  const works = requests.map(({ tool, input }) => says.request({ tool, input, ...asker }));
+
+  function create(hasRows: boolean) {
+    const bodies = works.map((work, index) => {
+      if ('type' in work) {
+        return work;
+      }
+
+      const isFirst = index === 0;
+      const isLast = index === works.length - 1;
+
+      return createBody({
+        label: says.label,
+        title: work.title,
+        rows: [
+          ...(isForStaff && isFirst ? [[says.customer, asker.name] as [string, string]] : []),
+          ...(hasRows ? Object.entries(work.rows) : []),
         ],
-      },
-    },
-  ];
+        message: isForStaff && isLast ? { label: says.message, text: asker.text } : undefined,
+      });
+    });
+    const [first] = bodies;
+    const body: Box =
+      first && bodies.length === 1
+        ? first
+        : { type: 'box', layout: 'vertical', spacing: 'xxl', contents: bodies };
+
+    return createCard(`${asker.name}: ${says.label}`, body, {
+      left: { label: says.denyButton, data: `${SCOPE}/deny/${asker.chat}/${id}` },
+      right: { label: says.approveButton, data: `${SCOPE}/approve/${asker.chat}/${id}` },
+    });
+  }
+
+  const card = create(true);
+
+  if (new TextEncoder().encode(JSON.stringify(card)).length <= MAX_CARD_SIZE) {
+    return [card];
+  }
+
+  const texts = works.flatMap((work) =>
+    'type' in work
+      ? []
+      : [[work.title, ...Object.entries(work.rows).map((row) => row.join(': '))].join('\n')],
+  );
+
+  return [...splitText(texts.join('\n\n')).slice(0, 4), create(false)];
 }
 
 export function readTap(data: string) {

@@ -32,6 +32,15 @@ export function readSent(line: ReturnType<typeof mockLine>) {
     .map(([, init]) => JSON.parse(init?.body as string));
 }
 
+type Part = { type: string; text?: string; contents?: Part[] };
+
+export function readTexts(part: Part): string[] {
+  return [
+    ...(part.type === 'text' ? [part.text ?? ''] : []),
+    ...(part.contents ?? []).flatMap(readTexts),
+  ];
+}
+
 export function readAnswers(line: ReturnType<typeof mockLine>) {
   return readSent(line).map(({ messages }) => messages.map(({ text }: { text: string }) => text));
 }
@@ -39,9 +48,11 @@ export function readAnswers(line: ReturnType<typeof mockLine>) {
 export function readButtons(line: ReturnType<typeof mockLine>) {
   const card = readSent(line)
     .flatMap(({ messages }) => messages)
-    .findLast(({ type }) => type === 'template');
+    .findLast(({ type }) => type === 'flex');
 
-  return card.template.actions.map(({ data }: { data: string }) => data) as [string, string];
+  const [deny, allow] = card.contents.footer.contents;
+
+  return [allow.action.data, deny.action.data] as [allow: string, deny: string];
 }
 
 export function openChat<T>(

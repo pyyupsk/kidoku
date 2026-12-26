@@ -33,6 +33,10 @@
       "types": "./dist/bot.d.ts",
       "default": "./dist/bot.js"
     },
+    "./card": {
+      "types": "./dist/card.d.ts",
+      "default": "./dist/card.js"
+    },
     "./handoff": {
       "types": "./dist/handoff.d.ts",
       "default": "./dist/handoff.js"

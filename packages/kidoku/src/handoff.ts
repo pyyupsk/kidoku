@@ -1,11 +1,11 @@
 import type { messagingApi } from '@line/bot-sdk';
 
-import { createBody, createCard } from '#lib/card';
 import { type Keys, readName } from '#lib/line';
 import { matchPath } from '#utils/pattern';
 
 import { action } from './action';
 import type { Context, Plugin } from './bot';
+import { createBody, createCard } from './card';
 
 type Texts = {
   /** The answer to the customer. */

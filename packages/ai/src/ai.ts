@@ -1,8 +1,16 @@
 import type { ModelMessage } from 'ai';
 import type { Context, Plugin } from 'kidoku';
+import { readName } from 'kidoku/card';
 
 import { type Agent, runAgent } from '#lib/agent';
-import { createCard, readTap, type Reply, type Request } from '#lib/approval';
+import {
+  createRequest,
+  type Describe,
+  describe,
+  readTap,
+  type Reply,
+  type Request,
+} from '#lib/approval';
 import { showLoading } from '#lib/loading';
 import { splitText } from '#utils/split';
 
@@ -19,13 +27,18 @@ type Texts = {
   empty: string;
   /** The answer to the customer while your staff decide. */
   wait: string;
+  /** The small line at the top of the card, which says that the work needs a decision. */
+  label: string;
+  /** The name of the row that shows the customer to the staff. */
+  customer: string;
+  /** The line above the message of the customer. */
+  message: string;
   /**
-   * Says what the agent wants to do, for each tool that needs approval. Show all of `input`, because
-   * the tool gets it. `text` is the message of the customer.
+   * Says what the agent wants to do, for each tool that needs approval. Return a title and rows, or
+   * a box of a Flex Message as your own card. kidoku adds the buttons. Show all of `input`, because
+   * the tool gets it. Without it, the card shows the name of the tool and all of `input`.
    */
-  request: (request: { tool: string; input: unknown; chat: string; text: string }) => string;
-  /** The question above the buttons, up to 240 characters. */
-  question: string;
+  request: Describe;
   /** The button that allows the work, up to 20 characters. */
   approveButton: string;
   /** The button that stops the work, up to 20 characters. */
@@ -113,12 +126,10 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     limit: 'You sent many messages. Please try again later.',
     empty: 'Sorry, I have no answer. Please ask in another way.',
     wait: 'I asked a person. Please wait for the answer.',
-    request({ tool, input, chat, text }) {
-      const work = `${tool}\n${JSON.stringify(input, null, 2)}`;
-
-      return staff ? `${work}\n\n…${chat.slice(-4)}: ${text}` : work;
-    },
-    question: 'Allow this?',
+    label: 'Needs approval',
+    customer: 'Customer',
+    message: 'Message',
+    request: describe,
     approveButton: 'Allow',
     denyButton: 'Do not allow',
     approved: 'Allowed. The customer gets the answer.',
@@ -171,17 +182,16 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
   // Keeps the work of the agent until a person taps a button.
   async function hold(
     id: string,
-    { event, chat }: Pick<TextContext<B>, 'event' | 'chat'>,
+    { env, event, chat }: Pick<TextContext<B>, 'env' | 'event' | 'chat'>,
     { messages, requests }: { messages: ModelMessage[]; requests: Request[] },
   ) {
     const pending: Pending<B> = { event, messages, approvals: requests.map((item) => item.id) };
     await chat.set(`ai:pending:${id}`, pending, { minutes: DAY });
 
-    const { text } = event.message;
+    const name = (await readName(env.LINE_CHANNEL_ACCESS_TOKEN, event)) ?? `…${chat.id.slice(-4)}`;
+    const asker = { chat: chat.id, name, text: event.message.text };
 
-    return requests
-      .map(({ tool, input }) => says.request({ tool, input, chat: chat.id, text }))
-      .join('\n\n');
+    return createRequest(requests, { id, asker, isForStaff: Boolean(staff) }, says);
   }
 
   return {
@@ -221,12 +231,11 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
           );
         }
 
-        const id = event.webhookEventId;
-        const request = await hold(id, context, result);
-        const card = createCard(request, { chat: chat.id, id }, says);
+        const card = await hold(event.webhookEventId, context, result);
+        const work = result.requests.map(({ tool, input }) => `${tool} ${JSON.stringify(input)}`);
         await remember(chat, [
           ...turns,
-          { role: 'assistant', content: staff ? says.wait : request },
+          { role: 'assistant', content: staff ? says.wait : `${says.label}: ${work.join(', ')}` },
         ]);
 
         if (!staff) {
@@ -296,10 +305,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
       ]);
 
       if (!result.needsPerson && result.requests.length > 0) {
-        const id = event.webhookEventId;
-        const request = await hold(id, { event: pending.event, chat: customer }, result);
-
-        return createCard(request, { chat: tap.chat, id }, says);
+        return hold(event.webhookEventId, { env, event: pending.event, chat: customer }, result);
       }
 
       const text = result.needsPerson
