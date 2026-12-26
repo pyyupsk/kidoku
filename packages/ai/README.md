@@ -13,21 +13,21 @@ Answer LINE messages with AI. It connects an agent of the [AI SDK](https://ai-sd
 ## Start
 
 ```sh
-bun add @kidoku/ai ai zod workers-ai-provider
+bun add @kidoku/ai ai zod agents @ai-sdk/provider
 ```
 
-This example uses [Workers AI](https://developers.cloudflare.com/workers-ai/). Add `AI: bindings.ai({ dev: { remote: true } })` to `env` in `cloudflare.config.ts`. The model always runs on Cloudflare, also in `cf dev`, so run `cf auth login` first. Any other [model of the AI SDK](https://ai-sdk.dev/providers/ai-sdk-providers) works too.
+This example uses [Workers AI](https://developers.cloudflare.com/workers-ai/). Add `AI: bindings.ai({ dev: { remote: true } })` to `env` in `cloudflare.config.ts`. The model always runs on Cloudflare, also in `cf dev`, so run `cf auth login` first. You can also use [another model](#change-the-model).
 
 ```ts
 import { ai } from '@kidoku/ai';
+import { createAI } from 'agents/models/ai-sdk';
 import { ToolLoopAgent } from 'ai';
 import { Bot } from 'kidoku';
-import { createWorkersAI } from 'workers-ai-provider';
 
 const assistant = ai<Env>({
   agent: (env) =>
     new ToolLoopAgent({
-      model: createWorkersAI({ binding: env.AI })('@cf/openai/gpt-oss-120b'),
+      model: createAI({ binding: env.AI, collectLog: false })('@cf/openai/gpt-oss-120b'),
       instructions: 'You work in a shirt shop. Answer in short, plain text without Markdown.',
     }),
 });
@@ -36,6 +36,44 @@ const bot = new Bot<Env>().text('ping', 'pong').text(assistant.answer);
 ```
 
 Put `assistant.answer` last. The routes before it answer first and cost nothing. Ask for plain text in `instructions`, because LINE shows Markdown as it is.
+
+## Change the model
+
+Only `model` changes. The rest of the bot stays the same.
+
+With [`createAI`](https://developers.cloudflare.com/agents/models/ai-sdk/), change the name of the model. A name that starts with `@cf/` runs on Cloudflare. For other companies, you pay with the credits of your Cloudflare account and need no other key:
+
+```ts
+const cloudflare = createAI({ binding: env.AI, collectLog: false });
+
+cloudflare('@cf/openai/gpt-oss-120b');
+cloudflare('openai/gpt-6.3-astra');
+cloudflare('anthropic/claude-opus-5.6');
+```
+
+`createAI` sends the messages through the AI Gateway of Cloudflare, which can store them in its log. `collectLog: false` turns that off.
+
+To pay a company with your own key, use its [package for the AI SDK](https://ai-sdk.dev/providers/ai-sdk-providers), for example `bun add @ai-sdk/anthropic`. Put `ANTHROPIC_API_KEY` in `.dev.vars`, and add `ANTHROPIC_API_KEY: bindings.secret()` to `env` in `cloudflare.config.ts`:
+
+```ts
+import { createAnthropic } from '@ai-sdk/anthropic';
+
+const assistant = ai<Env>({
+  agent: (env) =>
+    new ToolLoopAgent({
+      model: createAnthropic({ apiKey: env.ANTHROPIC_API_KEY })('claude-opus-5-6'),
+      instructions: 'You work in a shirt shop. Answer in short, plain text without Markdown.',
+    }),
+});
+```
+
+| Company   | Package             | Function                   |
+| --------- | ------------------- | -------------------------- |
+| OpenAI    | `@ai-sdk/openai`    | `createOpenAI`             |
+| Anthropic | `@ai-sdk/anthropic` | `createAnthropic`          |
+| Google    | `@ai-sdk/google`    | `createGoogleGenerativeAI` |
+
+Models use tools in different ways, so try your bot again after a change. Also try what it says when a person does not allow a tool.
 
 ## Tools
 
