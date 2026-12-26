@@ -169,6 +169,7 @@ Your handler can run twice if it throws, or if the Worker stops before the answe
 
 - LINE allows 13 quick replies, 4 buttons on a card, 20 characters in a label and 300 in the data of a button. kidoku does not check these, so read the log if an answer does not arrive
 - JavaScript sorts keys that are whole numbers, so the labels `{ 40: ..., 38: ... }` show as 38, 40
+- A new message does not wait for an older one that failed, so answers can arrive out of order after LINE was down
 - A customer can get the same answer twice if the Worker stops just after LINE took a reply, and the next try comes more than a minute later
 
 ## Why?

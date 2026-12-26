@@ -5,6 +5,7 @@ import { Bot } from '#bot';
 
 import { countWaiting, mockLine, mockLogs, openInbox, readSent, send, textEvent } from './support';
 
+const HOUR = 60 * 60 * 1000;
 const never = new Promise<never>(() => {});
 
 it('answers after the Worker stops midway', async () => {
@@ -62,6 +63,7 @@ it('lets other messages go before one that stopped the Worker', async () => {
     void inbox.alarm();
     await vi.waitFor(() => expect(handler).toHaveBeenCalledOnce());
 
+    vi.setSystemTime(Date.now() + 60_000);
     await inbox.receive(textEvent('2-light'));
     await inbox.alarm();
   });
@@ -75,21 +77,27 @@ it('lets other messages go before one that stopped the Worker', async () => {
 it('gives up on a message that stops the Worker every time', async () => {
   const logs = mockLogs();
   const line = mockLine();
-  const handler = vi.fn(() => never);
+  let stopped = Promise.withResolvers<void>();
+  const times: number[] = [];
+  const handler = vi.fn(() => {
+    times.push(Date.now());
+    stopped.resolve();
+
+    return never;
+  });
 
   await openInbox(new Bot<Env>().text(handler), async (inbox) => {
     await inbox.receive(textEvent('heavy'));
 
-    for (let tries = 1; tries <= 17; tries++) {
-      void inbox.alarm();
+    for (let alarms = 0; alarms < 50; alarms++) {
+      stopped = Promise.withResolvers<void>();
       // oxlint-disable-next-line no-await-in-loop -- alarms never overlap
-      await vi.waitFor(() => expect(handler).toHaveBeenCalledTimes(tries));
+      await Promise.race([inbox.alarm(), stopped.promise]);
     }
-
-    await inbox.alarm();
   });
 
-  expect(handler).toHaveBeenCalledTimes(17);
+  expect(times).toHaveLength(17);
+  expect(((times.at(-1) ?? 0) - (times[0] ?? 0)) / HOUR).toBeCloseTo(18.2, 1);
   expect(line).not.toHaveBeenCalled();
   expect(await countWaiting('test')).toBe(0);
   expect(logs).toHaveBeenCalledOnce();

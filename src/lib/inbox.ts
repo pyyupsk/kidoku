@@ -9,6 +9,7 @@ type Todo = {
   event: AnyEvent;
   answer?: SavedAnswer;
   tries: number;
+  nextTry: number;
   crashed?: boolean;
 };
 
@@ -19,8 +20,8 @@ const MAX_TRIES = 17; // about 18 hours
 // LINE can repeat an event, so its id stays for a day.
 const DAY = 24 * 60 * 60 * 1000;
 
-function waitAfter(tries: number) {
-  return tries === 0 ? 0 : 1000 * 2 ** (tries - 1);
+function timeAfter(tries: number) {
+  return Date.now() + 1000 * 2 ** (tries - 1);
 }
 
 export function createInbox<B extends Keys>(
@@ -37,20 +38,23 @@ export function createInbox<B extends Keys>(
         return;
       }
 
+      const now = Date.now();
+
       // Durable Objects save writes that start together as one, so a message always has an alarm.
       await Promise.all([
-        this.ctx.storage.put<Todo>(key, { event, tries: 0 }),
-        this.ctx.storage.setAlarm(Date.now()),
+        this.ctx.storage.put<Todo>(key, { event, tries: 0, nextTry: now }),
+        this.ctx.storage.setAlarm(now),
       ]);
     }
 
     override async alarm() {
-      const todos = [...(await this.ctx.storage.list<Todo>({ prefix: 'todo:' }))];
+      const stored = await this.ctx.storage.list<Todo>({ prefix: 'todo:' });
+      const todos = [...stored].filter(([, { nextTry }]) => nextTry <= Date.now());
 
       todos.sort(([, a], [, b]) => Number(a.crashed ?? false) - Number(b.crashed ?? false));
 
       // Set first, because a stopped Worker cannot set it.
-      await this.#schedule(1);
+      await this.ctx.storage.setAlarm(timeAfter(1));
 
       for (const [key, todo] of todos) {
         // oxlint-disable-next-line no-await-in-loop -- answers keep the order of the messages
@@ -58,7 +62,7 @@ export function createInbox<B extends Keys>(
       }
 
       await this.#forget();
-      await this.#schedule(0);
+      await this.#schedule();
     }
 
     async #forget() {
@@ -68,11 +72,11 @@ export function createInbox<B extends Keys>(
       await Promise.all(old.map(([key]) => this.ctx.storage.delete(key)));
     }
 
-    async #schedule(extraTries: number) {
+    async #schedule() {
       const todos = await this.ctx.storage.list<Todo>({ prefix: 'todo:' });
       const done = await this.ctx.storage.list<number>({ prefix: 'done:' });
       const times = [
-        ...[...todos.values()].map(({ tries }) => Date.now() + waitAfter(tries + extraTries)),
+        ...[...todos.values()].map(({ nextTry }) => nextTry),
         ...[...done.values()].map((time) => time + DAY),
       ];
 
@@ -94,12 +98,13 @@ export function createInbox<B extends Keys>(
           throw new Error('No tries left');
         }
 
-        await this.ctx.storage.put<Todo>(key, { event, answer, tries, crashed: true });
+        const nextTry = timeAfter(tries);
+        await this.ctx.storage.put<Todo>(key, { event, answer, tries, nextTry, crashed: true });
 
         if (!answer) {
           const messages = await createMessages(event, this.env);
           answer = { messages, retryKey: crypto.randomUUID() };
-          await this.ctx.storage.put<Todo>(key, { event, answer, tries, crashed: true });
+          await this.ctx.storage.put<Todo>(key, { event, answer, tries, nextTry, crashed: true });
         }
 
         if (answer.messages.length > 0) {
@@ -112,7 +117,12 @@ export function createInbox<B extends Keys>(
         console.error(`kidoku: try ${tries} to answer ${event.webhookEventId} failed.`, error);
 
         if (!isRefused(error) && tries <= MAX_TRIES) {
-          await this.ctx.storage.put<Todo>(key, { event, answer, tries });
+          await this.ctx.storage.put<Todo>(key, {
+            event,
+            answer,
+            tries,
+            nextTry: timeAfter(tries),
+          });
 
           return;
         }

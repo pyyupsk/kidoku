@@ -23,7 +23,6 @@ it('sends the same answer again without asking the handler again', async () => {
 it('waits twice as long after each failed try', async () => {
   mockLogs();
   mockLine(async () => new Response('down', { status: 500 }));
-  vi.useFakeTimers({ toFake: ['Date'] });
   const waits: number[] = [];
 
   await openInbox(new Bot<Env>().text('hi', 'hello'), async (inbox) => {
@@ -38,6 +37,25 @@ it('waits twice as long after each failed try', async () => {
   });
 
   expect(waits).toEqual([1000, 2000, 4000, 8000]);
+});
+
+it('keeps every waiting message when a busy chat writes while LINE is down', async () => {
+  mockLogs();
+  mockLine(async () => new Response('down', { status: 500 }));
+
+  await openInbox(
+    new Bot<Env>().text(() => 'hello'),
+    async (inbox) => {
+      for (let message = 10; message < 30; message++) {
+        // oxlint-disable-next-line no-await-in-loop -- the messages come one by one
+        await inbox.receive(textEvent(`${message}`));
+        // oxlint-disable-next-line no-await-in-loop -- alarms never overlap
+        await inbox.alarm();
+      }
+    },
+  );
+
+  expect(await countWaiting('test')).toBe(20);
 });
 
 it.each([
@@ -67,11 +85,12 @@ it('answers a new message without waiting for the retry', async () => {
   await vi.waitFor(() => expect(line).toHaveBeenCalledOnce());
   await send([textEvent('second', customer)]);
 
-  await vi.waitFor(() => expect(line).toHaveBeenCalledTimes(3), { timeout: 500 });
+  await vi.waitFor(() => expect(line).toHaveBeenCalledTimes(2), { timeout: 500 });
+  await vi.waitFor(() => expect(line).toHaveBeenCalledTimes(3), { timeout: 3000 });
   expect(readSent(line).map(({ replyToken }) => replyToken)).toEqual([
     'reply-first',
-    'reply-first',
     'reply-second',
+    'reply-first',
   ]);
 });
 

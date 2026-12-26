@@ -61,10 +61,13 @@ export function openInbox<T>(
     // The block keeps out the alarms of the example bot, which owns this object.
     state.blockConcurrencyWhile(() => {
       const inbox = new bot.inbox(state, env);
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
 
       return use({
         receive: (event) => inbox.receive(event as Parameters<typeof inbox.receive>[0]),
         alarm: async () => {
+          const time = await state.storage.getAlarm();
+          vi.setSystemTime(Math.max(time ?? 0, Date.now()));
           await state.storage.deleteAlarm(); // the runtime does this before each alarm
           await inbox.alarm?.();
         },
