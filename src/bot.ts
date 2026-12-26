@@ -2,7 +2,7 @@ import type { messagingApi, webhook } from '@line/bot-sdk';
 import { exports } from 'cloudflare:workers';
 import type { Handler } from 'hono';
 
-import { createInbox, type InboxObject } from '#lib/inbox';
+import { createInbox, findInbox } from '#lib/inbox';
 import type { Keys } from '#lib/line';
 import {
   type AnyEvent,
@@ -22,7 +22,10 @@ export { buttons, choices, image } from './message';
 
 type Message = string | messagingApi.Message;
 
-type Answer = Message | Message[] | null;
+// The keys make TypeScript count the items of a written list, and key 5 is the error it shows.
+type Messages = Message[] & { 0?: Message; 5?: 'LINE takes five messages at most' };
+
+type Answer = Message | Messages | null;
 
 type Respond<B, E, P> = (context: { env: B; event: E; params: P }) => Answer | Promise<Answer>;
 
@@ -91,13 +94,13 @@ export class Bot<B extends Keys = Keys> {
 
   /** Answers every text message. */
   text(answer: Respond<B, Events['text'], unknown>): this;
-  /** Answers a text that matches all of `pattern`, in upper or lower case. `:name` can have spaces. */
-  text<P extends string>(pattern: P, answer: Answer | Respond<B, Events['text'], Params<P>>): this;
   /** Answers a text that matches a regex. Its named groups are in `params`. */
   text(
     pattern: RegExp,
     answer: Answer | Respond<B, Events['text'], Partial<Record<string, string>>>,
   ): this;
+  /** Answers a text that matches all of `pattern`, in upper or lower case. `:name` can have spaces. */
+  text<P extends string>(pattern: P, answer: Answer | Respond<B, Events['text'], Params<P>>): this;
   text(...args: Args<B, Events['text'], string | RegExp>): this {
     return args.length === 1
       ? this.#add('text', matchAll, args[0])
@@ -160,10 +163,10 @@ export class Bot<B extends Keys = Keys> {
     }
 
     const { events }: webhook.CallbackRequest = JSON.parse(body);
-    const { Inbox } = exports as unknown as { Inbox: DurableObjectNamespace<InboxObject<B>> };
+    const inboxes = findInbox<B>(exports);
 
     await Promise.all(
-      events.filter(canAnswer).map((event) => Inbox.getByName(readChat(event)).receive(event)),
+      events.filter(canAnswer).map((event) => inboxes.getByName(readChat(event)).receive(event)),
     );
 
     return c.body(null, 200);

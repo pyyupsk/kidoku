@@ -55,3 +55,25 @@ export const taps = new Bot()
   .postback(help, 'We are here.')
   // @ts-expect-error the pattern has no such name
   .postback(buy, ({ params }) => params.color);
+
+const lines = ['a', 'b'].map((text) => text.toUpperCase());
+
+export const lists = new Bot()
+  .text('five', ['1', '2', '3', '4', '5'])
+  // @ts-expect-error LINE takes five messages at most
+  .text('six', ['1', '2', '3', '4', '5', '6'])
+  // @ts-expect-error LINE takes five messages at most
+  .text('six', () => ['1', '2', '3', '4', '5', '6'])
+  // @ts-expect-error LINE takes five messages at most
+  .text(async () => ['1', '2', '3', '4', '5', '6'])
+  .text('mixed', ({ event }) => ['1', { type: 'text', text: event.message.text }])
+  .text('empty', () => [])
+  .text('lines', lines)
+  .text('lines', async () => lines)
+  .text('more', () => ['first', ...lines])
+  .text('either', ({ event }) => (event.message.text ? ['1', '2'] : 'none'))
+  .use(async (_, next) => {
+    const answer = await next();
+
+    return Array.isArray(answer) ? answer.slice(0, 5) : answer;
+  });

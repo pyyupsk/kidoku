@@ -13,7 +13,7 @@ type Todo = {
   crashed?: boolean;
 };
 
-export type InboxObject<B> = DurableObject<B> & { receive(event: AnyEvent): Promise<void> };
+type InboxObject<B> = DurableObject<B> & { receive(event: AnyEvent): Promise<void> };
 
 const MAX_TRIES = 17; // about 18 hours
 
@@ -22,6 +22,19 @@ const DAY = 24 * 60 * 60 * 1000;
 
 function timeAfter(tries: number) {
   return Date.now() + 1000 * 2 ** (tries - 1);
+}
+
+export function findInbox<B>(workerExports: object) {
+  const { Inbox } = workerExports as { Inbox?: DurableObjectNamespace<InboxObject<B>> };
+
+  // Without the entry in the config, Inbox is a plain class.
+  if (typeof Inbox?.getByName !== 'function') {
+    throw new Error(
+      'kidoku: the Worker has no Inbox. Add `export const Inbox = bot.inbox;` to its main file, and add Inbox to `exports` in cloudflare.config.ts.',
+    );
+  }
+
+  return Inbox;
 }
 
 export function createInbox<B extends Keys>(

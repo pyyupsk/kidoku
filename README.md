@@ -103,7 +103,7 @@ bunx cf auth login
 bunx cf deploy --secrets-file .dev.vars
 ```
 
-Then set the webhook URL in the console to `https://<your-worker>/webhook`, and turn on "Use webhook" and "Webhook redelivery". With redelivery, LINE sends a message again if your Worker could not store it.
+Then set the webhook URL in the console to `https://<your-worker>/webhook`, and turn on "Use webhook" and "Webhook redelivery". If "Verify" shows an error, read the log of the Worker: kidoku says there when `Inbox` is missing. With redelivery, LINE sends a message again if your Worker could not store it.
 
 Send `ping` to your account. The bot answers `pong`.
 
