@@ -231,3 +231,12 @@ it.each([
 
   expect(await readAnswer(event)).toEqual([{ type: 'text', text: answer }]);
 });
+
+it.each([
+  { userId: 'U-staff', answer: 'วันนี้ขายได้ 12 ตัว' },
+  { userId: 'customer', answer: 'เฉพาะพนักงานครับ' },
+])('tells $userId "$answer"', async ({ userId, answer }) => {
+  expect(await readAnswer(textEvent('ยอดขาย', { type: 'user', userId }))).toEqual([
+    { type: 'text', text: answer },
+  ]);
+});

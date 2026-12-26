@@ -23,6 +23,11 @@ export const bot = new Bot()
   .on('sticker', ({ event }) => `${event.message.latitude}`)
   // @ts-expect-error text has its own method
   .on('text', 'hi')
+  .use(({ event }, next) => (event.type === 'follow' ? null : next()))
+  // @ts-expect-error the middleware drops the answer
+  .use(async (_, next) => {
+    await next();
+  })
   // @ts-expect-error LINE has no such message
   .text('ping', { type: 'nope' })
   // @ts-expect-error the answer is missing

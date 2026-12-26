@@ -33,10 +33,15 @@ type Args<B, E> =
   | [answer: Respond<B, E, unknown>]
   | [pattern: string, answer: Answer | Respond<B, E, Record<string, string>>];
 
+type Context<B> = { env: B; event: AnyEvent; params: Record<string, string> };
+
+type Middleware<B> = (context: Context<B>, next: () => Promise<Answer>) => Answer | Promise<Answer>;
+
 type Route<B> = {
   kind: keyof Events;
   match: Matcher;
-  answer: Answer | Respond<B, AnyEvent, Record<string, string>>;
+  middleware: Middleware<B>[];
+  answer: Answer | ((context: Context<B>) => Answer | Promise<Answer>);
 };
 
 type InboxObject<B> = DurableObject<B> & { receive(event: AnyEvent): Promise<void> };
@@ -75,6 +80,21 @@ function readChat({ source, webhookEventId }: AnyEvent) {
 
 export class Bot<B extends Keys = Keys> {
   readonly #routes: Route<B>[] = [];
+  readonly #middleware: Middleware<B>[] = [];
+
+  use(middleware: Middleware<B>) {
+    this.#middleware.push(middleware);
+
+    return this;
+  }
+
+  route(bot: Bot<B>) {
+    for (const route of bot.#routes) {
+      this.#routes.push({ ...route, middleware: [...this.#middleware, ...route.middleware] });
+    }
+
+    return this;
+  }
 
   text(answer: Respond<B, Events['text'], unknown>): this;
   text<P extends string>(pattern: P, answer: Answer | Respond<B, Events['text'], Params<P>>): this;
@@ -111,7 +131,12 @@ export class Bot<B extends Keys = Keys> {
       args.length === 1 ? [() => ({}), args[0]] : [createMatcher(args[0]), args[1]];
 
     // The kind of a route decides which events reach its answer.
-    this.#routes.push({ kind, match, answer: answer as Route<B>['answer'] });
+    this.#routes.push({
+      kind,
+      match,
+      middleware: [...this.#middleware],
+      answer: answer as Route<B>['answer'],
+    });
 
     return this;
   }
@@ -139,11 +164,17 @@ export class Bot<B extends Keys = Keys> {
   async #answer(event: AnyEvent, env: B) {
     const received = readInput(event);
 
-    for (const { kind, match, answer } of this.#routes) {
+    for (const { kind, match, middleware, answer } of this.#routes) {
       const params = kind === received?.kind ? match(received.input) : null;
 
       if (params) {
-        return typeof answer === 'function' ? answer({ env, event, params }) : answer;
+        const context = { env, event, params };
+        const run = middleware.reduceRight<() => Promise<Answer>>(
+          (next, layer) => async () => layer(context, next),
+          async () => (typeof answer === 'function' ? answer(context) : answer),
+        );
+
+        return run();
       }
     }
 
