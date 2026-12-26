@@ -21,6 +21,9 @@ const MAX_TRIES = 17;
 // LINE promises that a reply token works for one minute.
 const TOKEN_LIFE = 60_000;
 
+// LINE can repeat an event, so its id stays for a day.
+const DAY = 24 * 60 * 60 * 1000;
+
 function waitAfter(tries: number) {
   return tries === 0 ? 0 : 1000 * 2 ** (tries - 1);
 }
@@ -59,16 +62,31 @@ export function createInbox<B extends Keys>(
         await this.#settle(key, todo);
       }
 
+      await this.#forget();
       await this.#schedule(0);
+    }
+
+    async #forget() {
+      const done = await this.ctx.storage.list<number>({ prefix: 'done:' });
+      const old = [...done].filter(([, time]) => time <= Date.now() - DAY);
+
+      await Promise.all(old.map(([key]) => this.ctx.storage.delete(key)));
     }
 
     async #schedule(extraTries: number) {
       const todos = await this.ctx.storage.list<Todo>({ prefix: 'todo:' });
-      const waits = [...todos.values()].map(({ tries }) => waitAfter(tries + extraTries));
+      const done = await this.ctx.storage.list<number>({ prefix: 'done:' });
+      const times = [
+        ...[...todos.values()].map(({ tries }) => Date.now() + waitAfter(tries + extraTries)),
+        ...[...done.values()].map((time) => time + DAY),
+      ];
 
-      await (waits.length > 0
-        ? this.ctx.storage.setAlarm(Date.now() + Math.min(...waits))
-        : this.ctx.storage.deleteAlarm());
+      if (times.length > 0) {
+        await this.ctx.storage.setAlarm(Math.min(...times));
+      } else {
+        await this.ctx.storage.deleteAlarm();
+        await this.ctx.storage.deleteAll();
+      }
     }
 
     async #send(

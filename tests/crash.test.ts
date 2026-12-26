@@ -37,14 +37,9 @@ it('has the next try ready before it asks the handler', async () => {
 
     await state.storage.put('todo:1', { event: textEvent('hi'), tries: 0 });
     await new bot.inbox(state, env).alarm?.();
-    seen.push(await state.storage.getAlarm());
   });
 
-  expect(seen).toEqual([
-    expect.objectContaining({ tries: 1, crashed: true }),
-    expect.any(Number),
-    null,
-  ]);
+  expect(seen).toEqual([expect.objectContaining({ tries: 1, crashed: true }), expect.any(Number)]);
 });
 
 it('lets other messages go before one that stopped the Worker', async () => {
