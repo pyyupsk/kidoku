@@ -31,6 +31,23 @@ async function sendAndExpectNothing(line: ReturnType<typeof mockLine>, event: ob
   expect(line).toHaveBeenCalledTimes(before);
 }
 
+type Part = { type: string; text?: string; contents?: Part[] };
+
+type Card = { contents: { body: Part; footer: { contents: { action: { data: string } }[] } } };
+
+function readTexts({ contents: { body } }: Card) {
+  const read = (part: Part): string[] => [
+    ...(part.type === 'text' ? [part.text ?? ''] : []),
+    ...(part.contents ?? []).flatMap(read),
+  ];
+
+  return read(body);
+}
+
+function readButtons({ contents: { footer } }: Card) {
+  return footer.contents.map(({ action }) => action) as [{ data: string }, { data: string }];
+}
+
 function mockProfile(profile: () => Response | Promise<Response>) {
   return mockLine(async (_, init) => (init?.body ? Response.json({}) : profile()));
 }
@@ -43,14 +60,20 @@ it('pauses the bot for one customer until the staff start it again', async () =>
   const [reply, alert] = readSent(line);
   expect(reply.messages[0].text).toBe('รอสักครู่นะครับ พนักงานกำลังมา');
   expect(alert.to).toBe('C-staff');
-  expect(alert.messages[0].template.text).toBe('คุณสมชาย ขอคุยกับพนักงาน\nขอคุยกับคน');
+  expect(readTexts(alert.messages[0])).toEqual([
+    'ขอคุยกับพนักงาน',
+    'สมชาย',
+    'ลูกค้าพิมพ์ว่า',
+    'ขอคุยกับคน',
+    'บอทหยุดตอบแชทนี้ 30 นาที คุยเสร็จแล้วกดเปิดบอท',
+  ]);
 
   await sendAndExpectNothing(line, textEvent('a', customer));
   expect(await sendAndRead(line, textEvent('b', { type: 'user', userId: 'U-b' }))).toBe(
     'You said: b',
   );
 
-  const [resume, pause] = alert.messages[0].template.actions;
+  const [pause, resume] = readButtons(alert.messages[0]);
   await sendAndExpectNothing(line, tap(resume.data, customer, 'not staff'));
 
   expect(await sendAndRead(line, tap(resume.data, group))).toBe('เปิดบอทแล้วครับ');
@@ -80,29 +103,45 @@ it('starts the bot again by itself, and has English texts', async () => {
   const [wait, alert, answer, ...rest] = readSent(line);
   expect(wait.messages[0].text).toBe('One moment, please. A person will answer you here.');
   expect(alert.messages[0]).toMatchObject({
-    altText: '…U1 wants to talk to a person.\nhelp',
-    template: {
-      type: 'confirm',
-      actions: [{ label: 'Start the bot' }, { label: 'Keep it off' }],
+    type: 'flex',
+    altText: '…U1: Wants to talk to a person',
+    contents: {
+      footer: {
+        contents: [
+          { style: 'secondary', action: { label: 'Keep it off' } },
+          { style: 'primary', action: { label: 'Start the bot' } },
+        ],
+      },
     },
   });
+  expect(readTexts(alert.messages[0])).toEqual([
+    'Wants to talk to a person',
+    '…U1',
+    'Message',
+    'help',
+    'The bot is off here for 5 minutes. Start it when you finish.',
+  ]);
   expect(answer.messages[0].text).toBe('bot');
   expect(rest).toEqual([]);
 });
 
-async function readCard(line: ReturnType<typeof mockLine>, source: object) {
-  const person = handoff<Env>({ staff: (env) => env.STAFF_GROUP });
-  const bot = new Bot<Env>({ plugins: [person] }).text(person.start);
+async function readCard(
+  line: ReturnType<typeof mockLine>,
+  event: object,
+  texts: Parameters<typeof handoff<Env>>[0]['texts'] = {},
+) {
+  const person = handoff<Env>({ staff: (env) => env.STAFF_GROUP, texts });
+  const bot = new Bot<Env>({ plugins: [person] }).text(person.start).on('sticker', person.start);
 
   await openInbox(bot, async (inbox) => {
-    await inbox.receive(textEvent('help', source));
+    await inbox.receive(event);
     await inbox.alarm();
     await inbox.alarm();
   });
 
   expect(readSent(line).map(({ to }) => to ?? 'reply')).toEqual(['reply', 'C-staff']);
 
-  return readSent(line)[1].messages[0].template.text;
+  return readSent(line)[1].messages[0];
 }
 
 it.each([
@@ -112,7 +151,7 @@ it.each([
 ])('shows the name of a customer in %s', async (_, source, path) => {
   const line = mockProfile(() => Response.json({ displayName: 'Somchai' }));
 
-  expect(await readCard(line, source)).toBe('Somchai wants to talk to a person.\nhelp');
+  expect(readTexts(await readCard(line, textEvent('help', source)))[1]).toBe('Somchai');
 
   const [url, init] = line.mock.calls.find(([, request]) => !request?.body) ?? [];
   expect(url).toBe(`https://api.line.me/v2/bot/${path}`);
@@ -126,35 +165,44 @@ it.each([
 ])('still tells the staff, without a name, when %s', async (_, profile) => {
   const line = mockProfile(profile);
 
-  expect(await readCard(line, { type: 'user', userId: 'U-12345' })).toBe(
-    '…2345 wants to talk to a person.\nhelp',
-  );
+  const card = await readCard(line, textEvent('help', { type: 'user', userId: 'U-12345' }));
+  expect(readTexts(card)[1]).toBe('…2345');
 });
 
 it('does not ask LINE for a name when the group member is unknown', async () => {
   const line = mockLine();
 
-  expect(await readCard(line, { type: 'group', groupId: 'C-12345' })).toContain('…2345');
+  const card = await readCard(line, textEvent('help', { type: 'group', groupId: 'C-12345' }));
+  expect(readTexts(card)[1]).toBe('…2345');
   expect(line).toHaveBeenCalledTimes(2);
 });
 
-it('cuts a long message to the size that LINE takes, without half an emoji', async () => {
+it('leaves out the empty texts, because LINE refuses them', async () => {
   const line = mockLine();
-  const person = handoff<Env>({
-    staff: () => 'C-staff',
-    texts: { request: ({ text }) => text },
-  });
-  const bot = new Bot<Env>({ plugins: [person] }).text(person.start);
+  const { message: _, ...event } = textEvent('sticker');
+  const sticker = { ...event, message: { type: 'sticker', id: '1' } };
 
-  await openInbox(bot, async (inbox) => {
-    await inbox.receive(textEvent(`x${'😀'.repeat(1000)}`));
-    await inbox.alarm();
-    await inbox.alarm();
+  expect(readTexts(await readCard(line, sticker, { note: '' }))).toEqual([
+    'Wants to talk to a person',
+    '…U1',
+  ]);
+});
+
+it('takes your own card, and keeps its buttons', async () => {
+  const line = mockLine();
+  const card = await readCard(line, textEvent('help'), {
+    request: ({ name, chat, text }) => ({
+      type: 'box',
+      layout: 'vertical',
+      contents: [{ type: 'text', text: `${name} ${chat} ${text}` }],
+    }),
   });
 
-  const { text } = readSent(line)[1].messages[0].template;
-  expect(text.isWellFormed()).toBe(true); // first, because Vitest cannot print half an emoji
-  expect(text).toBe(`x${'😀'.repeat(119)}`);
+  expect(readTexts(card)).toEqual(['…U1 U1 help']);
+  expect(readButtons(card).map(({ data }) => data)).toEqual([
+    'handoff/pause/U1',
+    'handoff/resume/U1',
+  ]);
 });
 
 it('does not tell the customer to wait when the staff chat is not set', async () => {

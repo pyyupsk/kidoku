@@ -178,7 +178,7 @@ const bot = new Bot<Env>({ plugins: [person] })
   .text(({ event }) => `You said: ${event.message.text}`);
 ```
 
-`person.start` asks the customer to wait and pushes a card with their name and message to the staff chat. The bot then ignores this customer for 30 minutes, and your staff answer in the LINE Official Account Manager. The card has two buttons: one starts the bot again, and the other pauses it for 30 more minutes. The buttons work only in the staff chat.
+`person.start` asks the customer to wait and pushes a card with their name and last message to the staff chat. The bot then ignores this customer for 30 minutes, and your staff answer in the LINE Official Account Manager. The card has two buttons: one starts the bot again, and the other pauses it for 30 more minutes. The buttons work only in the staff chat.
 
 Set another time with `minutes`, and your own words with `texts`:
 
@@ -188,7 +188,9 @@ const person = handoff<Env>({
   minutes: 60,
   texts: {
     wait: 'รอสักครู่นะคะ พนักงานกำลังมา',
-    request: ({ name, text }) => `คุณ${name} ขอคุยกับพนักงาน: ${text}`,
+    label: 'ขอคุยกับพนักงาน',
+    message: 'ลูกค้าพิมพ์ว่า',
+    note: 'บอทหยุดตอบแชทนี้ 60 นาที คุยเสร็จแล้วกดเปิดบอท',
     resumeButton: 'เปิดบอท',
     pauseButton: 'หยุดบอทต่อ',
     resumed: 'เปิดบอทแล้วค่ะ',
@@ -196,6 +198,26 @@ const person = handoff<Env>({
   },
 });
 ```
+
+To design the card yourself, return a box of a [Flex Message](https://developers.line.biz/en/docs/messaging-api/using-flex-messages/) from `request`. kidoku puts the two buttons under it:
+
+```ts
+const person = handoff<Env>({
+  staff: (env) => env.STAFF_GROUP,
+  texts: {
+    request: ({ name, text }) => ({
+      type: 'box',
+      layout: 'vertical',
+      contents: [
+        { type: 'text', text: name, size: 'xl', weight: 'bold' },
+        { type: 'text', text: text || 'No text', wrap: true },
+      ],
+    }),
+  },
+});
+```
+
+LINE refuses a card with an empty text, and `text` is empty when the customer sent a sticker or an image. Try your card in the [Flex Message Simulator](https://developers.line.biz/flex-simulator/) first.
 
 LINE gives the name of a friend or a group member. If it does not give one, `name` is the end of the chat id, such as `…2345`.
 

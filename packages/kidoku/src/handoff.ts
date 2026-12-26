@@ -1,5 +1,6 @@
 import type { messagingApi } from '@line/bot-sdk';
 
+import { createBody, createCard } from '#lib/card';
 import { type Keys, readName } from '#lib/line';
 import { matchPath } from '#utils/pattern';
 
@@ -9,12 +10,18 @@ import type { Context, Plugin } from './bot';
 type Texts = {
   /** The answer to the customer. */
   wait: string;
+  /** The small line at the top of the card, which says what the customer wants. */
+  label: string;
+  /** The line above the message of the customer. */
+  message: string;
+  /** The line under the message, which tells the staff what to do. */
+  note: string;
   /**
-   * The message to the staff, cut after 240 characters. `name` is the name of the customer in LINE,
-   * or the end of the chat id when LINE does not give it. `text` is empty when the customer sent
-   * no text.
+   * Your own card, in place of the name, the message and the note. kidoku adds the buttons. `name`
+   * is the name of the customer in LINE, or the end of the chat id when LINE does not give it.
+   * `text` is empty when the customer sent no text, and LINE refuses a card with an empty text.
    */
-  request: (customer: { name: string; chat: string; text: string }) => string;
+  request?: (customer: { name: string; chat: string; text: string }) => messagingApi.FlexBox;
   /** The button that starts the bot again, up to 20 characters. */
   resumeButton: string;
   /** The button that pauses the bot again, up to 20 characters. */
@@ -31,17 +38,9 @@ type Handoff<B> = Plugin<B> & {
 };
 
 const NOTE = 'handoff:paused';
-const MAX_TEXT = 240; // of a LINE confirm card
 
 const resume = action('handoff/resume/:chat');
 const pause = action('handoff/pause/:chat');
-
-function cut(text: string) {
-  return text
-    .trim()
-    .slice(0, MAX_TEXT)
-    .replace(/[\uD800-\uDBFF]$/, ''); // half of an emoji
-}
 
 /**
  * Hands a chat over to a person. The bot stays silent there until its time ends or the staff
@@ -70,28 +69,15 @@ export function handoff<B extends Keys>({
 }): Handoff<B> {
   const says: Texts = {
     wait: 'One moment, please. A person will answer you here.',
-    request: ({ name, text }) => `${name} wants to talk to a person.\n${text}`,
+    label: 'Wants to talk to a person',
+    message: 'Message',
+    note: `The bot is off here for ${minutes} minutes. Start it when you finish.`,
     resumeButton: 'Start the bot',
     pauseButton: 'Keep it off',
     resumed: 'The bot answers this customer again.',
     paused: `The bot stays off for ${minutes} more minutes.`,
     ...texts,
   };
-
-  function createCard(chat: string, request: string): messagingApi.Message {
-    return {
-      type: 'template',
-      altText: request,
-      template: {
-        type: 'confirm',
-        text: request,
-        actions: [
-          { type: 'postback', label: says.resumeButton, data: resume({ chat }) },
-          { type: 'postback', label: says.pauseButton, data: pause({ chat }) },
-        ],
-      },
-    };
-  }
 
   return {
     async start({ env, event, chat, push }) {
@@ -108,7 +94,21 @@ export function handoff<B extends Keys>({
         (await readName(env.LINE_CHANNEL_ACCESS_TOKEN, event)) ?? `…${chat.id.slice(-4)}`;
 
       await chat.set(NOTE, true, { minutes });
-      push(group, createCard(chat.id, cut(says.request({ name, chat: chat.id, text }))));
+      const body = says.request
+        ? says.request({ name, chat: chat.id, text })
+        : createBody({
+            label: says.label,
+            title: name,
+            message: { label: says.message, text },
+            note: says.note,
+          });
+      push(
+        group,
+        createCard(`${name}: ${says.label}`, body, {
+          left: { label: says.pauseButton, data: pause({ chat: chat.id }) },
+          right: { label: says.resumeButton, data: resume({ chat: chat.id }) },
+        }),
+      );
 
       return says.wait;
     },

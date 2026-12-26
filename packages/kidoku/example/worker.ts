@@ -20,7 +20,9 @@ const person = handoff<Env>({
   staff: (env) => env.STAFF_GROUP,
   texts: {
     wait: 'รอสักครู่นะครับ พนักงานกำลังมา',
-    request: ({ name, text }) => `คุณ${name} ขอคุยกับพนักงาน\n${text}`,
+    label: 'ขอคุยกับพนักงาน',
+    message: 'ลูกค้าพิมพ์ว่า',
+    note: 'บอทหยุดตอบแชทนี้ 30 นาที คุยเสร็จแล้วกดเปิดบอท',
     resumeButton: 'เปิดบอท',
     pauseButton: 'หยุดบอทต่อ',
     resumed: 'เปิดบอทแล้วครับ',

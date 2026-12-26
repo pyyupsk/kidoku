@@ -39,10 +39,7 @@ function createBot(replies: Parameters<typeof createModel>[0], staff = 'C-staff'
 }
 
 function readTexts(line: ReturnType<typeof mockLine>) {
-  return readSent(line).map(({ to, messages: [message] }) => [
-    to,
-    message.text ?? message.template.text,
-  ]);
+  return readSent(line).map(({ to, messages: [message] }) => [to, message.text ?? message.altText]);
 }
 
 beforeEach(() => {
@@ -66,7 +63,7 @@ it('hands the chat over, stays silent, and remembers it later', async () => {
 
   expect(readTexts(line)).toEqual([
     [undefined, wait],
-    ['C-staff', '…U1 wants to talk to a person.\nI want a person'],
+    ['C-staff', '…U1: Wants to talk to a person'],
     [undefined, 'Hello again.'],
   ]);
   expect(JSON.stringify(model.doGenerateCalls[1]?.prompt)).toContain(wait);
@@ -88,7 +85,7 @@ it.each([
   expect(model.doGenerateCalls).toHaveLength(1);
   expect(readTexts(line)).toEqual([
     [undefined, wait],
-    ['C-staff', '…U1 wants to talk to a person.\nhelp'],
+    ['C-staff', '…U1: Wants to talk to a person'],
   ]);
 });
 
@@ -132,7 +129,7 @@ it('hands over the chat of the customer after the staff decide', async () => {
   expect(texts).toEqual(
     expect.arrayContaining([
       [undefined, 'Not allowed. The customer gets the answer.'],
-      ['C-staff', '…U1 wants to talk to a person.\nrefund please'],
+      ['C-staff', '…U1: Wants to talk to a person'],
       ['U1', wait],
     ]),
   );
