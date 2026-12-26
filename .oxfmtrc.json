@@ -7,5 +7,5 @@
   "sortPackageJson": {
     "sortScripts": true
   },
-  "ignorePatterns": [".cloudflare", "bun.lock", "dist"]
+  "ignorePatterns": ["**/.cloudflare", "bun.lock", "**/dist"]
 }

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "kidoku",
+  "version": "0.0.0",
+  "description": "Never leave a customer on read. LINE bots for Hono and Cloudflare Workers.",
+  "keywords": [
+    "bot",
+    "chatbot",
+    "cloudflare-workers",
+    "durable-objects",
+    "hono",
+    "line",
+    "line-bot",
+    "messaging-api"
+  ],
+  "homepage": "https://github.com/pyyupsk/kidoku#readme",
+  "bugs": "https://github.com/pyyupsk/kidoku/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pyyupsk/kidoku.git",
+    "directory": "packages/kidoku"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "imports": {
+    "#*": "./src/*.ts"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/bot.d.ts",
+      "default": "./dist/bot.js"
+    }
+  },
+  "scripts": {
+    "build": "tsdown && publint --strict",
+    "test": "vitest run",
+    "typecheck": "cf workers types && tsc"
+  },
+  "dependencies": {
+    "@line/bot-sdk": "^11.5.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.13.2",
+    "cf": "1.4.0",
+    "hono": "5.0.6",
+    "publint": "0.3.25",
+    "tsdown": "0.23.12",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "hono": "^5.0.0"
+  }
+}
