@@ -28,11 +28,12 @@ function compile(pattern: string, value: string, flags: string) {
 
 export type Matcher = (input: string) => Record<string, string> | null;
 
-export function matchText(pattern: string): Matcher {
-  const regex = compile(pattern, String.raw`\s*(?<>\S.*?)`, 'is');
+export function matchText(pattern: string | RegExp): Matcher {
+  const regex =
+    typeof pattern === 'string' ? compile(pattern, String.raw`\s*(?<>\S.*?)`, 'is') : pattern;
 
   return (text) => {
-    const match = regex.exec(text.trim());
+    const match = new RegExp(regex).exec(text.trim()); // a copy, because a "g" regex remembers its place
 
     return match && { ...match.groups };
   };

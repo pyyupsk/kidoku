@@ -28,6 +28,9 @@ export const bot = new Bot()
   .use(async (_, next) => {
     await next();
   })
+  .text(/^#(?<id>\d+)$/, ({ params }) => params.id ?? null)
+  // @ts-expect-error a group can be missing
+  .text(/^#(?<id>\d+)?$/, ({ params }) => params.id.trim())
   // @ts-expect-error LINE has no such message
   .text('ping', { type: 'nope' })
   // @ts-expect-error the answer is missing

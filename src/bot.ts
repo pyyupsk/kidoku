@@ -29,9 +29,9 @@ type Answer = Message | Message[] | null;
 
 type Respond<B, E, P> = (context: { env: B; event: E; params: P }) => Answer | Promise<Answer>;
 
-type Args<B, E> =
+type Args<B, E, P = string> =
   | [answer: Respond<B, E, unknown>]
-  | [pattern: string, answer: Answer | Respond<B, E, Record<string, string>>];
+  | [pattern: P, answer: Answer | Respond<B, E, Record<string, string>>];
 
 type Context<B> = { env: B; event: AnyEvent; params: Record<string, string> };
 
@@ -98,7 +98,11 @@ export class Bot<B extends Keys = Keys> {
 
   text(answer: Respond<B, Events['text'], unknown>): this;
   text<P extends string>(pattern: P, answer: Answer | Respond<B, Events['text'], Params<P>>): this;
-  text(...args: Args<B, Events['text']>) {
+  text(
+    pattern: RegExp,
+    answer: Answer | Respond<B, Events['text'], Partial<Record<string, string>>>,
+  ): this;
+  text(...args: Args<B, Events['text'], string | RegExp>) {
     return this.#add('text', matchText, args);
   }
 
@@ -122,10 +126,10 @@ export class Bot<B extends Keys = Keys> {
     return this.#add(kind, matchText, ['', answer]);
   }
 
-  #add<K extends keyof Events>(
+  #add<K extends keyof Events, P>(
     kind: K,
-    createMatcher: (pattern: string) => Matcher,
-    args: Args<B, Events[K]>,
+    createMatcher: (pattern: P) => Matcher,
+    args: Args<B, Events[K], P>,
   ) {
     const [match, answer] =
       args.length === 1 ? [() => ({}), args[0]] : [createMatcher(args[0]), args[1]];

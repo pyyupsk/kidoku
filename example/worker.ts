@@ -7,6 +7,7 @@ const orders = new Bot<Env>()
 
     return choices(`${params.item} ไซซ์ไหนครับ`, { S: `buy/${item}/S`, M: `buy/${item}/M` });
   })
+  .text(/^#(?<id>\d+)$/, ({ params }) => `กำลังเช็กออเดอร์ ${params.id} ครับ`)
   .postback('buy/:item/:size', ({ params }) => `รับ ${params.item} ไซซ์ ${params.size} แล้วครับ`);
 
 const staff = new Bot<Env>()
