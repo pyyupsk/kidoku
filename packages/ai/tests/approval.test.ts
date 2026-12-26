@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { ai } from '#ai';
 
 import { createModel } from './model';
-import { LOADING, mockLine, openChat, readAnswers } from './support';
+import { mockLine, openChat, readAnswers, readButtons, readSent } from './support';
 
 const DAY = 24 * 60 * 60_000;
 const group = { type: 'group', groupId: 'C-staff', userId: 'U-staff' };
@@ -37,20 +37,6 @@ function createBot(replies: Parameters<typeof createModel>[0], options: Options 
   });
 
   return { model, bot: new Bot<Env>({ plugins: [assistant] }).text(assistant.answer) };
-}
-
-function readSent(line: ReturnType<typeof mockLine>) {
-  return line.mock.calls
-    .filter(([url]) => url !== LOADING)
-    .map(([, init]) => JSON.parse(init?.body as string));
-}
-
-function readButtons(line: ReturnType<typeof mockLine>) {
-  const card = readSent(line)
-    .flatMap(({ messages }) => messages)
-    .findLast(({ type }) => type === 'template');
-
-  return card.template.actions.map(({ data }: { data: string }) => data) as [string, string];
 }
 
 beforeEach(() => {

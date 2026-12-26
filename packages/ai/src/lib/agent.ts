@@ -3,6 +3,8 @@ import type { Context } from 'kidoku';
 
 import { findRequests } from './approval';
 
+type Part = Exclude<ModelMessage['content'], string>[number];
+
 type AgentStep = { messages: ModelMessage[]; text: string };
 
 export type Agent = {
@@ -13,6 +15,20 @@ export type Agent = {
     onStepEnd: (step: { response: { messages: ModelMessage[] }; text: string }) => Promise<void>;
   }): PromiseLike<{ text: string }>;
 };
+
+// The agent stops at this tool, because it has no `execute`. A call that failed has a result.
+function callsPerson(messages: ModelMessage[]) {
+  const parts = messages.flatMap<Part>(({ content }) =>
+    typeof content === 'string' ? [] : content,
+  );
+
+  return parts.some(
+    (part) =>
+      part.type === 'tool-call' &&
+      part.toolName === 'callPerson' &&
+      !parts.some((other) => other.type === 'tool-result' && other.toolCallId === part.toolCallId),
+  );
+}
 
 const MAX_WAIT = 5 * 60_000; // an alarm of a Durable Object can run for 15 minutes
 
@@ -86,13 +102,14 @@ export async function runAgent(
     history.push(...added);
 
     const requests = findRequests(added);
+    const needsPerson = callsPerson(added);
 
     // After the results of tools, the model speaks again.
-    if (added.at(-1)?.role !== 'tool' || requests.length > 0) {
+    if (added.at(-1)?.role !== 'tool' || requests.length > 0 || needsPerson) {
       // oxlint-disable-next-line no-await-in-loop -- the loop ends here
       await agent?.end();
 
-      return { text: text.trim(), messages: history, requests };
+      return { text: text.trim(), messages: history, requests, needsPerson };
     }
   }
 }

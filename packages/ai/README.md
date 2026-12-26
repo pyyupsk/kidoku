@@ -7,6 +7,7 @@ Answer LINE messages with AI. It connects an agent of the [AI SDK](https://ai-sd
 - 🔁 Asks the model again when it fails, and does not pay twice for an answer that it has
 - 🛠️ Uses your tools, and does not repeat a finished one when something fails later
 - ✋ Asks a person with two buttons before an important tool runs
+- 🙋 Calls a person when the customer asks for one, or when it cannot help
 - 💸 Limits the messages of each chat, so that one person cannot use up your money
 
 ## Start
@@ -111,6 +112,39 @@ With `staff`, the request goes to that chat, and everyone in it can decide. The 
 A decision counts once, and a request ends after a day. The customer can keep writing in that time. `toolCallId` stays the same when an approved tool runs again, so send it to your payment service to pay only once.
 
 If you write your own `request`, show all of `input`. The tool gets exactly that input, and the person must see what they allow.
+
+## Call a person
+
+Give the agent the tool `callPerson` and the [`handoff`](https://github.com/pyyupsk/kidoku/tree/main/packages/kidoku#readme) plugin of kidoku. The agent then hands the chat over when the customer asks for a person, or when it cannot help:
+
+```ts
+import { ai, callPerson } from '@kidoku/ai';
+import { ToolLoopAgent } from 'ai';
+import { Bot } from 'kidoku';
+import { handoff } from 'kidoku/handoff';
+
+const person = handoff<Env>({ staff: (env) => env.STAFF_GROUP });
+
+const assistant = ai<Env>({
+  agent: (env) =>
+    new ToolLoopAgent({
+      model: createModel(env),
+      instructions: 'You work in a shirt shop. Call a person for complaints.',
+      tools: { callPerson },
+    }),
+  handoff: person,
+});
+
+const bot = new Bot<Env>({ plugins: [person, assistant] })
+  .text('talk to a person', person.start)
+  .text(assistant.answer);
+```
+
+The customer gets the `wait` text of `handoff`, your staff get its card, and the bot stays silent in this chat for 30 minutes. The card shows the last message of the customer.
+
+- Keep the name `callPerson` in `tools`, because kidoku looks for it
+- Put `person` in `plugins`, or the bot keeps answering while your staff talk
+- Keep a route such as `talk to a person`, because it works even when the model fails or the chat is over its limit
 
 ## Settings
 

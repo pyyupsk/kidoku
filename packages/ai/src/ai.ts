@@ -6,6 +6,8 @@ import { createCard, readTap, type Reply, type Request } from '#lib/approval';
 import { showLoading } from '#lib/loading';
 import { splitText } from '#utils/split';
 
+export { callPerson } from './person';
+
 type Turn = { role: 'user' | 'assistant'; content: string };
 
 type Uses = { count: number; end: number };
@@ -45,6 +47,8 @@ type Message<B> = {
   chat: Pick<Context<B>['chat'], 'id' | 'get'>;
 };
 
+type HandoffContext<B> = Pick<Context<B>, 'env' | 'event' | 'chat' | 'push'>;
+
 type Options<B> = {
   /**
    * Creates the agent for one message, for example a `ToolLoopAgent`. Take the customer from
@@ -63,6 +67,11 @@ type Options<B> = {
    * Without it, the customer decides.
    */
   staff?: (env: B) => string;
+  /**
+   * The `handoff()` plugin of kidoku, which starts when the agent uses the tool `callPerson`. Add it
+   * to `plugins` of the bot too, or the bot does not stay silent.
+   */
+  handoff?: { start: (context: HandoffContext<B>) => Promise<string> };
   /** Your own texts, in place of the English ones. */
   texts?: Partial<Texts>;
 };
@@ -97,6 +106,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
   memory = { messages: 20, minutes: DAY },
   limit = { messages: 50, minutes: DAY },
   staff,
+  handoff,
   texts,
 }: Options<B>): Assistant<B> {
   const says: Texts = {
@@ -146,6 +156,14 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     );
   }
 
+  function callStaff(context: HandoffContext<B>) {
+    if (!handoff) {
+      throw new Error('kidoku: the agent called a person, but ai() has no `handoff`.');
+    }
+
+    return handoff.start(context);
+  }
+
   // Keeps the work of the agent until a person taps a button.
   async function hold(
     id: string,
@@ -184,6 +202,13 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
         { ...uses, count: uses.count + 1 },
         { minutes: (uses.end - now) / 60_000 },
       );
+
+      if (result.needsPerson) {
+        const text = await callStaff(context);
+        await remember(chat, [...turns, { role: 'assistant', content: text }]);
+
+        return text;
+      }
 
       if (result.requests.length > 0) {
         if (!seen.has(event)) {
@@ -266,18 +291,22 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
         },
       ]);
 
-      if (result.requests.length > 0) {
+      if (!result.needsPerson && result.requests.length > 0) {
         const id = event.webhookEventId;
         const request = await hold(id, { event: pending.event, chat: customer }, result);
 
         return createCard(request, { chat: tap.chat, id }, says);
       }
 
-      if (result.text) {
-        await remember(customer, [...(turns ?? []), { role: 'assistant', content: result.text }]);
+      const text = result.needsPerson
+        ? await callStaff({ env, event: pending.event, chat: customer, push })
+        : result.text;
+
+      if (text) {
+        await remember(customer, [...(turns ?? []), { role: 'assistant', content: text }]);
       }
 
-      const answer = result.text ? splitText(result.text) : says.empty;
+      const answer = text ? splitText(text) : says.empty;
 
       if (tap.chat === chat.id) {
         return answer;

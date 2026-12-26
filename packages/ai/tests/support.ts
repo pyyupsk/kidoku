@@ -26,12 +26,22 @@ export function mockLine(answer: typeof fetch = () => Promise.resolve(Response.j
   return vi.spyOn(globalThis, 'fetch').mockImplementation(answer);
 }
 
-export function readAnswers(line: ReturnType<typeof mockLine>) {
+export function readSent(line: ReturnType<typeof mockLine>) {
   return line.mock.calls
-    .filter(([url]) => url !== LOADING)
-    .map(([, init]) =>
-      JSON.parse(init?.body as string).messages.map(({ text }: { text: string }) => text),
-    );
+    .filter(([url, init]) => url !== LOADING && init?.body)
+    .map(([, init]) => JSON.parse(init?.body as string));
+}
+
+export function readAnswers(line: ReturnType<typeof mockLine>) {
+  return readSent(line).map(({ messages }) => messages.map(({ text }: { text: string }) => text));
+}
+
+export function readButtons(line: ReturnType<typeof mockLine>) {
+  const card = readSent(line)
+    .flatMap(({ messages }) => messages)
+    .findLast(({ type }) => type === 'template');
+
+  return card.template.actions.map(({ data }: { data: string }) => data) as [string, string];
 }
 
 export function openChat<T>(
