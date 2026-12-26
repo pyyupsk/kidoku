@@ -54,11 +54,21 @@ type Tools = {
   push: (to: string, message: Exclude<Answer, null>) => void;
 };
 
-type Context<B, E = AnyEvent, P = Record<string, string>> = {
+/** What a handler gets. */
+export type Context<B, E = AnyEvent, P = Record<string, string>> = {
   env: B;
   event: E;
   params: P;
 } & Tools;
+
+/** Runs around the routes of a bot, for every event, even when no route matches. */
+export type Plugin<B = Keys> = {
+  /** Returns the answer. `next` runs the next plugin, and then the routes. */
+  onEvent: (
+    context: Omit<Context<B>, 'params'>,
+    next: () => Promise<Answer>,
+  ) => Answer | Promise<Answer>;
+};
 
 type Respond<B, E, P> = (context: Context<B, E, P>) => Answer | Promise<Answer>;
 
@@ -101,6 +111,7 @@ function toMessages(answer: Answer) {
 export class Bot<B extends Keys = Keys> {
   readonly #routes: Route<B>[] = [];
   readonly #middleware: Middleware<B>[] = [];
+  readonly #plugins: Plugin<B>[];
 
   /** The Durable Object class that stores messages. Export it from the Worker as `Inbox`. */
   readonly inbox: ReturnType<typeof createInbox<B>>;
@@ -111,8 +122,10 @@ export class Bot<B extends Keys = Keys> {
    * @param options - The settings of the bot.
    * @param options.push - Set it to `false` to drop an answer that is too late for the free reply.
    * Otherwise kidoku sends it as a push message, which counts toward your message quota.
+   * @param options.plugins - Run around the routes. The first plugin is the outermost.
    */
-  constructor({ push = true }: { push?: boolean } = {}) {
+  constructor({ push = true, plugins = [] }: { push?: boolean; plugins?: Plugin<B>[] } = {}) {
+    this.#plugins = plugins;
     this.inbox = createInbox<B>((...args) => this.#createWork(...args), { push });
   }
 
@@ -123,7 +136,7 @@ export class Bot<B extends Keys = Keys> {
     return this;
   }
 
-  /** Adds the routes that `bot` has now, together with their middleware. */
+  /** Adds the routes that `bot` has now, together with their middleware, but not its plugins. */
   route(bot: Bot<B>): this {
     for (const route of bot.#routes) {
       this.#routes.push({ ...route, middleware: [...this.#middleware, ...route.middleware] });
@@ -244,15 +257,19 @@ export class Bot<B extends Keys = Keys> {
         return Promise.resolve();
       },
     });
-    const answer = await this.#answer(event, env, {
+    const tools: Tools = {
       chat,
       openChat: (id) =>
         id === chat.id ? chat : createChat(id, findInbox<B>(exports).getByName(id)),
       push: (to, message) => {
         pushes.push({ to, messages: toMessages(message) });
       },
-    });
+    };
+    const run = this.#plugins.reduceRight<() => Promise<Answer>>(
+      (next, plugin) => async () => plugin.onEvent({ ...tools, env, event }, next),
+      () => this.#answer(event, env, tools),
+    );
 
-    return { messages: toMessages(answer), pushes, notes };
+    return { messages: toMessages(await run()), pushes, notes };
   }
 }

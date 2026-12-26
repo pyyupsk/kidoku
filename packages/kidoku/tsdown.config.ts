@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsdown';
 
 export default defineConfig({
-  entry: 'src/bot.ts',
+  entry: ['src/bot.ts', 'src/handoff.ts'],
   deps: { neverBundle: ['cloudflare:workers'] },
   dts: true,
   fixedExtension: false,

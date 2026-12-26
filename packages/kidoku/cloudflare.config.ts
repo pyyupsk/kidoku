@@ -10,6 +10,7 @@ export default defineConfig({
     env: {
       LINE_CHANNEL_ACCESS_TOKEN: bindings.secret(),
       LINE_CHANNEL_SECRET: bindings.secret(),
+      STAFF_GROUP: bindings.secret(),
     },
     exports: {
       Inbox: exports.durableObject({ storage: 'sqlite' }),

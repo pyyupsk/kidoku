@@ -1,4 +1,5 @@
 import { action, Bot, choices } from '#bot';
+import { handoff } from '#handoff';
 
 // Only `tsc` reads this file. Each line marked as an error must stay one.
 export const bot = new Bot()
@@ -101,3 +102,16 @@ export const chats = new Bot()
   // @ts-expect-error a value needs an end
   .use(async ({ chat }, next) => (await chat.set('name', 'a')) ?? next())
   .use(async ({ chat, openChat }, next) => ((await openChat(chat.id).get('off')) ? null : next()));
+
+const person = handoff({ staff: () => 'C1' });
+
+export const plugins = new Bot({ plugins: [person, { onEvent: (_, next) => next() }] })
+  .text('help', person.start)
+  .postback('help', person.start)
+  .on('sticker', person.start)
+  .text(async (context) => (context.event.message.text ? person.start(context) : null));
+
+// @ts-expect-error the plugin drops the answer
+export const broken = new Bot({ plugins: [{ onEvent: () => {} }] });
+// @ts-expect-error the staff chat is missing
+handoff({});

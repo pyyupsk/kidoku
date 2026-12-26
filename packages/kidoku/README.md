@@ -18,6 +18,7 @@ Never leave a customer on read. LINE bots for Hono and Cloudflare Workers.
 - 🛟 Continues after the Worker stops in the middle of an answer
 - ☝️ Answers once when LINE delivers the same event twice
 - ⏰ Pushes the answer when the free reply is too late
+- 🙋 Hands a chat over to a person, and stays silent until they are done
 - 🧹 Deletes a message from storage once the answer is out
 - 🪶 No `nodejs_compat`
 
@@ -141,6 +142,64 @@ new Bot<Env>().text('talk to a person', ({ env, push }) => {
 kidoku saves the push together with the answer, so it goes out once even if your handler fails and runs again. If LINE is down, kidoku tries again, as it does for an answer. A push counts toward your message quota.
 
 `push` takes the id of a user, a group or a room. To find the id of a group, add the bot to it and log `event.source` when someone writes there.
+
+## Hand over to a person
+
+The `handoff` plugin stops the bot in one chat, so that your staff can answer there:
+
+```ts
+import { Bot } from 'kidoku';
+import { handoff } from 'kidoku/handoff';
+
+const person = handoff<Env>({ staff: (env) => env.STAFF_GROUP });
+
+const bot = new Bot<Env>({ plugins: [person] })
+  .text('talk to a person', person.start)
+  .text(({ event }) => `You said: ${event.message.text}`);
+```
+
+`person.start` asks the customer to wait and pushes a card to the staff chat. The bot then ignores this customer for 30 minutes, and your staff answer in the LINE Official Account Manager. The card has two buttons: one starts the bot again, and the other pauses it for 30 more minutes. The buttons work only in the staff chat.
+
+Set another time with `minutes`, and your own words with `texts`:
+
+```ts
+const person = handoff<Env>({
+  staff: (env) => env.STAFF_GROUP,
+  minutes: 60,
+  texts: {
+    wait: 'รอสักครู่นะคะ พนักงานกำลังมา',
+    request: ({ text }) => `ลูกค้าขอคุยกับพนักงาน: ${text}`,
+    resumeButton: 'เปิดบอท',
+    pauseButton: 'หยุดบอทต่อ',
+    resumed: 'เปิดบอทแล้วค่ะ',
+    paused: 'หยุดบอทต่ออีก 60 นาทีค่ะ',
+  },
+});
+```
+
+kidoku ignores the messages that arrive in the pause, and does not answer them later.
+
+## Write a plugin
+
+A plugin runs around the routes, for every event that kidoku can answer, even when no route matches:
+
+```ts
+import { Bot, type Plugin } from 'kidoku';
+
+const timer: Plugin<Env> = {
+  async onEvent({ event }, next) {
+    const start = Date.now();
+    const answer = await next();
+    console.log(`${event.type}: ${Date.now() - start} ms`);
+
+    return answer;
+  },
+};
+
+const bot = new Bot<Env>({ plugins: [timer] }).text('ping', 'pong');
+```
+
+`onEvent` gets the same tools as a handler, without `params`. Return an answer, or call `next()` to continue. The first plugin in the list runs first. Put the plugins on the bot that has the webhook, because `.route()` does not copy them.
 
 ## Split a bot
 

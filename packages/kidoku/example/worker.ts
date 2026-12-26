@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 
 import { action, Bot, buttons, choices, image } from '#bot';
+import { handoff } from '#handoff';
 
 const buy = action('buy/:item/:size');
 
@@ -15,12 +16,25 @@ const staff = new Bot<Env>()
   .use(({ event }, next) => (event.source?.userId === 'U-staff' ? next() : 'เฉพาะพนักงานครับ'))
   .text('ยอดขาย', 'วันนี้ขายได้ 12 ตัว');
 
-const bot = new Bot<Env>()
+const person = handoff<Env>({
+  staff: (env) => env.STAFF_GROUP,
+  texts: {
+    wait: 'รอสักครู่นะครับ พนักงานกำลังมา',
+    request: ({ chat, text }) => `ลูกค้า …${chat.slice(-4)} ขอคุยกับพนักงาน\n${text}`,
+    resumeButton: 'เปิดบอท',
+    pauseButton: 'หยุดบอทต่อ',
+    resumed: 'เปิดบอทแล้วครับ',
+    paused: 'หยุดบอทต่ออีก 30 นาทีครับ',
+  },
+});
+
+const bot = new Bot<Env>({ plugins: [person] })
   .follow('ขอบคุณที่เพิ่มเพื่อนครับ')
   .text('ping', 'pong')
   .text('เมนู', ['เมนูวันนี้ครับ', image('https://example.com/menu.jpg')])
   .text('ขอบคุณ', null)
   .text('ติดต่อ', buttons('ติดต่อร้าน', { โทร: 'tel:021234567', เว็บ: 'https://example.com' }))
+  .text('ขอคุยกับคน', person.start)
   .on('sticker', 'น่ารักครับ')
   .on('image', ({ event }) => `ได้รับรูป ${event.message.id} แล้วครับ`)
   .route(orders)

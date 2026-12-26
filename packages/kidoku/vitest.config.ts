@@ -7,7 +7,11 @@ export default defineConfig({
     cloudflareTest({
       config: true,
       miniflare: {
-        bindings: { LINE_CHANNEL_ACCESS_TOKEN: 'token', LINE_CHANNEL_SECRET: 'secret' },
+        bindings: {
+          LINE_CHANNEL_ACCESS_TOKEN: 'token',
+          LINE_CHANNEL_SECRET: 'secret',
+          STAFF_GROUP: 'C-staff',
+        },
       },
     }),
   ],

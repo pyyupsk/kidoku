@@ -32,6 +32,10 @@
     ".": {
       "types": "./dist/bot.d.ts",
       "default": "./dist/bot.js"
+    },
+    "./handoff": {
+      "types": "./dist/handoff.d.ts",
+      "default": "./dist/handoff.js"
     }
   },
   "scripts": {
