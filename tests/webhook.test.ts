@@ -129,7 +129,7 @@ it('ignores events it has no answer for', async () => {
   const line = mockLine();
   const { replyToken: _, ...standby } = textEvent('standby', { type: 'user', userId: 'U2' });
 
-  const response = await send([standby, { type: 'follow', replyToken: 'r' }]);
+  const response = await send([standby, { type: 'unfollow' }]);
 
   expect(response.status).toBe(200);
   expect(await countStored('U2')).toBe(0);
@@ -139,7 +139,6 @@ it('ignores events it has no answer for', async () => {
 it.each([
   { text: 'ping', answer: 'pong' },
   { text: ' Ping ', answer: 'pong' },
-  { text: 'สั่ง เสื้อ ดำ', answer: 'รับ เสื้อ ดำ แล้วครับ' },
   { text: 'ping me', answer: 'You said: ping me' },
 ])('answers "$text" with "$answer"', async ({ text, answer }) => {
   const line = mockLine();
@@ -148,4 +147,74 @@ it.each([
 
   await vi.waitFor(() => expect(line).toHaveBeenCalledOnce());
   expect(readSent(line)[0].messages).toEqual([{ type: 'text', text: answer }]);
+});
+
+const customer = { type: 'user', userId: 'customer' };
+
+function tapEvent(data: string) {
+  const { message: _, ...event } = textEvent(data, customer);
+
+  return { ...event, type: 'postback', postback: { data } };
+}
+
+async function readAnswer(event: object) {
+  const line = mockLine();
+
+  await send([event]);
+
+  await vi.waitFor(() => expect(line).toHaveBeenCalledOnce());
+
+  return readSent(line)[0].messages;
+}
+
+it('greets a new friend', async () => {
+  const { message: _, ...event } = textEvent('follow', customer);
+
+  expect(await readAnswer({ ...event, type: 'follow' })).toEqual([
+    { type: 'text', text: 'ขอบคุณที่เพิ่มเพื่อนครับ' },
+  ]);
+});
+
+it('sends a list as separate messages', async () => {
+  expect(await readAnswer(textEvent('เมนู', customer))).toEqual([
+    { type: 'text', text: 'เมนูวันนี้ครับ' },
+    { type: 'text', text: 'เสื้อ กางเกง หมวก' },
+  ]);
+});
+
+it('stays quiet when the answer is null', async () => {
+  const line = mockLine();
+
+  await send([textEvent('ขอบคุณ', { type: 'user', userId: 'quiet' })]);
+
+  await vi.waitFor(async () => expect(await countStored('quiet')).toBe(0));
+  expect(line).not.toHaveBeenCalled();
+});
+
+it('opens links from buttons', async () => {
+  const [message] = await readAnswer(textEvent('ติดต่อ', customer));
+
+  expect(message).toMatchObject({ type: 'template', altText: 'ติดต่อร้าน' });
+  expect(message.template).toEqual({
+    type: 'buttons',
+    text: 'ติดต่อร้าน',
+    actions: [
+      { type: 'uri', label: 'โทร', uri: 'tel:021234567' },
+      { type: 'uri', label: 'เว็บ', uri: 'https://example.com' },
+    ],
+  });
+});
+
+it.each(['เสื้อ ดำ', 'เสื้อ/กางเกง', 'เสื้อ 50%'])('takes an order for "%s"', async (item) => {
+  const [question] = await readAnswer(textEvent(`สั่ง ${item}`, customer));
+  const [, medium] = question.quickReply.items;
+
+  expect(question.text).toBe(`${item} ไซซ์ไหนครับ`);
+  expect(medium.action).toMatchObject({ type: 'postback', label: 'M', displayText: 'M' });
+
+  vi.restoreAllMocks();
+
+  expect(await readAnswer(tapEvent(medium.action.data))).toEqual([
+    { type: 'text', text: `รับ ${item} ไซซ์ M แล้วครับ` },
+  ]);
 });

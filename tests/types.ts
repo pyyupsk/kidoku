@@ -11,5 +11,14 @@ export const bot = new Bot()
   .text('ping', () => {})
   // @ts-expect-error a handler without a pattern has no names
   .text(({ params }) => params.item)
+  .postback('buy/:item/:size', ({ params, event }) => [
+    params.item + params.size,
+    event.postback.data,
+  ])
+  // @ts-expect-error a tap has no message
+  .postback(({ event }) => event.message.text)
+  .follow(({ event }) => (event.follow.isUnblocked ? null : 'hi'))
+  // @ts-expect-error LINE has no such message
+  .text('ping', { type: 'nope' })
   // @ts-expect-error the answer is missing
   .text('ping');

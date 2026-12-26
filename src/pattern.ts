@@ -16,17 +16,48 @@ type Names<P extends string> = P extends `${string}:${infer Rest}`
 
 export type Params<P extends string> = Record<Names<P>, string>;
 
-export function createMatcher(pattern: string) {
+function compile(pattern: string, value: string, flags: string) {
   // Splitting on a group puts every name at an odd index.
   const source = pattern
     .split(/:([a-z_]\w*)/i)
-    .map((part, index) => (index % 2 ? String.raw`\s*(?<${part}>\S.*?)` : RegExp.escape(part)))
+    .map((part, index) => (index % 2 ? value.replace('?<>', `?<${part}>`) : RegExp.escape(part)))
     .join('');
-  const regex = new RegExp(`^${source}$`, 'is');
 
-  return (text: string): Record<string, string> | null => {
+  return new RegExp(`^${source}$`, flags);
+}
+
+export type Matcher = (input: string) => Record<string, string> | null;
+
+export function matchText(pattern: string): Matcher {
+  const regex = compile(pattern, String.raw`\s*(?<>\S.*?)`, 'is');
+
+  return (text) => {
     const match = regex.exec(text.trim());
 
     return match && { ...match.groups };
+  };
+}
+
+function decode(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value; // a plain "50%" is not an escape
+  }
+}
+
+// Works like a Hono path: a name stops at "/", so a value writes it as "%2F".
+export function matchPath(pattern: string): Matcher {
+  const regex = compile(pattern, '(?<>[^/]+)', '');
+
+  return (path) => {
+    const match = regex.exec(path);
+
+    return (
+      match &&
+      Object.fromEntries(
+        Object.entries(match.groups ?? {}).map(([name, value]) => [name, decode(value)]),
+      )
+    );
   };
 }

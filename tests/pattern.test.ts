@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { createMatcher } from '#pattern';
+import { matchPath, matchText } from '#pattern';
 
 it.each([
   { pattern: 'ping', text: 'PING', params: {} },
@@ -13,5 +13,15 @@ it.each([
   { pattern: 'สั่ง :countชิ้น', text: 'สั่ง 3ชิ้น', params: { count: '3' } },
   { pattern: 'สั่ง :item :size', text: 'สั่ง เสื้อ M ดำ', params: { item: 'เสื้อ', size: 'M ดำ' } },
 ])('matches "$text" against "$pattern"', ({ pattern, text, params }) => {
-  expect(createMatcher(pattern)(text)).toEqual(params);
+  expect(matchText(pattern)(text)).toEqual(params);
+});
+
+it.each([
+  { pattern: 'buy/:item/:size', path: 'buy/เสื้อ ดำ/M', params: { item: 'เสื้อ ดำ', size: 'M' } },
+  { pattern: 'buy/:item/:size', path: 'buy/a%2Fb/M', params: { item: 'a/b', size: 'M' } },
+  { pattern: 'buy/:item/:size', path: 'buy/50%/M', params: { item: '50%', size: 'M' } },
+  { pattern: 'buy/:item/:size', path: 'buy/a/b/M', params: null },
+  { pattern: 'menu', path: 'MENU', params: null },
+])('matches the path "$path" against "$pattern"', ({ pattern, path, params }) => {
+  expect(matchPath(pattern)(path)).toEqual(params);
 });

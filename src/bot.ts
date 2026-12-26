@@ -1,35 +1,59 @@
-import type { webhook } from '@line/bot-sdk';
+import type { messagingApi, webhook } from '@line/bot-sdk';
 import { DurableObject, exports } from 'cloudflare:workers';
 import type { Handler } from 'hono';
 
 import { isSigned, reply } from './line';
-import { createMatcher, type Params } from './pattern';
+import { type Matcher, matchPath, matchText, type Params } from './pattern';
+
+export { buttons, choices } from './message';
 
 type Keys = { LINE_CHANNEL_ACCESS_TOKEN: string; LINE_CHANNEL_SECRET: string };
 
-type TextEvent = webhook.MessageEvent & {
-  message: webhook.TextMessageContent;
-  replyToken: string;
+type Events = {
+  text: webhook.MessageEvent & { message: webhook.TextMessageContent; replyToken: string };
+  postback: webhook.PostbackEvent & { replyToken: string };
+  follow: webhook.FollowEvent;
 };
 
-type TextHandler<B, P> = (context: {
-  env: B;
-  event: TextEvent;
-  params: P;
-}) => string | Promise<string>;
+type AnyEvent = Events[keyof Events];
 
-type Answer<B> = string | TextHandler<B, Record<string, string>>;
+type Message = string | messagingApi.Message;
 
-type Route<B> = { match: ReturnType<typeof createMatcher>; answer: Answer<B> };
+type Answer = Message | Message[] | null;
 
-type InboxObject<B> = DurableObject<B> & { receive(event: TextEvent): Promise<void> };
+type Respond<B, E, P> = (context: { env: B; event: E; params: P }) => Answer | Promise<Answer>;
 
-// LINE sends no reply token when another module of the account answers the chat.
-function isText(event: webhook.Event): event is TextEvent {
-  return event.type === 'message' && event.message.type === 'text' && Boolean(event.replyToken);
+type Args<B, E> =
+  | [answer: Respond<B, E, unknown>]
+  | [pattern: string, answer: Answer | Respond<B, E, Record<string, string>>];
+
+type Route<B> = {
+  kind: keyof Events;
+  match: Matcher;
+  answer: Answer | Respond<B, AnyEvent, Record<string, string>>;
+};
+
+type InboxObject<B> = DurableObject<B> & { receive(event: AnyEvent): Promise<void> };
+
+function readInput(event: webhook.Event): { kind: keyof Events; input: string } | null {
+  switch (event.type) {
+    case 'message':
+      return event.message.type === 'text' ? { kind: 'text', input: event.message.text } : null;
+    case 'postback':
+      return { kind: 'postback', input: event.postback.data };
+    case 'follow':
+      return { kind: 'follow', input: '' };
+    default:
+      return null;
+  }
 }
 
-function readChat({ source, webhookEventId }: TextEvent) {
+// LINE sends no reply token when another module of the account answers the chat.
+function canAnswer(event: webhook.Event): event is AnyEvent {
+  return readInput(event) !== null && 'replyToken' in event && Boolean(event.replyToken);
+}
+
+function readChat({ source, webhookEventId }: AnyEvent) {
   switch (source?.type) {
     case 'group':
       return source.groupId;
@@ -43,12 +67,35 @@ function readChat({ source, webhookEventId }: TextEvent) {
 export class Bot<B extends Keys = Keys> {
   readonly #routes: Route<B>[] = [];
 
-  text(answer: TextHandler<B, unknown>): this;
-  text<P extends string>(pattern: P, answer: string | TextHandler<B, Params<P>>): this;
-  text(...args: [answer: Answer<B>] | [pattern: string, answer: Answer<B>]) {
-    const [pattern, answer] = args.length === 1 ? [null, args[0]] : args;
+  text(answer: Respond<B, Events['text'], unknown>): this;
+  text<P extends string>(pattern: P, answer: Answer | Respond<B, Events['text'], Params<P>>): this;
+  text(...args: Args<B, Events['text']>) {
+    return this.#add('text', matchText, args);
+  }
 
-    this.#routes.push({ match: pattern === null ? () => ({}) : createMatcher(pattern), answer });
+  postback(answer: Respond<B, Events['postback'], unknown>): this;
+  postback<P extends string>(
+    pattern: P,
+    answer: Answer | Respond<B, Events['postback'], Params<P>>,
+  ): this;
+  postback(...args: Args<B, Events['postback']>) {
+    return this.#add('postback', matchPath, args);
+  }
+
+  follow(answer: Answer | Respond<B, Events['follow'], unknown>) {
+    return this.#add('follow', matchText, ['', answer]);
+  }
+
+  #add<K extends keyof Events>(
+    kind: K,
+    createMatcher: (pattern: string) => Matcher,
+    args: Args<B, Events[K]>,
+  ) {
+    const [match, answer] =
+      args.length === 1 ? [() => ({}), args[0]] : [createMatcher(args[0]), args[1]];
+
+    // The kind of a route decides which events reach its answer.
+    this.#routes.push({ kind, match, answer: answer as Route<B>['answer'] });
 
     return this;
   }
@@ -65,7 +112,7 @@ export class Bot<B extends Keys = Keys> {
     const { Inbox } = exports as unknown as { Inbox: DurableObjectNamespace<InboxObject<B>> };
 
     await Promise.all(
-      events.filter(isText).map((event) => Inbox.getByName(readChat(event)).receive(event)),
+      events.filter(canAnswer).map((event) => Inbox.getByName(readChat(event)).receive(event)),
     );
 
     return c.body(null, 200);
@@ -73,12 +120,14 @@ export class Bot<B extends Keys = Keys> {
 
   inbox = this.#createInbox();
 
-  async #answer(event: TextEvent, env: B) {
-    for (const { match, answer } of this.#routes) {
-      const params = match(event.message.text);
+  async #answer(event: AnyEvent, env: B) {
+    const received = readInput(event);
+
+    for (const { kind, match, answer } of this.#routes) {
+      const params = kind === received?.kind ? match(received.input) : null;
 
       if (params) {
-        return typeof answer === 'string' ? answer : answer({ env, event, params });
+        return typeof answer === 'function' ? answer({ env, event, params }) : answer;
       }
     }
 
@@ -86,19 +135,21 @@ export class Bot<B extends Keys = Keys> {
   }
 
   #createInbox(): new (ctx: DurableObjectState, env: B) => InboxObject<B> {
-    const answer = async (event: TextEvent, env: B) => {
-      const text = await this.#answer(event, env);
+    const respond = async (event: AnyEvent, env: B) => {
+      const messages = [await this.#answer(event, env)]
+        .flat()
+        .filter((message): message is Message => Boolean(message))
+        .map((message) =>
+          typeof message === 'string' ? { type: 'text' as const, text: message } : message,
+        );
 
-      if (text) {
-        await reply(env.LINE_CHANNEL_ACCESS_TOKEN, {
-          replyToken: event.replyToken,
-          messages: [{ type: 'text', text }],
-        });
+      if (messages.length > 0) {
+        await reply(env.LINE_CHANNEL_ACCESS_TOKEN, { replyToken: event.replyToken, messages });
       }
     };
 
     return class extends DurableObject<B> {
-      async receive(event: TextEvent) {
+      async receive(event: AnyEvent) {
         // One batch, so a stored message always has an alarm.
         await Promise.all([
           this.ctx.storage.put(event.webhookEventId, event),
@@ -110,10 +161,10 @@ export class Bot<B extends Keys = Keys> {
         const errors: unknown[] = [];
 
         // One at a time, so answers keep the order of the messages.
-        for (const [id, event] of await this.ctx.storage.list<TextEvent>()) {
+        for (const [id, event] of await this.ctx.storage.list<AnyEvent>()) {
           try {
             // oxlint-disable-next-line no-await-in-loop
-            await answer(event, this.env);
+            await respond(event, this.env);
             // oxlint-disable-next-line no-await-in-loop
             await this.ctx.storage.delete(id);
           } catch (error) {

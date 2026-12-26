@@ -1,9 +1,18 @@
 import { Hono } from 'hono';
-import { Bot } from 'kidoku';
+import { Bot, buttons, choices } from 'kidoku';
 
 const bot = new Bot<Env>()
+  .follow('ขอบคุณที่เพิ่มเพื่อนครับ')
   .text('ping', 'pong')
-  .text('สั่ง :item', ({ params }) => `รับ ${params.item} แล้วครับ`)
+  .text('เมนู', ['เมนูวันนี้ครับ', 'เสื้อ กางเกง หมวก'])
+  .text('ขอบคุณ', null)
+  .text('ติดต่อ', buttons('ติดต่อร้าน', { โทร: 'tel:021234567', เว็บ: 'https://example.com' }))
+  .text('สั่ง :item', ({ params }) => {
+    const item = params.item.replaceAll('/', '%2F');
+
+    return choices(`${params.item} ไซซ์ไหนครับ`, { S: `buy/${item}/S`, M: `buy/${item}/M` });
+  })
+  .postback('buy/:item/:size', ({ params }) => `รับ ${params.item} ไซซ์ ${params.size} แล้วครับ`)
   .text(({ event }) => `You said: ${event.message.text}`);
 
 const app = new Hono<{ Bindings: Env }>();
