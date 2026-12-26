@@ -37,7 +37,6 @@ jobs:
 
       - run: bun install --frozen-lockfile
       - run: bun run check
-      - run: bun run build
       - run: npm publish ./packages/kidoku --dry-run
       - run: mkdir release && npm pack ./packages/kidoku --pack-destination release
 

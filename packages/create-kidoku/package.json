@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "create-kidoku",
+  "version": "0.0.0",
+  "description": "Create a LINE bot for Hono and Cloudflare Workers with one command.",
+  "keywords": [
+    "chatbot",
+    "cloudflare-workers",
+    "create",
+    "hono",
+    "kidoku",
+    "line",
+    "line-bot"
+  ],
+  "homepage": "https://github.com/pyyupsk/kidoku#readme",
+  "bugs": "https://github.com/pyyupsk/kidoku/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pyyupsk/kidoku.git",
+    "directory": "packages/create-kidoku"
+  },
+  "bin": {
+    "create-kidoku": "create.js"
+  },
+  "files": [
+    "create.js",
+    "template/_*",
+    "template/*.json",
+    "template/*.ts",
+    "template/src"
+  ],
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc && bun run --cwd template typecheck"
+  },
+  "dependencies": {
+    "@clack/prompts": "^1.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -163,7 +163,12 @@
       }
     },
     {
-      "files": ["packages/*/*.config.ts", "packages/kidoku/example/worker.ts", "tools/**"],
+      "files": [
+        "**/*.config.ts",
+        "packages/kidoku/example/worker.ts",
+        "packages/create-kidoku/template/src/index.ts",
+        "tools/**"
+      ],
       "rules": {
         "import/no-default-export": "off"
       }
