@@ -5,12 +5,18 @@ import type { Handler } from 'hono';
 import { isSigned, reply } from './line';
 import { type Matcher, matchPath, matchText, type Params } from './pattern';
 
-export { buttons, choices } from './message';
+export { buttons, choices, image } from './message';
 
 type Keys = { LINE_CHANNEL_ACCESS_TOKEN: string; LINE_CHANNEL_SECRET: string };
 
+type MessageKind = webhook.MessageContent['type'];
+
 type Events = {
-  text: webhook.MessageEvent & { message: webhook.TextMessageContent; replyToken: string };
+  [K in MessageKind]: webhook.MessageEvent & {
+    message: Extract<webhook.MessageContent, { type: K }>;
+    replyToken: string;
+  };
+} & {
   postback: webhook.PostbackEvent & { replyToken: string };
   follow: webhook.FollowEvent;
 };
@@ -38,7 +44,10 @@ type InboxObject<B> = DurableObject<B> & { receive(event: AnyEvent): Promise<voi
 function readInput(event: webhook.Event): { kind: keyof Events; input: string } | null {
   switch (event.type) {
     case 'message':
-      return event.message.type === 'text' ? { kind: 'text', input: event.message.text } : null;
+      return {
+        kind: event.message.type,
+        input: event.message.type === 'text' ? event.message.text : '',
+      };
     case 'postback':
       return { kind: 'postback', input: event.postback.data };
     case 'follow':
@@ -84,6 +93,13 @@ export class Bot<B extends Keys = Keys> {
 
   follow(answer: Answer | Respond<B, Events['follow'], unknown>) {
     return this.#add('follow', matchText, ['', answer]);
+  }
+
+  on<K extends Exclude<MessageKind, 'text'>>(
+    kind: K,
+    answer: Answer | Respond<B, Events[K], unknown>,
+  ) {
+    return this.#add(kind, matchText, ['', answer]);
   }
 
   #add<K extends keyof Events>(

@@ -18,6 +18,11 @@ export const bot = new Bot()
   // @ts-expect-error a tap has no message
   .postback(({ event }) => event.message.text)
   .follow(({ event }) => (event.follow.isUnblocked ? null : 'hi'))
+  .on('location', ({ event }) => `${event.message.latitude}`)
+  // @ts-expect-error a sticker has no place
+  .on('sticker', ({ event }) => `${event.message.latitude}`)
+  // @ts-expect-error text has its own method
+  .on('text', 'hi')
   // @ts-expect-error LINE has no such message
   .text('ping', { type: 'nope' })
   // @ts-expect-error the answer is missing

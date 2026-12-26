@@ -10,6 +10,10 @@ function toActions(links: Links) {
   );
 }
 
+export function image(url: string): messagingApi.Message {
+  return { type: 'image', originalContentUrl: url, previewImageUrl: url };
+}
+
 export function choices(text: string, links: Links): messagingApi.Message {
   const items = toActions(links).map((action) => ({ type: 'action', action }));
 

@@ -178,7 +178,11 @@ it('greets a new friend', async () => {
 it('sends a list as separate messages', async () => {
   expect(await readAnswer(textEvent('เมนู', customer))).toEqual([
     { type: 'text', text: 'เมนูวันนี้ครับ' },
-    { type: 'text', text: 'เสื้อ กางเกง หมวก' },
+    {
+      type: 'image',
+      originalContentUrl: 'https://example.com/menu.jpg',
+      previewImageUrl: 'https://example.com/menu.jpg',
+    },
   ]);
 });
 
@@ -217,4 +221,13 @@ it.each(['เสื้อ ดำ', 'เสื้อ/กางเกง', 'เส
   expect(await readAnswer(tapEvent(medium.action.data))).toEqual([
     { type: 'text', text: `รับ ${item} ไซซ์ M แล้วครับ` },
   ]);
+});
+
+it.each([
+  { message: { type: 'sticker', id: '7' }, answer: 'น่ารักครับ' },
+  { message: { type: 'image', id: '8' }, answer: 'ได้รับรูป 8 แล้วครับ' },
+])('answers a message of type $message.type', async ({ message, answer }) => {
+  const event = { ...textEvent(message.type, customer), message };
+
+  expect(await readAnswer(event)).toEqual([{ type: 'text', text: answer }]);
 });
