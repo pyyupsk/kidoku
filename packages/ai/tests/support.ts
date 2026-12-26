@@ -61,6 +61,7 @@ export function openChat<T>(
     say: (text: string, source?: object) => Promise<void>;
     tap: (data: string, source?: object) => Promise<void>;
     alarm: () => Promise<void>;
+    storage: DurableObjectStorage;
   }) => Promise<T>,
   id = 'U1',
 ) {
@@ -84,6 +85,7 @@ export function openChat<T>(
 
       return use({
         alarm,
+        storage: state.storage,
         say: (text, source = customer) =>
           receive(
             createEvent(source, { type: 'message', message: { type: 'text', id: '1', text } }),

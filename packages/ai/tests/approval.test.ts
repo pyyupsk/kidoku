@@ -12,8 +12,9 @@ const DAY = 24 * 60 * 60_000;
 const group = { type: 'group', groupId: 'C-staff', userId: 'U-staff' };
 const ask = { tools: { refund: { amount: 500 } } };
 
-const refund = vi.fn<(customer: string, amount: number, event: string) => string>();
-const find = vi.fn<() => string>();
+const refund =
+  vi.fn<(customer: string, amount: number, event: string) => string | Promise<string>>();
+const find = vi.fn<() => string | Promise<string>>();
 
 type Options = Partial<Parameters<typeof ai<Env>>[0]>;
 
@@ -207,6 +208,51 @@ it('asks the staff, and only they can decide', async () => {
     ['U1', 'You get 500 baht.'],
     [undefined, 'This request has ended.'],
   ]);
+});
+
+it('remembers what the customer writes while the allowed work runs', async () => {
+  const line = mockLine();
+  const { model, bot } = createBot([ask, 'Saved.', 'You get 500 baht.', 'Bye.'], {
+    staff: () => 'C-staff',
+  });
+  refund.mockImplementationOnce(async () => {
+    await openChat(bot, ({ say }) => say('I live in Chiang Mai'));
+
+    return 'refunded';
+  });
+
+  await openChat(bot, ({ say }) => say('refund please'));
+  await openChat(bot, ({ tap }) => tap(readButtons(line)[0], group), 'C-staff');
+  await openChat(bot, ({ say }) => say('thanks'));
+
+  const prompt = JSON.stringify(model.doGenerateCalls[3]?.prompt);
+  const texts = ['refund please', 'I live in Chiang Mai', 'Saved.', 'You get 500 baht.', 'thanks'];
+  const places = texts.map((text) => prompt.indexOf(text));
+  expect(places).not.toContain(-1);
+  expect(places).toEqual(places.toSorted((a, b) => a - b));
+});
+
+it('remembers what the staff side saves while the customer waits for an answer', async () => {
+  mockLine();
+  const { model, bot } = createBot([{ tools: { find: {} } }, 'Order 7.', 'Bye.']);
+
+  await openChat(bot, async ({ say, storage }) => {
+    find.mockImplementationOnce(async () => {
+      const value = [
+        { role: 'user', content: 'refund please' },
+        { role: 'assistant', content: 'You get 500 baht.' },
+      ];
+      await storage.put('note:ai:turns', { value, until: Date.now() + DAY });
+
+      return 'order 7';
+    });
+    await say('where is my order?');
+    await say('thanks');
+  });
+
+  const prompt = JSON.stringify(model.doGenerateCalls[2]?.prompt);
+  expect(prompt).toContain('You get 500 baht.');
+  expect(prompt).toContain('where is my order?');
 });
 
 it('does not repeat the allowed work when the model fails after it', async () => {

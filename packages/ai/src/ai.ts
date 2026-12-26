@@ -146,11 +146,13 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
   };
   const seen = new WeakSet<object>();
 
-  function remember(chat: Context<B>['chat'], turns: Turn[]) {
+  // Reads the memory again, because the chat of the staff can change it while the agent works.
+  async function remember(chat: Context<B>['chat'], ...added: Turn[]) {
+    const turns = [...((await chat.get<Turn[]>('ai:turns')) ?? []), ...added];
     const last = turns.slice(Math.max(0, turns.length - memory.messages));
 
     // Some models want the user to speak first.
-    return chat.set('ai:turns', last[0]?.role === 'assistant' ? last.slice(1) : last, {
+    await chat.set('ai:turns', last[0]?.role === 'assistant' ? last.slice(1) : last, {
       minutes: memory.minutes,
     });
   }
@@ -218,7 +220,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
 
   async function askPerson(
     context: TextContext<B>,
-    turns: Turn[],
+    asked: Turn,
     result: { messages: ModelMessage[]; requests: Request[] },
   ) {
     const { env, event, chat, pushNow } = context;
@@ -231,10 +233,10 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
 
     if (!staff) {
       const work = result.requests.map(({ tool, input }) => `${tool} ${JSON.stringify(input)}`);
-      await remember(chat, [
-        ...turns,
-        { role: 'assistant', content: `${says.label}: ${work.join(', ')}` },
-      ]);
+      await remember(chat, asked, {
+        role: 'assistant',
+        content: `${says.label}: ${work.join(', ')}`,
+      });
 
       return card;
     }
@@ -252,7 +254,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     }
 
     const text = isSent ? says.wait : says.unreachable;
-    await remember(chat, [...turns, { role: 'assistant', content: text }]);
+    await remember(chat, asked, { role: 'assistant', content: text });
 
     return text;
   }
@@ -306,9 +308,9 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
       }
 
       const turns = (await chat.get<Turn[]>('ai:turns')) ?? [];
-      turns.push({ role: 'user', content: event.message.text });
+      const asked: Turn = { role: 'user', content: event.message.text };
 
-      const result = await ask(context, turns);
+      const result = await ask(context, [...turns, asked]);
 
       await chat.set(
         'ai:uses',
@@ -318,20 +320,20 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
 
       if (result.needsPerson) {
         const text = await callStaff(context);
-        await remember(chat, [...turns, { role: 'assistant', content: text }]);
+        await remember(chat, asked, { role: 'assistant', content: text });
 
         return text;
       }
 
       if (result.requests.length > 0) {
-        return askPerson(context, turns, result);
+        return askPerson(context, asked, result);
       }
 
       if (!result.text) {
         return says.empty;
       }
 
-      await remember(chat, [...turns, { role: 'assistant', content: result.text }]);
+      await remember(chat, asked, { role: 'assistant', content: result.text });
 
       return splitText(result.text);
     },
@@ -350,9 +352,8 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
 
       const customer = openChat(tap.chat);
       const key = `ai:pending:${tap.id}`;
-      // Steps, because a change of another chat stays when this handler fails and runs again.
+      // A step, because a change of another chat stays when this handler fails and runs again.
       const pending = await step('ai:pending', () => customer.get<Pending<B>>(key));
-      const turns = await step('ai:turns', () => customer.get<Turn[]>('ai:turns'));
 
       if (!pending) {
         return says.expired;
@@ -377,7 +378,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
         : result.text;
 
       if (text) {
-        await remember(customer, [...(turns ?? []), { role: 'assistant', content: text }]);
+        await remember(customer, { role: 'assistant', content: text });
       }
 
       const answer = text ? splitText(text) : says.empty;
