@@ -161,7 +161,19 @@ new Bot<Env>().text('talk to a person', ({ env, push }) => {
 
 kidoku saves the push together with the answer, so it goes out once even if your handler fails and runs again. If LINE is down, kidoku tries again, as it does for an answer. A push counts toward your message quota.
 
-`push` takes the id of a user, a group or a room. To find the id of a group, add the bot to it and log `event.source` when someone writes there.
+To know if LINE accepts the message before you answer, use `pushNow`. It returns `false` when LINE refuses the message, for example because the id is wrong or your quota is empty:
+
+```ts
+new Bot<Env>().text('talk to a person', async ({ env, pushNow }) => {
+  const isSent = await pushNow(env.STAFF_GROUP, 'A customer wants to talk to a person.');
+
+  return isSent ? 'One moment, please.' : 'Sorry, nobody is here now.';
+});
+```
+
+It also goes out once. If LINE is down, the handler fails, and kidoku runs it again later. LINE does not say if someone read the message, or if a user blocked you.
+
+`push` and `pushNow` take the id of a user, a group or a room. To find the id of a group, add the bot to it and log `event.source` when someone writes there.
 
 ## Hand over to a person
 
@@ -178,7 +190,9 @@ const bot = new Bot<Env>({ plugins: [person] })
   .text(({ event }) => `You said: ${event.message.text}`);
 ```
 
-`person.start` asks the customer to wait and pushes a card with their name and last message to the staff chat. The bot then ignores this customer for 30 minutes, and your staff answer in the LINE Official Account Manager. The card has two buttons: one starts the bot again, and the other pauses it for 30 more minutes. The buttons work only in the staff chat.
+`person.start` pushes a card with the name and last message of the customer to the staff chat, and then asks the customer to wait. The bot then ignores this customer for 30 minutes, and your staff answer in the LINE Official Account Manager. The card has two buttons: one starts the bot again, and the other pauses it for 30 more minutes. The buttons work only in the staff chat.
+
+If LINE refuses the card, for example because the id of the chat is wrong, the customer gets `texts.unreachable` and the bot stays on.
 
 Set another time with `minutes`, and your own words with `texts`:
 
@@ -188,6 +202,7 @@ const person = handoff<Env>({
   minutes: 60,
   texts: {
     wait: 'รอสักครู่นะคะ พนักงานกำลังมา',
+    unreachable: 'ขออภัยค่ะ ตอนนี้ติดต่อพนักงานไม่ได้ ลองใหม่อีกครั้งนะคะ',
     label: 'ขอคุยกับพนักงาน',
     message: 'ลูกค้าพิมพ์ว่า',
     note: 'บอทหยุดตอบแชทนี้ 60 นาที คุยเสร็จแล้วกดเปิดบอท',
@@ -217,7 +232,7 @@ const person = handoff<Env>({
 });
 ```
 
-LINE refuses a card with an empty text, and `text` is empty when the customer sent a sticker or an image. Try your card in the [Flex Message Simulator](https://developers.line.biz/flex-simulator/) first.
+LINE refuses a card with an empty text, and `text` is empty when the customer sent a sticker or an image. If LINE refuses your card, kidoku logs the reason and sends the default one. Try your card in the [Flex Message Simulator](https://developers.line.biz/flex-simulator/) first.
 
 LINE gives the name of a friend or a group member. If it does not give one, `name` is the end of the chat id, such as `…2345`.
 

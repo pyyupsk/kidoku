@@ -20,14 +20,14 @@ const own: Describe = ({ name, text }) => ({
 });
 
 function read(inputs: unknown[], request: Describe = describe, isForStaff = true) {
-  const messages = createRequest(
+  const { texts, card } = createRequest(
     inputs.map((input) => ({ id: 'a', tool: 'refund', input })),
     { id: 'event-1', asker: { chat: 'U1', name: 'Somchai', text: 'hi' }, isForStaff },
     { ...says, request },
-  ) as unknown[];
-  const card = messages.at(-1) as { contents: { body: Parameters<typeof readTexts>[0] } };
+  );
+  const { contents } = card as unknown as { contents: { body: Parameters<typeof readTexts>[0] } };
 
-  return { texts: messages.slice(0, -1), card: readTexts(card.contents.body) };
+  return { texts, card: readTexts(contents.body) };
 }
 
 it('shows every value that the tool gets, without empty texts', () => {

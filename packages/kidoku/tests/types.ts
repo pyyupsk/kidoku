@@ -89,6 +89,7 @@ export const pushes = new Bot()
 
     return null;
   })
+  .text(async ({ pushNow }) => ((await pushNow('C1', ['1', '2'])) ? 'sent' : null))
   .use(({ push }, next) => {
     push('C1', 'hi');
 

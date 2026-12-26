@@ -5,11 +5,13 @@ import { matchPath } from '#utils/pattern';
 
 import { action } from './action';
 import type { Context, Plugin } from './bot';
-import { createBody, createCard } from './card';
+import { type Box, createBody, createCard, isCardValid } from './card';
 
 type Texts = {
   /** The answer to the customer. */
   wait: string;
+  /** The answer to the customer when LINE does not take the card. The bot then stays on. */
+  unreachable: string;
   /** The small line at the top of the card, which says what the customer wants. */
   label: string;
   /** The line above the message of the customer. */
@@ -34,7 +36,7 @@ type Texts = {
 
 type Handoff<B> = Plugin<B> & {
   /** A handler that pauses the bot in this chat and tells the staff. */
-  start: (context: Pick<Context<B>, 'env' | 'event' | 'chat' | 'push'>) => Promise<string>;
+  start: (context: Pick<Context<B>, 'env' | 'event' | 'chat' | 'pushNow'>) => Promise<string>;
 };
 
 const NOTE = 'handoff:paused';
@@ -69,6 +71,7 @@ export function handoff<B extends Keys>({
 }): Handoff<B> {
   const says: Texts = {
     wait: 'One moment, please. A person will answer you here.',
+    unreachable: 'Sorry, I cannot reach our staff right now. Please try again later.',
     label: 'Wants to talk to a person',
     message: 'Message',
     note: `The bot is off here for ${minutes} minutes. Start it when you finish.`,
@@ -80,7 +83,7 @@ export function handoff<B extends Keys>({
   };
 
   return {
-    async start({ env, event, chat, push }) {
+    async start({ env, event, chat, pushNow }) {
       const group = staff(env);
 
       if (!group) {
@@ -93,22 +96,29 @@ export function handoff<B extends Keys>({
       const name =
         (await readName(env.LINE_CHANNEL_ACCESS_TOKEN, event)) ?? `…${chat.id.slice(-4)}`;
 
-      await chat.set(NOTE, true, { minutes });
-      const body = says.request
-        ? says.request({ name, chat: chat.id, text })
-        : createBody({
-            label: says.label,
-            title: name,
-            message: { label: says.message, text },
-            note: says.note,
-          });
-      push(
-        group,
+      const create = (body: Box) =>
         createCard(`${name}: ${says.label}`, body, {
           left: { label: says.pauseButton, data: pause({ chat: chat.id }) },
           right: { label: says.resumeButton, data: resume({ chat: chat.id }) },
-        }),
-      );
+        });
+      const own = says.request && create(says.request({ name, chat: chat.id, text }));
+      const card =
+        own && (await isCardValid(env.LINE_CHANNEL_ACCESS_TOKEN, own))
+          ? own
+          : create(
+              createBody({
+                label: says.label,
+                title: name,
+                message: { label: says.message, text },
+                note: says.note,
+              }),
+            );
+
+      if (!(await pushNow(group, card))) {
+        return says.unreachable;
+      }
+
+      await chat.set(NOTE, true, { minutes });
 
       return says.wait;
     },

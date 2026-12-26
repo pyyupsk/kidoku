@@ -1,6 +1,6 @@
 import type { ModelMessage } from 'ai';
 import type { Context, Plugin } from 'kidoku';
-import { readName } from 'kidoku/card';
+import { isCardValid, readName } from 'kidoku/card';
 
 import { type Agent, runAgent } from '#lib/agent';
 import {
@@ -27,6 +27,8 @@ type Texts = {
   empty: string;
   /** The answer to the customer while your staff decide. */
   wait: string;
+  /** The answer to the customer when LINE does not take the request to your staff. */
+  unreachable: string;
   /** The small line at the top of the card, which says that the work needs a decision. */
   label: string;
   /** The name of the row that shows the customer to the staff. */
@@ -51,7 +53,7 @@ type Texts = {
   expired: string;
 };
 
-type TextContext<B> = Pick<Context<B>, 'env' | 'chat' | 'push' | 'step'> & {
+type TextContext<B> = Pick<Context<B>, 'env' | 'chat' | 'pushNow' | 'step'> & {
   event: Extract<Context<B>['event'], { message: { type: 'text' } }>;
 };
 
@@ -60,7 +62,7 @@ type Message<B> = {
   chat: Pick<Context<B>['chat'], 'id' | 'get'>;
 };
 
-type HandoffContext<B> = Pick<Context<B>, 'env' | 'event' | 'chat' | 'push'>;
+type HandoffContext<B> = Pick<Context<B>, 'env' | 'event' | 'chat' | 'pushNow'>;
 
 type Options<B> = {
   /**
@@ -126,6 +128,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     limit: 'You sent many messages. Please try again later.',
     empty: 'Sorry, I have no answer. Please ask in another way.',
     wait: 'I asked a person. Please wait for the answer.',
+    unreachable: 'Sorry, I cannot reach our staff right now. Please try again later.',
     label: 'Needs approval',
     customer: 'Customer',
     message: 'Message',
@@ -148,7 +151,10 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     });
   }
 
-  function ask({ env, event, chat, step }: Omit<TextContext<B>, 'push'>, messages: ModelMessage[]) {
+  function ask(
+    { env, event, chat, step }: Omit<TextContext<B>, 'pushNow'>,
+    messages: ModelMessage[],
+  ) {
     const assistant = agent(env, { event, chat });
 
     if (!handoff && 'callPerson' in (assistant.tools ?? {})) {
@@ -191,12 +197,65 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     const name = (await readName(env.LINE_CHANNEL_ACCESS_TOKEN, event)) ?? `…${chat.id.slice(-4)}`;
     const asker = { chat: chat.id, name, text: event.message.text };
 
-    return createRequest(requests, { id, asker, isForStaff: Boolean(staff) }, says);
+    const create = (request: Describe) => {
+      const { texts: details, card } = createRequest(
+        requests,
+        { id, asker, isForStaff: Boolean(staff) },
+        { ...says, request },
+      );
+
+      return { card, messages: [...details, card] };
+    };
+    const own = create(says.request);
+    const isValid = !texts?.request || (await isCardValid(env.LINE_CHANNEL_ACCESS_TOKEN, own.card));
+
+    return isValid ? own.messages : create(describe).messages;
+  }
+
+  async function askPerson(
+    context: TextContext<B>,
+    turns: Turn[],
+    result: { messages: ModelMessage[]; requests: Request[] },
+  ) {
+    const { env, event, chat, pushNow } = context;
+
+    if (!seen.has(event)) {
+      throw new Error('kidoku: add the assistant to `plugins` of the bot, or its buttons fail.');
+    }
+
+    const card = await hold(event.webhookEventId, context, result);
+
+    if (!staff) {
+      const work = result.requests.map(({ tool, input }) => `${tool} ${JSON.stringify(input)}`);
+      await remember(chat, [
+        ...turns,
+        { role: 'assistant', content: `${says.label}: ${work.join(', ')}` },
+      ]);
+
+      return card;
+    }
+
+    const group = staff(env);
+
+    if (!group) {
+      throw new Error('kidoku: `staff` of ai() returned no chat id.');
+    }
+
+    const isSent = await pushNow(group, card);
+
+    if (!isSent) {
+      await chat.delete(`ai:pending:${event.webhookEventId}`);
+    }
+
+    const text = isSent ? says.wait : says.unreachable;
+    await remember(chat, [...turns, { role: 'assistant', content: text }]);
+
+    return text;
   }
 
   return {
     async answer(context) {
-      const { env, event, chat, push } = context;
+      const { event, chat } = context;
       const now = Date.now();
       const saved = await chat.get<Uses>('ai:uses');
       const uses =
@@ -225,32 +284,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
       }
 
       if (result.requests.length > 0) {
-        if (!seen.has(event)) {
-          throw new Error(
-            'kidoku: add the assistant to `plugins` of the bot, or its buttons fail.',
-          );
-        }
-
-        const card = await hold(event.webhookEventId, context, result);
-        const work = result.requests.map(({ tool, input }) => `${tool} ${JSON.stringify(input)}`);
-        await remember(chat, [
-          ...turns,
-          { role: 'assistant', content: staff ? says.wait : `${says.label}: ${work.join(', ')}` },
-        ]);
-
-        if (!staff) {
-          return card;
-        }
-
-        const group = staff(env);
-
-        if (!group) {
-          throw new Error('kidoku: `staff` of ai() returned no chat id.');
-        }
-
-        push(group, card);
-
-        return says.wait;
+        return askPerson(context, turns, result);
       }
 
       if (!result.text) {
@@ -262,7 +296,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
       return splitText(result.text);
     },
 
-    async onEvent({ env, event, chat, openChat, push, step }, next) {
+    async onEvent({ env, event, chat, openChat, push, pushNow, step }, next) {
       seen.add(event);
       const tap = event.type === 'postback' ? readTap(event.postback.data) : null;
 
@@ -309,7 +343,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
       }
 
       const text = result.needsPerson
-        ? await callStaff({ env, event: pending.event, chat: customer, push })
+        ? await callStaff({ env, event: pending.event, chat: customer, pushNow })
         : result.text;
 
       if (text) {

@@ -39,6 +39,11 @@ async function post(token: string, path: string, body: object, headers = {}) {
   }
 }
 
+// The quota of the month is empty, so the same push fails again for days.
+function isOverQuota(error: unknown) {
+  return error instanceof LineError && error.status === 429 && /monthly limit/i.test(error.detail);
+}
+
 export async function push(
   token: string,
   request: messagingApi.PushMessageRequest,
@@ -51,6 +56,39 @@ export async function push(
     if (!(error instanceof LineError && error.status === 409)) {
       throw error;
     }
+  }
+}
+
+// Says if LINE took the message. It throws when a later try can work.
+export async function tryPush(...args: Parameters<typeof push>) {
+  try {
+    await push(...args);
+
+    return true;
+  } catch (error) {
+    if (!isRefused(error) && !isOverQuota(error)) {
+      throw error;
+    }
+
+    console.error('kidoku: LINE refused a push.', error);
+
+    return false;
+  }
+}
+
+export async function isCardValid(token: string, card: messagingApi.Message) {
+  try {
+    await post(token, 'validate/push', { messages: [card] });
+
+    return true;
+  } catch (error) {
+    if (!isRefused(error)) {
+      throw error;
+    }
+
+    console.error('kidoku: LINE refuses your own card, so the staff get the default one.', error);
+
+    return false;
   }
 }
 

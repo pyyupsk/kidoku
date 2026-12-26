@@ -72,7 +72,7 @@ export function createRequest(
   requests: Request[],
   { id, asker, isForStaff }: { id: string; asker: Asker; isForStaff: boolean },
   says: Says,
-): Reply {
+) {
   const works = requests.map(({ tool, input }) => says.request({ tool, input, ...asker }));
 
   function create(hasRows: boolean) {
@@ -109,7 +109,7 @@ export function createRequest(
   const card = create(true);
 
   if (new TextEncoder().encode(JSON.stringify(card)).length <= MAX_CARD_SIZE) {
-    return [card];
+    return { texts: [], card };
   }
 
   const texts = works.flatMap((work) =>
@@ -118,7 +118,7 @@ export function createRequest(
       : [[work.title, ...Object.entries(work.rows).map((row) => row.join(': '))].join('\n')],
   );
 
-  return [...splitText(texts.join('\n\n')).slice(0, 4), create(false)];
+  return { texts: splitText(texts.join('\n\n')).slice(0, 4), card: create(false) };
 }
 
 export function readTap(data: string) {

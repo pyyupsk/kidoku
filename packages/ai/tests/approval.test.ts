@@ -39,6 +39,8 @@ function createBot(replies: Parameters<typeof createModel>[0], options: Options 
   return { model, bot: new Bot<Env>({ plugins: [assistant] }).text(assistant.answer) };
 }
 
+const isCard = ({ type }: { type: string }) => type === 'flex';
+
 beforeEach(() => {
   refund.mockReset().mockReturnValue('refunded');
   find.mockReset().mockReturnValue('order 7');
@@ -89,11 +91,8 @@ it('asks the staff, and only they can decide', async () => {
   const line = mockLine();
   const { bot } = createBot([ask, 'You get 500 baht.'], { staff: () => 'C-staff' });
 
-  await openChat(bot, async ({ say, alarm }) => {
-    await say('refund please');
-    await alarm();
-  });
-  const [wait, card] = readSent(line);
+  await openChat(bot, ({ say }) => say('refund please'));
+  const [card, wait] = readSent(line);
   expect(wait.messages).toEqual([
     { type: 'text', text: 'I asked a person. Please wait for the answer.' },
   ]);
@@ -142,10 +141,7 @@ it('does not repeat the allowed work when the model fails after it', async () =>
   const line = mockLine();
   const { model, bot } = createBot([ask, 'fail', 'You get 500 baht.'], { staff: () => 'C-staff' });
 
-  await openChat(bot, async ({ say, alarm }) => {
-    await say('refund please');
-    await alarm();
-  });
+  await openChat(bot, ({ say }) => say('refund please'));
   await openChat(
     bot,
     async ({ tap, alarm }) => {
@@ -239,4 +235,47 @@ it('says how to fix a bot that has no plugin, or no staff chat', async () => {
     expect.stringContaining('`plugins`'),
     expect.stringContaining('`staff`'),
   ]);
+});
+
+function mockRefusal(path: string) {
+  return mockLine(async (url) =>
+    new Request(url).url.endsWith(path)
+      ? Response.json({ message: 'refused' }, { status: 400 })
+      : Response.json({}),
+  );
+}
+
+it('tells the customer when LINE does not take the request, and keeps nothing open', async () => {
+  const line = mockRefusal('/message/push');
+  const { model, bot } = createBot([ask, 'Hello.'], { staff: () => 'C-staff' });
+
+  await openChat(bot, async ({ say }) => {
+    await say('refund please');
+    await say('hi');
+  });
+  const [allow] = readButtons(line);
+  await openChat(bot, ({ tap }) => tap(allow, group), 'C-staff');
+
+  const text = 'Sorry, I cannot reach our staff right now. Please try again later.';
+  expect(readAnswers(line)).toEqual([[undefined], [text], ['Hello.'], ['This request has ended.']]);
+  expect(JSON.stringify(model.doGenerateCalls[1]?.prompt)).toContain(text);
+  expect(refund).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['the staff', { staff: () => 'C-staff' }],
+  ['the customer', {}],
+])('shows the default card to %s when LINE refuses your own', async (_, options) => {
+  const line = mockRefusal('/validate/push');
+  const { bot } = createBot([ask], {
+    ...options,
+    texts: { request: () => ({ type: 'box', layout: 'vertical', contents: [] }) },
+  });
+
+  await openChat(bot, ({ say }) => say('refund please'));
+
+  const cards = readSent(line).flatMap(({ messages }) => messages.filter(isCard));
+  expect(cards).toHaveLength(2);
+  expect(readTexts(cards[0].contents.body)).toEqual([]);
+  expect(readTexts(cards[1].contents.body)).toContain('500');
 });

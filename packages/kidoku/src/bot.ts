@@ -4,7 +4,7 @@ import type { Handler } from 'hono';
 
 import { createChat, readValue } from '#lib/chat';
 import { createInbox, type CreateWork, findInbox, type Step, type Work } from '#lib/inbox';
-import type { Keys } from '#lib/line';
+import { type Keys, tryPush } from '#lib/line';
 import {
   type AnyEvent,
   canAnswer,
@@ -52,6 +52,12 @@ type Tools = {
    * `to` is the id of a user, a group or a room. A push counts toward your message quota.
    */
   push: (to: string, message: Exclude<Answer, null>) => void;
+  /**
+   * Sends a message to another chat at once, before the answer. It returns `false` when LINE refuses
+   * it, for example for a wrong id or an empty quota, so that you can answer something else. It goes
+   * out once, even when the handler runs again. Do not call it in a `step`.
+   */
+  pushNow: (to: string, message: Exclude<Answer, null>) => Promise<boolean>;
   /**
    * Runs `run` and saves its result at once. If the handler fails later and runs again, it gets the
    * saved result and `run` does not run again. Use a different name for each step of a handler.
@@ -263,6 +269,7 @@ export class Bot<B extends Keys = Keys> {
         return Promise.resolve();
       },
     });
+    let sent = 0;
     const tools: Tools = {
       chat,
       step,
@@ -270,6 +277,15 @@ export class Bot<B extends Keys = Keys> {
         id === chat.id ? chat : createChat(id, findInbox<B>(exports).getByName(id)),
       push: (to, message) => {
         pushes.push({ to, messages: toMessages(message) });
+      },
+      pushNow: async (to, message) => {
+        const name = `kidoku:push:${sent++}`;
+        // Saved first, so LINE knows the push again when the Worker stops after it.
+        const retryKey = await step(`${name}:key`, () => crypto.randomUUID());
+
+        return step(name, () =>
+          tryPush(env.LINE_CHANNEL_ACCESS_TOKEN, { to, messages: toMessages(message) }, retryKey),
+        );
       },
     };
     const run = this.#plugins.reduceRight<() => Promise<Answer>>(

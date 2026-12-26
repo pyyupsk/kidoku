@@ -57,7 +57,7 @@ it('pauses the bot for one customer until the staff start it again', async () =>
 
   await send([textEvent('ขอคุยกับคน', customer)]);
   await vi.waitFor(() => expect(readSent(line)).toHaveLength(2), { timeout: 3000 });
-  const [reply, alert] = readSent(line);
+  const [alert, reply] = readSent(line);
   expect(reply.messages[0].text).toBe('รอสักครู่นะครับ พนักงานกำลังมา');
   expect(alert.to).toBe('C-staff');
   expect(readTexts(alert.messages[0])).toEqual([
@@ -91,7 +91,6 @@ it('starts the bot again by itself, and has English texts', async () => {
   await openInbox(bot, async (inbox) => {
     await inbox.receive(textEvent('help'));
     await inbox.alarm();
-    await inbox.alarm();
     await inbox.receive(textEvent('a'));
     await inbox.alarm();
 
@@ -100,7 +99,7 @@ it('starts the bot again by itself, and has English texts', async () => {
     await inbox.alarm();
   });
 
-  const [wait, alert, answer, ...rest] = readSent(line);
+  const [alert, wait, answer, ...rest] = readSent(line);
   expect(wait.messages[0].text).toBe('One moment, please. A person will answer you here.');
   expect(alert.messages[0]).toMatchObject({
     type: 'flex',
@@ -136,12 +135,12 @@ async function readCard(
   await openInbox(bot, async (inbox) => {
     await inbox.receive(event);
     await inbox.alarm();
-    await inbox.alarm();
   });
 
-  expect(readSent(line).map(({ to }) => to ?? 'reply')).toEqual(['reply', 'C-staff']);
+  const [card, reply] = readSent(line).filter((_, index, all) => index >= all.length - 2);
+  expect([card.to, reply.to]).toEqual(['C-staff', undefined]);
 
-  return readSent(line)[1].messages[0];
+  return card.messages[0];
 }
 
 it.each([
@@ -219,4 +218,52 @@ it('does not tell the customer to wait when the staff chat is not set', async ()
 
   expect(line).not.toHaveBeenCalled();
   expect(String(logs.mock.calls[0]?.[1])).toContain('staff');
+});
+
+const refused = () => Response.json({ message: 'refused' }, { status: 400 });
+
+const own = {
+  type: 'box' as const,
+  layout: 'vertical' as const,
+  contents: [{ type: 'text' as const, text: '' }],
+};
+
+it('sends the default card when LINE refuses your own', async () => {
+  const logs = mockLogs();
+  const line = mockLine(async (url) =>
+    new Request(url).url.endsWith('/validate/push') ? refused() : Response.json({}),
+  );
+
+  const card = await readCard(line, textEvent('help'), { request: () => own });
+
+  expect(readTexts(card)).toContain('help');
+  expect(logs).toHaveBeenCalledOnce();
+});
+
+it.each([
+  ['the id is wrong', refused],
+  [
+    'the quota is empty',
+    () => Response.json({ message: 'You have reached your monthly limit.' }, { status: 429 }),
+  ],
+])('tells the customer, and keeps the bot on, when %s', async (_, response) => {
+  mockLogs();
+  const line = mockLine(async (url) =>
+    new Request(url).url.endsWith('/message/push') ? response() : Response.json({}),
+  );
+  const person = handoff<Env>({ staff: () => 'C-wrong' });
+  const bot = new Bot<Env>({ plugins: [person] }).text('help', person.start).text(() => 'bot');
+
+  await openInbox(bot, async (inbox) => {
+    await inbox.receive(textEvent('help'));
+    await inbox.alarm();
+    await inbox.receive(textEvent('a'));
+    await inbox.alarm();
+  });
+
+  expect(
+    readSent(line)
+      .filter(({ to }) => !to)
+      .map(({ messages }) => messages[0].text),
+  ).toEqual(['Sorry, I cannot reach our staff right now. Please try again later.', 'bot']);
 });

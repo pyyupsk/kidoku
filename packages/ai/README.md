@@ -106,7 +106,7 @@ const assistant = ai<Env>({
 const bot = new Bot<Env>({ plugins: [assistant] }).text(assistant.answer);
 ```
 
-With `staff`, the request goes to that chat, and everyone in it can decide. The customer then gets the answer as a push message. Without `staff`, the customer decides, and in a group only the member who asked.
+With `staff`, the request goes to that chat, and everyone in it can decide. The customer then gets the answer as a push message. If LINE refuses the request, for example because the id of the chat is wrong, the customer gets `texts.unreachable`. Without `staff`, the customer decides, and in a group only the member who asked.
 
 A decision counts once, and a request ends after a day. The customer can keep writing in that time. `toolCallId` stays the same when an approved tool runs again, so send it to your payment service to pay only once.
 
@@ -134,7 +134,7 @@ const assistant = ai<Env>({
 
 `request` also gets `tool`, so it can use other words for each tool. To design the card yourself, return a box of a [Flex Message](https://developers.line.biz/en/docs/messaging-api/using-flex-messages/) in place of the title and the rows. kidoku puts the two buttons under it.
 
-If you write your own `request`, show all of `input`. The tool gets exactly that input, and the person must see what they allow. LINE can refuse a card that you design, and then nobody gets the request, so try it in the [Flex Message Simulator](https://developers.line.biz/flex-simulator/) first.
+If you write your own `request`, show all of `input`. The tool gets exactly that input, and the person must see what they allow. If LINE refuses a card that you design, kidoku logs the reason and sends the default one. Try your card in the [Flex Message Simulator](https://developers.line.biz/flex-simulator/) first.
 
 ## Call a person
 

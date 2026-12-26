@@ -51,9 +51,8 @@ it('hands the chat over, stays silent, and remembers it later', async () => {
   const line = mockLine();
   const { model, bot } = createBot([call, 'Hello again.']);
 
-  await openChat(bot, async ({ say, alarm }) => {
+  await openChat(bot, async ({ say }) => {
     await say('I want a person');
-    await alarm();
     await say('hello?');
     expect(model.doGenerateCalls).toHaveLength(1);
 
@@ -62,8 +61,8 @@ it('hands the chat over, stays silent, and remembers it later', async () => {
   });
 
   expect(readTexts(line)).toEqual([
-    [undefined, wait],
     ['C-staff', '…U1: Wants to talk to a person'],
+    [undefined, wait],
     [undefined, 'Hello again.'],
   ]);
   expect(JSON.stringify(model.doGenerateCalls[1]?.prompt)).toContain(wait);
@@ -84,8 +83,8 @@ it.each([
   expect(find).toHaveBeenCalledOnce();
   expect(model.doGenerateCalls).toHaveLength(1);
   expect(readTexts(line)).toEqual([
-    [undefined, wait],
     ['C-staff', '…U1: Wants to talk to a person'],
+    [undefined, wait],
   ]);
 });
 
@@ -109,10 +108,7 @@ it('hands over the chat of the customer after the staff decide', async () => {
     { tools: { callPerson: {}, refund: {} } },
   ]);
 
-  await openChat(bot, async ({ say, alarm }) => {
-    await say('refund please');
-    await alarm();
-  });
+  await openChat(bot, ({ say }) => say('refund please'));
   await openChat(
     bot,
     async ({ tap, alarm }) => {

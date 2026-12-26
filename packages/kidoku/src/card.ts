@@ -1,6 +1,6 @@
 import type { messagingApi } from '@line/bot-sdk';
 
-export { readName } from '#lib/line';
+export { isCardValid, readName } from '#lib/line';
 
 /** A box of a Flex Message. */
 export type Box = messagingApi.FlexBox;
