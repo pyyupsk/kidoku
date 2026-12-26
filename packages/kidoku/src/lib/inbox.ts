@@ -3,6 +3,7 @@ import { DurableObject } from 'cloudflare:workers';
 
 import type { AnyEvent } from '#utils/event';
 
+import { type Note, type NoteStore, readValue } from './chat';
 import { isRefused, type Keys, push, type SavedAnswer, sendAnswer } from './line';
 
 type Todo = {
@@ -16,9 +17,13 @@ type Todo = {
 
 type Push = { to: string; messages: messagingApi.Message[] };
 
-export type Work = { messages: messagingApi.Message[]; pushes: Push[] };
+export type Work = {
+  messages: messagingApi.Message[];
+  pushes: Push[];
+  notes: Map<string, Note | null>;
+};
 
-type InboxObject<B> = DurableObject<B> & { receive(event: AnyEvent): Promise<void> };
+type InboxObject<B> = DurableObject<B> & NoteStore & { receive(event: AnyEvent): Promise<void> };
 
 const MAX_TRIES = 17; // about 18 hours
 
@@ -49,7 +54,7 @@ export function findInbox<B>(workerExports: object) {
 }
 
 export function createInbox<B extends Keys>(
-  createWork: (event: AnyEvent, env: B) => Promise<Work>,
+  createWork: (event: AnyEvent, env: B, readNote: NoteStore['readNote']) => Promise<Work>,
   options: { push: boolean },
 ): new (ctx: DurableObjectState, env: B) => InboxObject<B> {
   return class extends DurableObject<B> {
@@ -69,6 +74,23 @@ export function createInbox<B extends Keys>(
         this.ctx.storage.put<Todo>(key, { event, tries: 0, nextTry: now }),
         this.ctx.storage.setAlarm(now),
       ]);
+    }
+
+    async readNote(name: string) {
+      return readValue(await this.ctx.storage.get<Note>(`note:${name}`));
+    }
+
+    async writeNote(name: string, note: Note | null) {
+      await this.#saveNote(this.ctx.storage, name, note);
+      await this.#schedule();
+    }
+
+    async #saveNote(
+      storage: Pick<DurableObjectStorage, 'put' | 'delete'>,
+      name: string,
+      note: Note | null,
+    ) {
+      await (note ? storage.put(`note:${name}`, note) : storage.delete(`note:${name}`));
     }
 
     override async alarm() {
@@ -91,7 +113,11 @@ export function createInbox<B extends Keys>(
 
     async #forget() {
       const done = await this.ctx.storage.list<number>({ prefix: 'done:' });
-      const old = [...done].filter(([, time]) => time <= Date.now() - DAY);
+      const notes = await this.ctx.storage.list<Note>({ prefix: 'note:' });
+      const old = [
+        ...[...done].filter(([, time]) => time <= Date.now() - DAY),
+        ...[...notes].filter(([, { until }]) => until <= Date.now()),
+      ];
 
       await Promise.all(old.map(([key]) => this.ctx.storage.delete(key)));
     }
@@ -99,9 +125,11 @@ export function createInbox<B extends Keys>(
     async #schedule() {
       const todos = await this.ctx.storage.list<Todo>({ prefix: 'todo:' });
       const done = await this.ctx.storage.list<number>({ prefix: 'done:' });
+      const notes = await this.ctx.storage.list<Note>({ prefix: 'note:' });
       const times = [
         ...[...todos.values()].map(({ nextTry }) => nextTry),
         ...[...done.values()].map((time) => time + DAY),
+        ...[...notes.values()].map(({ until }) => until),
       ];
 
       if (times.length > 0) {
@@ -128,16 +156,20 @@ export function createInbox<B extends Keys>(
         await this.ctx.storage.put<Todo>(key, started);
 
         if (!answer) {
-          const { messages, pushes } = await createWork(event, this.env);
-          answer = { messages, retryKey: crypto.randomUUID() };
+          const work = await createWork(event, this.env, (name) => this.readNote(name));
+          const created = { messages: work.messages, retryKey: crypto.randomUUID() };
 
-          // Saved as one, so a handler that runs again cannot push twice.
-          await Promise.all([
-            this.ctx.storage.put<Todo>(key, { ...started, answer }),
-            ...pushes.map((item, index) =>
-              this.ctx.storage.put<Todo>(`${key}:${index}`, toTodo(event, item)),
-            ),
-          ]);
+          // All or nothing, so a handler that runs again cannot push or count twice.
+          await this.ctx.storage.transaction(async (storage) => {
+            await Promise.all([
+              storage.put<Todo>(key, { ...started, answer: created }),
+              ...work.pushes.map((item, index) =>
+                storage.put<Todo>(`${key}:${index}`, toTodo(event, item)),
+              ),
+              ...[...work.notes].map(([name, note]) => this.#saveNote(storage, name, note)),
+            ]);
+          });
+          answer = created;
         }
 
         if (to) {

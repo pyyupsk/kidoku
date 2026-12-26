@@ -76,7 +76,7 @@ The first route that matches gives the answer. Without a pattern, a route matche
 | `.follow(...)`                | A new friend, or one who unblocked the account                  |
 | `.on('sticker', ...)`         | A `sticker`, `image`, `video`, `audio`, `file` or `location`    |
 
-A handler gets `event`, `env`, `params` and `push`, and can be async.
+A handler gets `event`, `env`, `params`, `push`, `chat` and `openChat`, and can be async.
 
 ## Answers
 
@@ -97,6 +97,34 @@ new Bot<Env>()
 `choices` shows quick replies, which disappear after a tap. `buttons` shows a card that stays in the chat. A button with a URL or a `tel:` link opens it, and any other value goes to `.postback()`.
 
 `action` names the data of a button once. TypeScript then checks the button and `params` in `.postback()` against the same pattern, and a value can contain `/`. A plain string such as `'size/S'` works too, but TypeScript does not check it, and you must write `/` in a value as `%2F`.
+
+## Remember something
+
+`chat` remembers values for one chat, for example the question that the customer must answer next:
+
+```ts
+new Bot<Env>()
+  .text('order', async ({ chat }) => {
+    await chat.set('asked', 'size', { minutes: 10 });
+
+    return 'Which size?';
+  })
+  .text(async ({ chat, event }) => {
+    if ((await chat.get<string>('asked')) !== 'size') {
+      return null;
+    }
+
+    await chat.delete('asked');
+
+    return `One shirt, size ${event.message.text}.`;
+  });
+```
+
+kidoku saves the changes together with the answer, so if your handler fails, nothing changes and the next run starts from the same values. After the given minutes, kidoku deletes the value. A value can be anything that `structuredClone` copies, up to 8 MB.
+
+A group has one memory for all its members. TypeScript trusts the type that you give to `get`, so use the same type in `set`.
+
+`openChat(id)` opens the memory of another chat, with the same `get`, `set` and `delete`. It saves each change at once, so a change stays even if your handler fails later. `chat.id` is the id of the current chat.
 
 ## Tell another chat
 

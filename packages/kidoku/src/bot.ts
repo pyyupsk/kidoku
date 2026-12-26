@@ -2,6 +2,7 @@ import type { messagingApi, webhook } from '@line/bot-sdk';
 import { exports } from 'cloudflare:workers';
 import type { Handler } from 'hono';
 
+import { createChat, type NoteStore, readValue } from '#lib/chat';
 import { createInbox, findInbox, type Work } from '#lib/inbox';
 import type { Keys } from '#lib/line';
 import {
@@ -27,16 +28,37 @@ type Messages = Message[] & { 0?: Message; 5?: 'LINE takes five messages at most
 
 type Answer = Message | Messages | null;
 
-type Context<B, E = AnyEvent, P = Record<string, string>> = {
-  env: B;
-  event: E;
-  params: P;
+type Chat = {
+  /** The id of the user, the group or the room. */
+  readonly id: string;
+  /** Reads a value, or `undefined` when there is none or its time ended. */
+  get<T>(name: string): Promise<T | undefined>;
+  /** Remembers a value for some minutes. */
+  set(name: string, value: unknown, options: { minutes: number }): Promise<void>;
+  /** Forgets a value. */
+  delete(name: string): Promise<void>;
+};
+
+type Tools = {
+  /**
+   * The memory of this chat. A group has one memory for all its members.
+   * kidoku saves the changes together with the answer, so a handler that fails changes nothing.
+   */
+  chat: Chat;
+  /** Opens the memory of another chat. Its changes are saved at once. */
+  openChat: (id: string) => Chat;
   /**
    * Sends a message to another chat after the answer, for example to a group of your staff.
    * `to` is the id of a user, a group or a room. A push counts toward your message quota.
    */
   push: (to: string, message: Exclude<Answer, null>) => void;
 };
+
+type Context<B, E = AnyEvent, P = Record<string, string>> = {
+  env: B;
+  event: E;
+  params: P;
+} & Tools;
 
 type Respond<B, E, P> = (context: Context<B, E, P>) => Answer | Promise<Answer>;
 
@@ -91,7 +113,7 @@ export class Bot<B extends Keys = Keys> {
    * Otherwise kidoku sends it as a push message, which counts toward your message quota.
    */
   constructor({ push = true }: { push?: boolean } = {}) {
-    this.inbox = createInbox<B>((event, env) => this.#createWork(event, env), { push });
+    this.inbox = createInbox<B>((...args) => this.#createWork(...args), { push });
   }
 
   /** Runs `middleware` before each route that you add after it, when that route matches. */
@@ -190,14 +212,14 @@ export class Bot<B extends Keys = Keys> {
     return c.body(null, 200);
   };
 
-  async #answer(event: AnyEvent, env: B, push: Context<B>['push']) {
+  async #answer(event: AnyEvent, env: B, tools: Tools) {
     const received = readInput(event);
 
     for (const { kind, match, middleware, answer } of this.#routes) {
       const params = kind === received?.kind ? match(received.input) : null;
 
       if (params) {
-        const context = { env, event, params, push };
+        const context = { ...tools, env, event, params };
         const run = middleware.reduceRight<() => Promise<Answer>>(
           (next, layer) => async () => layer(context, next),
           async () => (typeof answer === 'function' ? answer(context) : answer),
@@ -210,12 +232,27 @@ export class Bot<B extends Keys = Keys> {
     return null;
   }
 
-  async #createWork(event: AnyEvent, env: B): Promise<Work> {
+  async #createWork(event: AnyEvent, env: B, readNote: NoteStore['readNote']): Promise<Work> {
     const pushes: Work['pushes'] = [];
-    const answer = await this.#answer(event, env, (to, message) => {
-      pushes.push({ to, messages: toMessages(message) });
+    const notes: Work['notes'] = new Map();
+    const chat = createChat(readChat(event), {
+      readNote: (name) =>
+        notes.has(name) ? Promise.resolve(readValue(notes.get(name))) : readNote(name),
+      writeNote: (name, note) => {
+        notes.set(name, note);
+
+        return Promise.resolve();
+      },
+    });
+    const answer = await this.#answer(event, env, {
+      chat,
+      openChat: (id) =>
+        id === chat.id ? chat : createChat(id, findInbox<B>(exports).getByName(id)),
+      push: (to, message) => {
+        pushes.push({ to, messages: toMessages(message) });
+      },
     });
 
-    return { messages: toMessages(answer), pushes };
+    return { messages: toMessages(answer), pushes, notes };
   }
 }

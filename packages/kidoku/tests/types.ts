@@ -93,3 +93,11 @@ export const pushes = new Bot()
 
     return next();
   });
+
+export const chats = new Bot()
+  .text(async ({ chat }) => (await chat.get<string>('name')) ?? null)
+  // @ts-expect-error the value can be missing
+  .text(async ({ chat }) => chat.get<string>('name'))
+  // @ts-expect-error a value needs an end
+  .use(async ({ chat }, next) => (await chat.set('name', 'a')) ?? next())
+  .use(async ({ chat, openChat }, next) => ((await openChat(chat.id).get('off')) ? null : next()));
