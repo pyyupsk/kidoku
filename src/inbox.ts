@@ -1,14 +1,14 @@
 import type { messagingApi } from '@line/bot-sdk';
 import { DurableObject } from 'cloudflare:workers';
 
-import type { AnyEvent } from './event';
-import { LineError, reply } from './line';
+import { type AnyEvent, readChat } from './event';
+import { LineError, push, reply } from './line';
 
 type Keys = { LINE_CHANNEL_ACCESS_TOKEN: string };
 
 type Todo = {
   event: AnyEvent;
-  messages?: messagingApi.Message[];
+  answer?: { messages: messagingApi.Message[]; retryKey: string };
   tries: number;
   crashed?: boolean;
 };
@@ -18,12 +18,16 @@ export type InboxObject<B> = DurableObject<B> & { receive(event: AnyEvent): Prom
 // Each wait is twice the last one, so the last try comes about 18 hours after the first.
 const MAX_TRIES = 17;
 
+// LINE promises that a reply token works for one minute.
+const TOKEN_LIFE = 60_000;
+
 function waitAfter(tries: number) {
   return tries === 0 ? 0 : 1000 * 2 ** (tries - 1);
 }
 
 export function createInbox<B extends Keys>(
   createMessages: (event: AnyEvent, env: B) => Promise<messagingApi.Message[]>,
+  options: { push: boolean },
 ): new (ctx: DurableObjectState, env: B) => InboxObject<B> {
   return class extends DurableObject<B> {
     async receive(event: AnyEvent) {
@@ -67,34 +71,59 @@ export function createInbox<B extends Keys>(
         : this.ctx.storage.deleteAlarm());
     }
 
-    async #settle(key: string, { event, messages: saved, tries: failed }: Todo) {
+    async #send(
+      event: AnyEvent,
+      { messages, retryKey }: NonNullable<Todo['answer']>,
+      tries: number,
+    ) {
+      const token = this.env.LINE_CHANNEL_ACCESS_TOKEN;
+
+      try {
+        await reply(token, { replyToken: event.replyToken, messages });
+      } catch (error) {
+        if (!(error instanceof LineError && /invalid reply token/i.test(error.detail))) {
+          throw error;
+        }
+
+        // LINE takes a token once. A fresh token that fails on a later try was already used.
+        if (tries > 1 && Date.now() - event.timestamp < TOKEN_LIFE) {
+          return;
+        }
+
+        if (!options.push) {
+          throw error;
+        }
+
+        await push(token, { to: readChat(event), messages }, retryKey);
+      }
+    }
+
+    async #settle(key: string, { event, answer: saved, tries: failed }: Todo) {
       const tries = failed + 1;
-      let messages = saved;
+      let answer = saved;
 
       try {
         if (tries > MAX_TRIES) {
           throw new Error('No tries left');
         }
 
-        await this.ctx.storage.put<Todo>(key, { event, messages, tries, crashed: true });
+        await this.ctx.storage.put<Todo>(key, { event, answer, tries, crashed: true });
 
-        if (!messages) {
-          messages = await createMessages(event, this.env);
-          await this.ctx.storage.put<Todo>(key, { event, messages, tries, crashed: true });
+        if (!answer) {
+          const messages = await createMessages(event, this.env);
+          answer = { messages, retryKey: crypto.randomUUID() };
+          await this.ctx.storage.put<Todo>(key, { event, answer, tries, crashed: true });
         }
 
-        if (messages.length > 0) {
-          await reply(this.env.LINE_CHANNEL_ACCESS_TOKEN, {
-            replyToken: event.replyToken,
-            messages,
-          });
+        if (answer.messages.length > 0) {
+          await this.#send(event, answer, tries);
         }
       } catch (error) {
         const refused = error instanceof LineError && error.status === 400;
         console.error(`kidoku: try ${tries} to answer ${event.webhookEventId} failed.`, error);
 
         if (!refused && tries <= MAX_TRIES) {
-          await this.ctx.storage.put<Todo>(key, { event, messages, tries });
+          await this.ctx.storage.put<Todo>(key, { event, answer, tries });
 
           return;
         }

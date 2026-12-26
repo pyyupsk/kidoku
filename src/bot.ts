@@ -42,6 +42,12 @@ type Route<B> = {
 export class Bot<B extends Keys = Keys> {
   readonly #routes: Route<B>[] = [];
   readonly #middleware: Middleware<B>[] = [];
+  readonly inbox: ReturnType<typeof createInbox<B>>;
+
+  // A push costs message quota, so it goes out only when the free reply is too late.
+  constructor({ push = true }: { push?: boolean } = {}) {
+    this.inbox = createInbox<B>((event, env) => this.#createMessages(event, env), { push });
+  }
 
   use(middleware: Middleware<B>) {
     this.#middleware.push(middleware);
@@ -123,8 +129,6 @@ export class Bot<B extends Keys = Keys> {
 
     return c.body(null, 200);
   };
-
-  inbox = createInbox<B>((event, env) => this.#createMessages(event, env));
 
   async #answer(event: AnyEvent, env: B) {
     const received = readInput(event);

@@ -17,6 +17,7 @@ export function textEvent(text: string, source: object = { type: 'user', userId:
   return {
     type: 'message',
     mode: 'active',
+    timestamp: Date.now(),
     webhookEventId: `event-${text}`,
     replyToken: `reply-${text}`,
     source,
@@ -34,7 +35,7 @@ export async function send(events: object[], signature?: string) {
   });
 }
 
-export function mockLine(answer: () => Promise<Response> = async () => Response.json({})) {
+export function mockLine(answer: typeof fetch = async () => Response.json({})) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(answer);
 }
 
