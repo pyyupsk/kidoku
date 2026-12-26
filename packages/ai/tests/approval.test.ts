@@ -255,6 +255,107 @@ it('remembers what the staff side saves while the customer waits for an answer',
   expect(prompt).toContain('where is my order?');
 });
 
+const again = { tools: { refund: { amount: 450 } } };
+
+function readCards(line: ReturnType<typeof mockLine>) {
+  return readSent(line).flatMap(({ messages }) => messages.filter(isCard));
+}
+
+it('asks the staff once while the work waits, and again after the decision', async () => {
+  const line = mockLine();
+  const { model, bot } = createBot([ask, again, 'Hello Somchai. The refund waits.', 'Paid.', ask], {
+    staff: () => 'C-staff',
+  });
+
+  await openChat(bot, async ({ say }) => {
+    await say('refund please');
+    await say('my name is Somchai');
+  });
+
+  expect(readCards(line)).toHaveLength(1);
+  expect(readAnswers(line).at(-1)).toEqual(['Hello Somchai. The refund waits.']);
+  expect(JSON.stringify(model.doGenerateCalls[2]?.prompt)).toContain('already waits');
+
+  await openChat(bot, ({ tap }) => tap(readButtons(line)[0], group), 'C-staff');
+  await openChat(bot, async ({ say }) => {
+    vi.setSystemTime(Date.now() + 60_000);
+    await say('refund please');
+  });
+
+  expect(refund).toHaveBeenCalledOnce();
+  expect(readCards(line)).toHaveLength(2);
+});
+
+it('does not ask again while the allowed work runs, or for a message from that time', async () => {
+  const line = mockLine();
+  const { bot } = createBot([ask, again, again, 'Paid.'], { staff: () => 'C-staff' });
+  refund.mockImplementationOnce(async () => {
+    await openChat(bot, ({ say }) => say('my name is Somchai'));
+
+    return 'refunded';
+  });
+
+  await openChat(bot, ({ say }) => say('refund please'));
+  await openChat(bot, ({ tap }) => tap(readButtons(line)[0], group), 'C-staff');
+
+  expect(readCards(line)).toHaveLength(1);
+  expect(readAnswers(line)).toContainEqual(['I asked a person. Please wait for the answer.']);
+});
+
+it('does not ask again when the decision comes while the model thinks', async () => {
+  const line = mockLine();
+  const { bot } = createBot([ask, { tools: { find: {} } }, again, 'It is paid.'], {
+    staff: () => 'C-staff',
+  });
+
+  await openChat(bot, async ({ say, storage }) => {
+    await say('refund please');
+    find.mockImplementationOnce(async () => {
+      const name = 'note:ai:open:U1:refund';
+      const { value, until } = (await storage.get<{ value: object; until: number }>(name)) ?? {};
+      await storage.put(name, { value: { ...value, end: Date.now() + 1 }, until });
+
+      return 'order 7';
+    });
+    await say('my name is Somchai');
+  });
+
+  expect(readCards(line)).toHaveLength(1);
+  expect(readAnswers(line).at(-1)).toEqual(['It is paid.']);
+});
+
+it('still asks for other work while the first waits', async () => {
+  const line = mockLine();
+  const both = { tools: { refund: { amount: 450 }, coupon: {} } };
+  const { bot } = createBot([ask, both, { tools: { coupon: {} } }, 'You get a coupon.']);
+
+  await openChat(bot, async ({ say, tap }) => {
+    await say('refund please');
+    await say('and a coupon');
+    await tap(readButtons(line)[0]);
+  });
+
+  expect(readCards(line)).toHaveLength(2);
+  expect(refund).not.toHaveBeenCalled();
+  expect(readAnswers(line).at(-1)).toEqual(['You get a coupon.']);
+});
+
+it('keeps the members of a group apart', async () => {
+  const line = mockLine();
+  const { bot } = createBot([ask, ask]);
+
+  await openChat(
+    bot,
+    async ({ say }) => {
+      await say('refund please', { type: 'group', groupId: 'C1', userId: 'U-a' });
+      await say('refund please', { type: 'group', groupId: 'C1', userId: 'U-b' });
+    },
+    'C1',
+  );
+
+  expect(readCards(line)).toHaveLength(2);
+});
+
 it('does not repeat the allowed work when the model fails after it', async () => {
   const line = mockLine();
   const { model, bot } = createBot([ask, 'fail', 'You get 500 baht.'], { staff: () => 'C-staff' });
@@ -365,17 +466,25 @@ function mockRefusal(path: string) {
 
 it('tells the customer when LINE does not take the request, and keeps nothing open', async () => {
   const line = mockRefusal('/message/push');
-  const { model, bot } = createBot([ask, 'Hello.'], { staff: () => 'C-staff' });
+  const { model, bot } = createBot([ask, 'Hello.', ask], { staff: () => 'C-staff' });
 
   await openChat(bot, async ({ say }) => {
     await say('refund please');
     await say('hi');
+    await say('refund please');
   });
   const [allow] = readButtons(line);
   await openChat(bot, ({ tap }) => tap(allow, group), 'C-staff');
 
   const text = 'Sorry, I cannot reach our staff right now. Please try again later.';
-  expect(readAnswers(line)).toEqual([[undefined], [text], ['Hello.'], ['This request has ended.']]);
+  expect(readAnswers(line)).toEqual([
+    [undefined],
+    [text],
+    ['Hello.'],
+    [undefined],
+    [text],
+    ['This request has ended.'],
+  ]);
   expect(JSON.stringify(model.doGenerateCalls[1]?.prompt)).toContain(text);
   expect(refund).not.toHaveBeenCalled();
 });

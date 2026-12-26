@@ -2,12 +2,13 @@ import type { ModelMessage } from 'ai';
 import type { Context, Plugin } from 'kidoku';
 import { isCardValid, readName } from 'kidoku/card';
 
-import { type Agent, runAgent } from '#lib/agent';
+import { type Agent, type Result, runAgent } from '#lib/agent';
 import {
   asksAgain,
   createRequest,
   type Describe,
   describe,
+  findRequests,
   readTap,
   type Reply,
   type Request,
@@ -100,12 +101,44 @@ type Pending<B> = {
   approvals: string[];
 };
 
+// The last request of a member for one tool. `end` is the time when its decision was carried out.
+type Open = { id: string; end?: number };
+
+const openKey = (event: { source?: { userId?: string } }, tool: string) =>
+  `ai:open:${event.source?.userId}:${tool}`;
+
 type Assistant<B> = Plugin<B> & {
   /** A handler for `.text()` that answers with the agent. */
   answer: (context: TextContext<B>) => Promise<Reply>;
 };
 
 const DAY = 24 * 60;
+
+const WAITS =
+  'Not done yet. The first request already waits for the decision of a person, so this one was not sent. Do not say that it is done. Do not use this tool now. Answer the last message of the customer.';
+
+const DECIDED =
+  'Not sent, because a person just decided about the first request, and the customer gets that answer. Do not use this tool now. Answer the last message of the customer.';
+
+// Allows each request that has no reason against it.
+function createAnswer<R extends { id: string }>(
+  requests: R[],
+  findReason: (request: R) => string | null,
+): ModelMessage {
+  return {
+    role: 'tool',
+    content: requests.map((request) => {
+      const reason = findReason(request);
+
+      return {
+        type: 'tool-approval-response',
+        approvalId: request.id,
+        approved: reason === null,
+        ...(reason !== null && { reason }),
+      };
+    }),
+  };
+}
 
 /**
  * Answers messages with an agent of the AI SDK. It remembers the last messages of each chat.
@@ -191,6 +224,73 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     return handoff.start(context);
   }
 
+  async function setOpen(
+    chat: Pick<Context<B>['chat'], 'set'>,
+    { event, messages, approvals }: Pending<B>,
+    open: Open,
+  ) {
+    const requests = findRequests(messages).filter(({ id }) => approvals.includes(id));
+
+    await Promise.all(
+      requests.map(({ tool }) => chat.set(openKey(event, tool), open, { minutes: DAY })),
+    );
+  }
+
+  // Finds the last request of each tool, if it waits or its decision came after the message was sent.
+  async function findRepeated(
+    { event, chat }: Pick<TextContext<B>, 'event' | 'chat'>,
+    requests: Request[],
+    { since, own }: { since: number; own: string[] },
+  ) {
+    const opens = await Promise.all(
+      requests.map(({ tool }) => chat.get<Open>(openKey(event, tool))),
+    );
+
+    return new Map(
+      requests.flatMap(({ tool }, index) => {
+        const open = opens[index];
+
+        return open && !own.includes(open.id) && (open.end ?? Infinity) > since
+          ? [[tool, open] as const]
+          : [];
+      }),
+    );
+  }
+
+  // Models ask for the same work again while it waits, so two people could allow it twice.
+  async function skipRepeated(
+    context: Omit<TextContext<B>, 'pushNow'>,
+    result: Result,
+    limits: { since: number; own: string[] },
+  ): Promise<Result> {
+    const repeated = await findRepeated(context, result.requests, limits);
+
+    if (repeated.size === 0) {
+      return result;
+    }
+
+    const next = await ask(
+      { ...context, step: (name, work) => context.step(`again:${name}`, work) },
+      [
+        ...result.messages,
+        createAnswer(result.requests, ({ tool }) => {
+          const open = repeated.get(tool);
+
+          if (!open) {
+            return 'This was not asked yet, because of the other tool. Use this tool again now, alone.';
+          }
+
+          return open.end ? DECIDED : WAITS;
+        }),
+      ],
+    );
+    const isRepeated = (await findRepeated(context, next.requests, limits)).size > 0;
+
+    return isRepeated
+      ? { ...next, requests: [], text: says.wait }
+      : { ...next, text: next.text || says.wait };
+  }
+
   // Keeps the work of the agent until a person taps a button.
   async function hold(
     id: string,
@@ -199,6 +299,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
   ) {
     const pending: Pending<B> = { event, messages, approvals: requests.map((item) => item.id) };
     await chat.set(`ai:pending:${id}`, pending, { minutes: DAY });
+    await setOpen(chat, pending, { id });
 
     const name = (await readName(env.LINE_CHANNEL_ACCESS_TOKEN, event)) ?? `…${chat.id.slice(-4)}`;
     const asker = { chat: chat.id, name, text: event.message.text };
@@ -251,6 +352,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
 
     if (!isSent) {
       await chat.delete(`ai:pending:${event.webhookEventId}`);
+      await Promise.all(result.requests.map(({ tool }) => chat.delete(openKey(event, tool))));
     }
 
     const text = isSent ? says.wait : says.unreachable;
@@ -259,30 +361,20 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     return text;
   }
 
-  function createDecision(approvals: string[], isApproved: boolean): ModelMessage {
-    const reason = staff
-      ? 'The staff did not allow this. It was not done. Tell the customer.'
-      : 'The customer did not allow this. It was not done.';
-
-    return {
-      role: 'tool',
-      content: approvals.map((approvalId) => ({
-        type: 'tool-approval-response',
-        approvalId,
-        approved: isApproved,
-        ...(!isApproved && { reason }),
-      })),
-    };
-  }
-
   async function decide(
     context: Pick<TextContext<B>, 'env' | 'chat' | 'step'>,
     { event, messages, approvals }: Pending<B>,
     isApproved: boolean,
   ) {
+    const reason = staff
+      ? 'The staff did not allow this. It was not done. Tell the customer.'
+      : 'The customer did not allow this. It was not done.';
     const result = await ask({ ...context, event }, [
       ...messages,
-      createDecision(approvals, isApproved),
+      createAnswer(
+        approvals.map((id) => ({ id })),
+        () => (isApproved ? null : reason),
+      ),
     ]);
 
     if (isApproved) {
@@ -310,7 +402,10 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
       const turns = (await chat.get<Turn[]>('ai:turns')) ?? [];
       const asked: Turn = { role: 'user', content: event.message.text };
 
-      const result = await ask(context, [...turns, asked]);
+      const result = await skipRepeated(context, await ask(context, [...turns, asked]), {
+        since: event.timestamp,
+        own: [event.webhookEventId],
+      });
 
       await chat.set(
         'ai:uses',
@@ -367,7 +462,13 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
       }
 
       await customer.delete(key);
-      const result = await decide({ env, chat: customer, step }, pending, tap.approved);
+      const work = { env, event: pending.event, chat: customer, step };
+      const decided = await decide(work, pending, tap.approved);
+      const result = await skipRepeated(work, decided, {
+        since: event.timestamp,
+        own: [tap.id, event.webhookEventId],
+      });
+      await setOpen(customer, pending, { id: tap.id, end: Date.now() });
 
       if (!result.needsPerson && result.requests.length > 0) {
         return hold(event.webhookEventId, { env, event: pending.event, chat: customer }, result);

@@ -1,7 +1,7 @@
 import type { ModelMessage } from 'ai';
 import type { Context } from 'kidoku';
 
-import { findRequests } from './approval';
+import { findRequests, type Request } from './approval';
 
 type Part = Exclude<ModelMessage['content'], string>[number];
 
@@ -30,6 +30,13 @@ function callsPerson(messages: ModelMessage[]) {
       !parts.some((other) => other.type === 'tool-result' && other.toolCallId === part.toolCallId),
   );
 }
+
+export type Result = {
+  text: string;
+  messages: ModelMessage[];
+  requests: Request[];
+  needsPerson: boolean;
+};
 
 const MAX_WAIT = 5 * 60_000; // an alarm of a Durable Object can run for 15 minutes
 
@@ -89,7 +96,7 @@ export async function runAgent(
   generate: Agent['generate'],
   messages: ModelMessage[],
   step: Context<unknown>['step'],
-) {
+): Promise<Result> {
   const history = [...messages];
   let agent: ReturnType<typeof startAgent> | undefined;
 

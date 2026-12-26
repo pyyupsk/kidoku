@@ -150,7 +150,7 @@ With `staff`, the request goes to that chat, and everyone in it can decide. The 
 
 When a person does not allow the work, the tool does not run. The model learns who said no, and it answers the customer in its own words. If it returns no text, or asks for the same tool again, the customer gets `texts.notDone`. The model can still ask for another tool. When the customer writes again, the model can ask for the same tool again.
 
-A decision counts once, and a request ends after a day. The customer can keep writing in that time. `toolCallId` stays the same when an approved tool runs again, so send it to your payment service to pay only once.
+A decision counts once, and a request ends after a day. The customer can keep writing in that time. While a request waits, the same customer cannot start another one for the same tool. The model learns that the first one still waits, and it answers the customer. After the decision, the model can ask again, so let the tool refuse work that is already done, for example a second refund of one order. `toolCallId` stays the same when an approved tool runs again, so send it to your payment service to pay only once.
 
 The card shows the name of the customer, the name of the tool and all of its input. Use your own words with `texts`:
 
