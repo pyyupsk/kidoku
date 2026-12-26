@@ -2,8 +2,8 @@ import type { messagingApi, webhook } from '@line/bot-sdk';
 import { exports } from 'cloudflare:workers';
 import type { Handler } from 'hono';
 
-import { createChat, type NoteStore, readValue } from '#lib/chat';
-import { createInbox, findInbox, type Work } from '#lib/inbox';
+import { createChat, readValue } from '#lib/chat';
+import { createInbox, type CreateWork, findInbox, type Step, type Work } from '#lib/inbox';
 import type { Keys } from '#lib/line';
 import {
   type AnyEvent,
@@ -52,6 +52,12 @@ type Tools = {
    * `to` is the id of a user, a group or a room. A push counts toward your message quota.
    */
   push: (to: string, message: Exclude<Answer, null>) => void;
+  /**
+   * Runs `run` and saves its result at once. If the handler fails later and runs again, it gets the
+   * saved result and `run` does not run again. Use a different name for each step of a handler.
+   * Do not call `push` or `chat.set` in `run`, because the next run would skip them.
+   */
+  step: Step;
 };
 
 /** What a handler gets. */
@@ -245,7 +251,7 @@ export class Bot<B extends Keys = Keys> {
     return null;
   }
 
-  async #createWork(event: AnyEvent, env: B, readNote: NoteStore['readNote']): Promise<Work> {
+  async #createWork(...[event, env, { readNote, step }]: Parameters<CreateWork<B>>): Promise<Work> {
     const pushes: Work['pushes'] = [];
     const notes: Work['notes'] = new Map();
     const chat = createChat(readChat(event), {
@@ -259,6 +265,7 @@ export class Bot<B extends Keys = Keys> {
     });
     const tools: Tools = {
       chat,
+      step,
       openChat: (id) =>
         id === chat.id ? chat : createChat(id, findInbox<B>(exports).getByName(id)),
       push: (to, message) => {

@@ -38,6 +38,27 @@ it('sends the saved answer when the Worker stops while it sends', async () => {
   expect(readSent(line).map(({ messages }) => messages[0].text)).toEqual(['answer 1', 'answer 1']);
 });
 
+it('does not repeat a finished step after the Worker stops', async () => {
+  const line = mockLine();
+  const order = vi.fn(() => 'made');
+  const pay = vi.fn(async () => 'paid');
+  pay.mockImplementationOnce(() => never);
+  const bot = new Bot<Env>().text(
+    async ({ step }) => `${await step('order', order)} ${await step('pay', pay)}`,
+  );
+
+  await openInbox(bot, async (inbox) => {
+    await inbox.receive(textEvent('hi'));
+    void inbox.alarm();
+    await vi.waitFor(() => expect(pay).toHaveBeenCalledOnce());
+
+    await inbox.alarm();
+  });
+
+  expect(order).toHaveBeenCalledOnce();
+  expect(readSent(line).map(({ messages }) => messages[0].text)).toEqual(['made paid']);
+});
+
 it('has the next try ready before it asks the handler', async () => {
   mockLine();
   const readAlarm = vi.fn<() => Promise<number | null>>();

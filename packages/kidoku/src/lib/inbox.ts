@@ -23,6 +23,17 @@ export type Work = {
   notes: Map<string, Note | null>;
 };
 
+export type Step = <T>(name: string, run: () => T | Promise<T>) => Promise<T>;
+
+export type CreateWork<B> = (
+  event: AnyEvent,
+  env: B,
+  tools: { readNote: NoteStore['readNote']; step: Step },
+) => Promise<Work>;
+
+// kidoku does not try again after this one, because the work of the step is done.
+class UnsavedStepError extends Error {}
+
 type InboxObject<B> = DurableObject<B> & NoteStore & { receive(event: AnyEvent): Promise<void> };
 
 const MAX_TRIES = 17; // about 18 hours
@@ -54,7 +65,7 @@ export function findInbox<B>(workerExports: object) {
 }
 
 export function createInbox<B extends Keys>(
-  createWork: (event: AnyEvent, env: B, readNote: NoteStore['readNote']) => Promise<Work>,
+  createWork: CreateWork<B>,
   options: { push: boolean },
 ): new (ctx: DurableObjectState, env: B) => InboxObject<B> {
   return class extends DurableObject<B> {
@@ -141,6 +152,37 @@ export function createInbox<B extends Keys>(
       }
     }
 
+    #createStep({ webhookEventId }: AnyEvent): Step {
+      const names = new Set<string>();
+
+      return async (name, run) => {
+        if (names.has(name)) {
+          throw new Error(`kidoku: two steps of one handler have the name "${name}".`);
+        }
+
+        names.add(name);
+        const key = `step:${webhookEventId}:${name}`;
+        const saved = await this.ctx.storage.get<{ value: Awaited<ReturnType<typeof run>> }>(key);
+
+        if (saved) {
+          return saved.value;
+        }
+
+        const result = await run();
+
+        try {
+          const value = structuredClone(result); // the same copy that a later run gets
+          await this.ctx.storage.put(key, { value });
+
+          return value;
+        } catch (error) {
+          throw new UnsavedStepError(`kidoku: cannot save the result of step "${name}".`, {
+            cause: error,
+          });
+        }
+      };
+    }
+
     async #settle(key: string, todo: Todo) {
       const { event, to } = todo;
       const token = this.env.LINE_CHANNEL_ACCESS_TOKEN;
@@ -156,7 +198,10 @@ export function createInbox<B extends Keys>(
         await this.ctx.storage.put<Todo>(key, started);
 
         if (!answer) {
-          const work = await createWork(event, this.env, (name) => this.readNote(name));
+          const work = await createWork(event, this.env, {
+            readNote: (name) => this.readNote(name),
+            step: this.#createStep(event),
+          });
           const created = { messages: work.messages, retryKey: crypto.randomUUID() };
 
           // All or nothing, so a handler that runs again cannot push or count twice.
@@ -181,7 +226,9 @@ export function createInbox<B extends Keys>(
         const work = to ? 'push for' : 'answer';
         console.error(`kidoku: try ${tries} to ${work} ${event.webhookEventId} failed.`, error);
 
-        if (!isRefused(error) && tries <= MAX_TRIES) {
+        const isFinal = isRefused(error) || error instanceof UnsavedStepError;
+
+        if (!isFinal && tries <= MAX_TRIES) {
           await this.ctx.storage.put<Todo>(key, {
             event,
             to,
@@ -194,8 +241,11 @@ export function createInbox<B extends Keys>(
         }
       }
 
+      const steps = await this.ctx.storage.list({ prefix: `step:${event.webhookEventId}:` });
+
       await Promise.all([
         this.ctx.storage.delete(key),
+        ...[...steps.keys()].map((step) => this.ctx.storage.delete(step)),
         this.ctx.storage.put(`done:${event.webhookEventId}`, Date.now()),
       ]);
     }

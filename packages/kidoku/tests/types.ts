@@ -115,3 +115,8 @@ export const plugins = new Bot({ plugins: [person, { onEvent: (_, next) => next(
 export const broken = new Bot({ plugins: [{ onEvent: () => {} }] });
 // @ts-expect-error the staff chat is missing
 handoff({});
+
+export const steps = new Bot()
+  .text(async ({ step }) => (await step('id', () => Promise.resolve({ id: 'a' }))).id)
+  // @ts-expect-error the result is a number
+  .text(({ step }) => step('id', () => 1));

@@ -77,7 +77,7 @@ The first route that matches gives the answer. Without a pattern, a route matche
 | `.follow(...)`                | A new friend, or one who unblocked the account                  |
 | `.on('sticker', ...)`         | A `sticker`, `image`, `video`, `audio`, `file` or `location`    |
 
-A handler gets `event`, `env`, `params`, `push`, `chat` and `openChat`, and can be async.
+A handler gets `event`, `env`, `params`, `push`, `chat`, `openChat` and `step`, and can be async.
 
 ## Answers
 
@@ -126,6 +126,26 @@ kidoku saves the changes together with the answer, so if your handler fails, not
 A group has one memory for all its members. TypeScript trusts the type that you give to `get`, so use the same type in `set`.
 
 `openChat(id)` opens the memory of another chat, with the same `get`, `set` and `delete`. It saves each change at once, so a change stays even if your handler fails later. `chat.id` is the id of the current chat.
+
+## Do work once
+
+If a handler fails, kidoku runs it again from the start. Put work that must not happen twice in a `step`:
+
+```ts
+new Bot<Env>().text('order :item', async ({ env, event, params, step }) => {
+  const id = await step('order', () => createOrder(env, params.item, event.webhookEventId));
+  await step('email', () => sendReceipt(env, id));
+
+  return `Your order is ${id}.`;
+});
+```
+
+kidoku saves the result of each step at once. If `sendReceipt` fails, the next run gets the saved `id` and does not create a second order.
+
+- Give each step of a handler its own name. In a loop, put the item in the name, for example `` `save ${item.id}` ``
+- A result can be anything that `structuredClone` copies, up to 8 MB, so return `await response.json()` and not the `Response`. If kidoku cannot save a result, it logs the reason and does not run the handler again. The customer then gets no answer
+- Do not call `push` or `chat.set` in a step, because the next run skips them. Call them after it
+- A step can still run twice if the Worker stops after the work is done and before the result is saved. For payments, also send an id such as `event.webhookEventId` to the other service, so that it can refuse the second request
 
 ## Tell another chat
 
@@ -229,7 +249,7 @@ Middleware covers only the routes after it, so put it before the routes that it 
 
 To spend no quota on late answers, use `new Bot({ push: false })`. The customer then does not get them. `push` in a handler still works.
 
-Your handler can run twice if it throws, or if the Worker stops before the answer is saved. If it takes an order or a payment, use `event.webhookEventId` to count it once.
+Your handler can run twice if it throws, or if the Worker stops before the answer is saved. If it takes an order or a payment, put that work in a [step](#do-work-once).
 
 ## Limits
 
