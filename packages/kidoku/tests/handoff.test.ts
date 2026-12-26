@@ -31,15 +31,19 @@ async function sendAndExpectNothing(line: ReturnType<typeof mockLine>, event: ob
   expect(line).toHaveBeenCalledTimes(before);
 }
 
+function mockProfile(profile: () => Response | Promise<Response>) {
+  return mockLine(async (_, init) => (init?.body ? Response.json({}) : profile()));
+}
+
 it('pauses the bot for one customer until the staff start it again', async () => {
-  const line = mockLine();
+  const line = mockProfile(() => Response.json({ displayName: 'สมชาย' }));
 
   await send([textEvent('ขอคุยกับคน', customer)]);
-  await vi.waitFor(() => expect(line).toHaveBeenCalledTimes(2), { timeout: 3000 });
+  await vi.waitFor(() => expect(readSent(line)).toHaveLength(2), { timeout: 3000 });
   const [reply, alert] = readSent(line);
   expect(reply.messages[0].text).toBe('รอสักครู่นะครับ พนักงานกำลังมา');
   expect(alert.to).toBe('C-staff');
-  expect(alert.messages[0].template.text).toBe('ลูกค้า …omer ขอคุยกับพนักงาน\nขอคุยกับคน');
+  expect(alert.messages[0].template.text).toBe('คุณสมชาย ขอคุยกับพนักงาน\nขอคุยกับคน');
 
   await sendAndExpectNothing(line, textEvent('a', customer));
   expect(await sendAndRead(line, textEvent('b', { type: 'user', userId: 'U-b' }))).toBe(
@@ -76,7 +80,7 @@ it('starts the bot again by itself, and has English texts', async () => {
   const [wait, alert, answer, ...rest] = readSent(line);
   expect(wait.messages[0].text).toBe('One moment, please. A person will answer you here.');
   expect(alert.messages[0]).toMatchObject({
-    altText: 'A customer (…U1) wants to talk to a person.\nhelp',
+    altText: '…U1 wants to talk to a person.\nhelp',
     template: {
       type: 'confirm',
       actions: [{ label: 'Start the bot' }, { label: 'Keep it off' }],
@@ -84,6 +88,54 @@ it('starts the bot again by itself, and has English texts', async () => {
   });
   expect(answer.messages[0].text).toBe('bot');
   expect(rest).toEqual([]);
+});
+
+async function readCard(line: ReturnType<typeof mockLine>, source: object) {
+  const person = handoff<Env>({ staff: (env) => env.STAFF_GROUP });
+  const bot = new Bot<Env>({ plugins: [person] }).text(person.start);
+
+  await openInbox(bot, async (inbox) => {
+    await inbox.receive(textEvent('help', source));
+    await inbox.alarm();
+    await inbox.alarm();
+  });
+
+  expect(readSent(line).map(({ to }) => to ?? 'reply')).toEqual(['reply', 'C-staff']);
+
+  return readSent(line)[1].messages[0].template.text;
+}
+
+it.each([
+  ['a user', { type: 'user', userId: 'U1' }, 'profile/U1'],
+  ['a group', { type: 'group', groupId: 'C1', userId: 'U1' }, 'group/C1/member/U1'],
+  ['a room', { type: 'room', roomId: 'R1', userId: 'U1' }, 'room/R1/member/U1'],
+])('shows the name of a customer in %s', async (_, source, path) => {
+  const line = mockProfile(() => Response.json({ displayName: 'Somchai' }));
+
+  expect(await readCard(line, source)).toBe('Somchai wants to talk to a person.\nhelp');
+
+  const [url, init] = line.mock.calls.find(([, request]) => !request?.body) ?? [];
+  expect(url).toBe(`https://api.line.me/v2/bot/${path}`);
+  expect(new Headers(init?.headers).get('authorization')).toBe('Bearer token');
+});
+
+it.each([
+  ['LINE knows no such friend', () => new Response('Not found', { status: 404 })],
+  ['LINE does not answer', () => Promise.reject(new Error('timeout'))],
+  ['LINE answers with something else', () => new Response('<html>')],
+])('still tells the staff, without a name, when %s', async (_, profile) => {
+  const line = mockProfile(profile);
+
+  expect(await readCard(line, { type: 'user', userId: 'U-12345' })).toBe(
+    '…2345 wants to talk to a person.\nhelp',
+  );
+});
+
+it('does not ask LINE for a name when the group member is unknown', async () => {
+  const line = mockLine();
+
+  expect(await readCard(line, { type: 'group', groupId: 'C-12345' })).toContain('…2345');
+  expect(line).toHaveBeenCalledTimes(2);
 });
 
 it('cuts a long message to the size that LINE takes, without half an emoji', async () => {

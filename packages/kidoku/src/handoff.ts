@@ -1,5 +1,6 @@
 import type { messagingApi } from '@line/bot-sdk';
 
+import { type Keys, readName } from '#lib/line';
 import { matchPath } from '#utils/pattern';
 
 import { action } from './action';
@@ -8,8 +9,12 @@ import type { Context, Plugin } from './bot';
 type Texts = {
   /** The answer to the customer. */
   wait: string;
-  /** The message to the staff, cut after 240 characters. `text` is empty when the customer sent no text. */
-  request: (customer: { chat: string; text: string }) => string;
+  /**
+   * The message to the staff, cut after 240 characters. `name` is the name of the customer in LINE,
+   * or the end of the chat id when LINE does not give it. `text` is empty when the customer sent
+   * no text.
+   */
+  request: (customer: { name: string; chat: string; text: string }) => string;
   /** The button that starts the bot again, up to 20 characters. */
   resumeButton: string;
   /** The button that pauses the bot again, up to 20 characters. */
@@ -54,7 +59,7 @@ function cut(text: string) {
  * @param options.minutes - How long the bot stays silent. The default is 30.
  * @param options.texts - Your own texts, in place of the English ones.
  */
-export function handoff<B>({
+export function handoff<B extends Keys>({
   staff,
   minutes = 30,
   texts,
@@ -65,8 +70,7 @@ export function handoff<B>({
 }): Handoff<B> {
   const says: Texts = {
     wait: 'One moment, please. A person will answer you here.',
-    request: ({ chat, text }) =>
-      `A customer (…${chat.slice(-4)}) wants to talk to a person.\n${text}`,
+    request: ({ name, text }) => `${name} wants to talk to a person.\n${text}`,
     resumeButton: 'Start the bot',
     pauseButton: 'Keep it off',
     resumed: 'The bot answers this customer again.',
@@ -74,9 +78,7 @@ export function handoff<B>({
     ...texts,
   };
 
-  function createCard(chat: string, text: string): messagingApi.Message {
-    const request = cut(says.request({ chat, text }));
-
+  function createCard(chat: string, request: string): messagingApi.Message {
     return {
       type: 'template',
       altText: request,
@@ -102,8 +104,11 @@ export function handoff<B>({
       const text =
         event.type === 'message' && event.message.type === 'text' ? event.message.text : '';
 
+      const name =
+        (await readName(env.LINE_CHANNEL_ACCESS_TOKEN, event)) ?? `…${chat.id.slice(-4)}`;
+
       await chat.set(NOTE, true, { minutes });
-      push(group, createCard(chat.id, text));
+      push(group, createCard(chat.id, cut(says.request({ name, chat: chat.id, text }))));
 
       return says.wait;
     },

@@ -158,7 +158,7 @@ const bot = new Bot<Env>({ plugins: [person] })
   .text(({ event }) => `You said: ${event.message.text}`);
 ```
 
-`person.start` asks the customer to wait and pushes a card to the staff chat. The bot then ignores this customer for 30 minutes, and your staff answer in the LINE Official Account Manager. The card has two buttons: one starts the bot again, and the other pauses it for 30 more minutes. The buttons work only in the staff chat.
+`person.start` asks the customer to wait and pushes a card with their name and message to the staff chat. The bot then ignores this customer for 30 minutes, and your staff answer in the LINE Official Account Manager. The card has two buttons: one starts the bot again, and the other pauses it for 30 more minutes. The buttons work only in the staff chat.
 
 Set another time with `minutes`, and your own words with `texts`:
 
@@ -168,7 +168,7 @@ const person = handoff<Env>({
   minutes: 60,
   texts: {
     wait: 'รอสักครู่นะคะ พนักงานกำลังมา',
-    request: ({ text }) => `ลูกค้าขอคุยกับพนักงาน: ${text}`,
+    request: ({ name, text }) => `คุณ${name} ขอคุยกับพนักงาน: ${text}`,
     resumeButton: 'เปิดบอท',
     pauseButton: 'หยุดบอทต่อ',
     resumed: 'เปิดบอทแล้วค่ะ',
@@ -176,6 +176,8 @@ const person = handoff<Env>({
   },
 });
 ```
+
+LINE gives the name of a friend or a group member. If it does not give one, `name` is the end of the chat id, such as `…2345`.
 
 kidoku ignores the messages that arrive in the pause, and does not answer them later.
 

@@ -44,7 +44,9 @@ export function mockLine(answer: typeof fetch = () => Promise.resolve(Response.j
 }
 
 export function readSent(line: ReturnType<typeof mockLine>) {
-  return line.mock.calls.map(([, init]) => JSON.parse(init?.body as string));
+  return line.mock.calls
+    .filter(([, init]) => init?.body)
+    .map(([, init]) => JSON.parse(init?.body as string));
 }
 
 export function mockLogs() {

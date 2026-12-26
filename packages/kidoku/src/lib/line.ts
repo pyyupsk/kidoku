@@ -54,6 +54,37 @@ export async function push(
   }
 }
 
+function findProfile({ source }: AnyEvent) {
+  switch (source?.type) {
+    case 'group':
+      return source.userId && `group/${source.groupId}/member/${source.userId}`;
+    case 'room':
+      return source.userId && `room/${source.roomId}/member/${source.userId}`;
+    default:
+      return source?.userId && `profile/${source.userId}`;
+  }
+}
+
+export async function readName(token: string, event: AnyEvent) {
+  const path = findProfile(event);
+
+  if (!path) {
+    return null;
+  }
+
+  try {
+    const response = await fetch(`https://api.line.me/v2/bot/${path}`, {
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(3000), // the customer waits for an answer
+    });
+    const { displayName }: Partial<messagingApi.UserProfileResponse> = await response.json();
+
+    return displayName ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function sendAnswer(
   token: string,
   event: AnyEvent,
