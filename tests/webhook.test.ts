@@ -42,10 +42,10 @@ function readSent(line: ReturnType<typeof mockLine>) {
   return line.mock.calls.map(([, init]) => JSON.parse(init?.body as string));
 }
 
-function countStored(chat: string) {
+function countWaiting(chat: string) {
   return runInDurableObject(
     exports.Inbox.getByName(chat),
-    async (_, state) => (await state.storage.list()).size,
+    async (_, state) => (await state.storage.list({ prefix: 'todo:' })).size,
   );
 }
 
@@ -78,7 +78,7 @@ it.each(['', 'AAAA', 'not base64!'])('rejects the signature "%s"', async (signat
   const response = await send([textEvent('forged')], signature);
 
   expect(response.status).toBe(401);
-  expect(await countStored('U1')).toBe(0);
+  expect(await countWaiting('U1')).toBe(0);
   expect(line).not.toHaveBeenCalled();
 });
 
@@ -90,11 +90,11 @@ it('stores the message until LINE takes the answer', async () => {
 
   expect(response.status).toBe(200);
   await vi.waitFor(() => expect(line).toHaveBeenCalledOnce());
-  expect(await countStored('U1')).toBe(1);
+  expect(await countWaiting('U1')).toBe(1);
 
   resolve(Response.json({}));
 
-  await vi.waitFor(async () => expect(await countStored('U1')).toBe(0));
+  await vi.waitFor(async () => expect(await countWaiting('U1')).toBe(0));
 });
 
 it('answers the next message when one answer fails', async () => {
@@ -118,11 +118,11 @@ it.each([
   await send([textEvent('hi', source)]);
 
   await vi.waitFor(() => expect(line).toHaveBeenCalledOnce());
-  expect(await countStored(chat)).toBe(1);
+  expect(await countWaiting(chat)).toBe(1);
 
   resolve(Response.json({}));
 
-  await vi.waitFor(async () => expect(await countStored(chat)).toBe(0));
+  await vi.waitFor(async () => expect(await countWaiting(chat)).toBe(0));
 });
 
 it('ignores events it has no answer for', async () => {
@@ -132,7 +132,7 @@ it('ignores events it has no answer for', async () => {
   const response = await send([standby, { type: 'unfollow' }]);
 
   expect(response.status).toBe(200);
-  expect(await countStored('U2')).toBe(0);
+  expect(await countWaiting('U2')).toBe(0);
   expect(line).not.toHaveBeenCalled();
 });
 
@@ -191,7 +191,7 @@ it('stays quiet when the answer is null', async () => {
 
   await send([textEvent('ขอบคุณ', { type: 'user', userId: 'quiet' })]);
 
-  await vi.waitFor(async () => expect(await countStored('quiet')).toBe(0));
+  await vi.waitFor(async () => expect(await countWaiting('quiet')).toBe(0));
   expect(line).not.toHaveBeenCalled();
 });
 
@@ -239,4 +239,20 @@ it.each([
   expect(await readAnswer(textEvent('ยอดขาย', { type: 'user', userId }))).toEqual([
     { type: 'text', text: answer },
   ]);
+});
+
+it('answers once when LINE repeats an event', async () => {
+  const line = mockLine();
+  const event = textEvent('again', { type: 'user', userId: 'repeat' });
+
+  await send([event, event]);
+  await vi.waitFor(() => expect(line).toHaveBeenCalledOnce());
+  await vi.waitFor(async () => expect(await countWaiting('repeat')).toBe(0));
+
+  const response = await send([{ ...event, deliveryContext: { isRedelivery: true } }]);
+  await send([textEvent('later', { type: 'user', userId: 'repeat' })]);
+  await vi.waitFor(() => expect(readSent(line).at(-1).replyToken).toBe('reply-later'));
+
+  expect(response.status).toBe(200);
+  expect(line).toHaveBeenCalledTimes(2);
 });

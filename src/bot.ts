@@ -201,9 +201,16 @@ export class Bot<B extends Keys = Keys> {
 
     return class extends DurableObject<B> {
       async receive(event: AnyEvent) {
+        const todo = `todo:${event.webhookEventId}`;
+        const known = await this.ctx.storage.get([todo, `done:${event.webhookEventId}`]);
+
+        if (known.size > 0) {
+          return;
+        }
+
         // One batch, so a stored message always has an alarm.
         await Promise.all([
-          this.ctx.storage.put(event.webhookEventId, event),
+          this.ctx.storage.put(todo, event),
           this.ctx.storage.setAlarm(Date.now()),
         ]);
       }
@@ -212,12 +219,15 @@ export class Bot<B extends Keys = Keys> {
         const errors: unknown[] = [];
 
         // One at a time, so answers keep the order of the messages.
-        for (const [id, event] of await this.ctx.storage.list<AnyEvent>()) {
+        for (const [todo, event] of await this.ctx.storage.list<AnyEvent>({ prefix: 'todo:' })) {
           try {
             // oxlint-disable-next-line no-await-in-loop
             await respond(event, this.env);
             // oxlint-disable-next-line no-await-in-loop
-            await this.ctx.storage.delete(id);
+            await Promise.all([
+              this.ctx.storage.delete(todo),
+              this.ctx.storage.put(`done:${event.webhookEventId}`, Date.now()),
+            ]);
           } catch (error) {
             errors.push(error);
           }
