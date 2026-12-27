@@ -112,6 +112,7 @@ it('adds the bot as a friend, and says when it is not the first time', async () 
   expect((await follow()).status).toBe(204);
   await waitForChat(['bot: Thanks for adding us!']);
   await follow();
+  await waitForChat(['bot: Thanks for adding us!', 'bot: Thanks for adding us!']);
 
   const { calls } = await readStream();
   expect(calls.filter(({ kind }) => kind === 'follow').map(({ request }) => request)).toMatchObject(
