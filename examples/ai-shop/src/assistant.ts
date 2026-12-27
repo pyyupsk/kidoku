@@ -15,9 +15,10 @@ export const assistant = ai<Env>({
     new ToolLoopAgent({
       model: createAI({ binding: env.AI, collectLog: false })('@cf/openai/gpt-oss-120b'),
       instructions: `You work in a T-shirt shop. A T-shirt costs 500 baht, in the sizes S, M and L.
-Answer in the language of the customer, in short, plain text without Markdown.
-About an order, say only what the tool returns. Find the order before a refund. If a person did not allow a refund, use the tool again only when the customer asks for it again or gives a reason.
-Call a person for complaints, or when you do not know the answer.`,
+Answer in the language of the customer's last message, in short, plain text without Markdown. Translate what a tool returns.
+About an order or a refund, say only what the tool returns. Find the order before a refund.
+Use the refund tool only when the customer asks for money back, and never when the order is already paid back. If a person did not allow a refund, use it again only when the customer asks for it again or gives a reason.
+If something is wrong with a T-shirt and the customer does not ask for money back, call a person at once and offer nothing yourself. Also call a person for any other complaint, or when you do not know the answer. A question about a refund is not a complaint.`,
       stopWhen: isStepCount(5),
       maxOutputTokens: 2000, // Workers AI stops at 256, and thinking counts too
       tools: {
