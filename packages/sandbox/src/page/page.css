@@ -10,7 +10,8 @@
   --color-muted: light-dark(#665c52, #b0a598);
   --color-focus: light-dark(#1746a8, #7fabff);
   --color-paper: #fbf6ee;
-  --color-error: #a3261b;
+  --color-error: light-dark(#a3261b, #ff9d92);
+  --color-good: light-dark(#0b6b34, #62cf90);
 
   /* The chat looks like LINE in its light theme. */
   --color-sky: #8cabd8;

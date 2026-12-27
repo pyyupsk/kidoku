@@ -1,3 +1,4 @@
+import type { Call } from './call';
 import type { ChatMessage } from './message';
 
 export type People = { customer: string; group: string };
@@ -5,16 +6,25 @@ export type People = { customer: string; group: string };
 export type State = People & {
   current: string;
   messages: ChatMessage[];
+  calls: Call[];
   unread: Record<string, number>;
 };
 
 export type Change =
   | ({ type: 'connect' } & People)
   | { type: 'message'; message: ChatMessage }
+  | { type: 'call'; call: Call }
   | { type: 'open'; chat: string }
   | { type: 'hideQuickReply' };
 
-export const empty: State = { customer: '', group: '', current: '', messages: [], unread: {} };
+export const empty: State = {
+  customer: '',
+  group: '',
+  current: '',
+  messages: [],
+  calls: [],
+  unread: {},
+};
 
 // The empty group leaves the list when the bot writes to another one.
 export function listChats({ customer, group, messages }: State) {
@@ -59,6 +69,12 @@ export function reduce(state: State, change: Change): State {
     }
     case 'message':
       return addMessage(state, change.message);
+    case 'call':
+      // A call shows when it ends, so a slow webhook can come after its answer.
+      return {
+        ...state,
+        calls: [...state.calls, change.call].toSorted((a, b) => a.time - b.time),
+      };
     case 'open':
       return open(state, change.chat);
     case 'hideQuickReply':

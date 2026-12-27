@@ -63,8 +63,8 @@ export function createEvent(chat: string, content: Content, replyToken: string) 
   };
 }
 
-export async function sendEvent(url: URL, secret: string, event: object) {
-  const body = JSON.stringify({ destination: 'U-sandbox', events: [event] });
+export async function sendWebhook(url: URL, secret: string, webhook: object) {
+  const body = JSON.stringify(webhook);
   const signature = createHmac('sha256', secret).update(body).digest('base64');
 
   return fetch(url, {

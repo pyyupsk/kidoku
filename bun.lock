@@ -118,6 +118,7 @@
       },
       "devDependencies": {
         "@cloudflare/vite-plugin": "^2.2.3",
+        "@tabler/icons-preact": "3.58.0",
         "@tailwindcss/vite": "4.3.5",
         "@types/node": "26.6.12",
         "cf": "1.4.0",
@@ -552,6 +553,10 @@
     "@speed-highlight/core": ["@speed-highlight/core@1.2.24", "", {}, "sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw=="],
 
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
+
+    "@tabler/icons": ["@tabler/icons@3.58.0", "", {}, "sha512-EWiT6i4Z5sowYbH843Utt7y3iu0MAwS/KCc0oD5GDh9febJ70BEIEd6SmVrW0GivTT/Zqwa7W2feXy9JDM5FLQ=="],
+
+    "@tabler/icons-preact": ["@tabler/icons-preact@3.58.0", "", { "dependencies": { "@tabler/icons": "3.58.0" }, "peerDependencies": { "preact": "^10.5.13 || ^11.0.0" } }, "sha512-aVMCjQhSsqwDolQ4eE8KEy9a5co4S9P4Y3d+Kszt7yliqBQYk+sH9gzJOJ8d0QsradUtMB6uwLbwLewmvhB9xQ=="],
 
     "@tailwindcss/node": ["@tailwindcss/node@4.3.5", "", { "dependencies": { "@jridgewell/remapping": "^2.3.5", "enhanced-resolve": "^5.24.5", "jiti": "^2.7.0", "lightningcss": "1.33.0", "magic-string": "^1.1.0", "source-map-js": "^1.2.1", "tailwindcss": "4.3.5" } }, "sha512-yT53FzV4ke0cr/BguDxhWMpm5MJu1O2muzk+tKw6lKHjODAsYArBbWwFbJiaksfzFv1tpkO9QHGzmfs1hJT66g=="],
 

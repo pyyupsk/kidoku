@@ -18,6 +18,8 @@ type Message = {
   quickReply?: { items: { action: object }[] };
 };
 
+type Call = { kind: string; chat?: string; status: number; request?: object; response?: object };
+
 function post(body: object, type = 'application/json') {
   return fetch(bot.findUrl('/sandbox/messages'), {
     method: 'POST',
@@ -33,15 +35,21 @@ async function readStream() {
   const chunk = await response.body?.getReader().read();
   stop.abort();
 
-  const [people, ...messages] = new TextDecoder()
+  const events = new TextDecoder()
     .decode(chunk?.value)
-    .split('\n')
-    .filter((line) => line.startsWith('data: '))
-    .map((line): unknown => JSON.parse(line.slice(6)));
+    .split('\n\n')
+    .filter(Boolean)
+    .map((event) => event.split('\ndata: '))
+    .map(([name, data]) => ({ name: name?.slice(7), data: JSON.parse(data ?? '') as unknown }));
+  const read = <T>(wanted: string) =>
+    events.filter(({ name }) => name === wanted).map(({ data }) => data as T);
+  const [people] = read<{ customer: string; group: string }>('people');
 
   return {
-    ...(people as { customer: string; group: string }),
-    messages: messages as Message[],
+    customer: people?.customer ?? '',
+    group: people?.group ?? '',
+    messages: read<Message>('message'),
+    calls: read<Call>('call'),
   };
 }
 
@@ -132,6 +140,28 @@ it('lets the staff answer a card in their group', async () => {
 
   await say('ping');
   await waitForChat(['user: ping', 'bot: pong']);
+});
+
+it('keeps each webhook and each call to LINE', async () => {
+  await say('late');
+  await waitForChat(['user: late', 'bot: LINE answered 400']);
+
+  const { customer, calls } = await readStream();
+  const [webhook, late, answer] = calls.slice(-3);
+
+  expect(webhook).toMatchObject({
+    kind: 'text',
+    chat: customer,
+    status: 200,
+    request: { events: [{ message: { text: 'late' } }] },
+  });
+  expect(late).toMatchObject({
+    kind: 'reply',
+    status: 400,
+    request: { replyToken: 'used' },
+    response: { message: 'Invalid reply token' },
+  });
+  expect(answer).toMatchObject({ kind: 'reply', chat: customer, status: 200 });
 });
 
 it('has a group that the bot did not write to', async () => {

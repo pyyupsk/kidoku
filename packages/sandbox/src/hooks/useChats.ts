@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useState } from 'preact/hooks';
 
+import type { Call } from '#utils/call';
 import type { ChatMessage } from '#utils/message';
 import { empty, type People, reduce } from '#utils/state';
 
@@ -18,6 +19,9 @@ export function useChats() {
     );
     events.addEventListener('message', ({ data }: MessageEvent<string>) =>
       change({ type: 'message', message: JSON.parse(data) as ChatMessage }),
+    );
+    events.addEventListener('call', ({ data }: MessageEvent<string>) =>
+      change({ type: 'call', call: JSON.parse(data) as Call }),
     );
 
     return () => events.close();

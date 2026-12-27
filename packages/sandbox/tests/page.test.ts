@@ -82,6 +82,50 @@ it('opens the link of a button in a new tab', async () => {
   await vi.waitFor(async () => expect((await popup).url()).toBe('https://example.com/shop'));
 });
 
+it('lists what happened and shows the data of a call', async () => {
+  await say('late');
+  await message('LINE answered 400').waitFor();
+  const log = page.getByRole('region', { name: 'What happened' });
+  const rows = log.getByRole('listitem');
+
+  expect(await rows.nth(0).innerText()).toMatch(/Reply to Customer\s+200/);
+  expect(await rows.nth(1).innerText()).toMatch(/400\s+Invalid reply token/);
+  expect(await rows.nth(2).innerText()).toMatch(/Text from Customer\s+200/);
+
+  await rows.nth(1).locator('summary').click();
+  await rows.nth(1).getByText('"replyToken": "used"').waitFor();
+});
+
+it('shows the list in place of the chat on a phone', async () => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  const log = page.getByRole('region', { name: 'What happened' });
+  expect(await log.isVisible()).toBe(false);
+
+  await page.getByRole('button', { name: 'What happened' }).click();
+
+  await log.waitFor();
+  expect(await chat().isVisible()).toBe(false);
+});
+
+it('goes back to the end of the chat from the list on a phone', async () => {
+  await page.setViewportSize({ width: 390, height: 300 });
+  await say('later');
+  await page.getByRole('button', { name: 'What happened' }).click();
+  const log = page.getByRole('region', { name: 'What happened' });
+  await log.getByText('Push to').first().waitFor();
+
+  await person(/Customer/).click();
+
+  await vi.waitFor(async () =>
+    expect(
+      await page.getByRole('textbox').evaluate((input) => input === document.activeElement),
+    ).toBe(true),
+  );
+  expect(
+    await chat().evaluate((list) => list.scrollHeight - list.scrollTop - list.clientHeight),
+  ).toBeLessThan(2);
+});
+
 it('keeps the focus on a person when a message arrives', async () => {
   await say('later');
   await person(/Customer/).focus();

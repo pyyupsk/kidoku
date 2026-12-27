@@ -28,6 +28,14 @@ const bot = new Bot<Env>({ plugins: [person] })
   })
   .text('person', person.start)
   .text('chat id', ({ chat }) => chat.id)
+  .text('late', async () => {
+    const response = await fetch('https://api.line.me/v2/bot/message/reply', {
+      method: 'POST',
+      body: JSON.stringify({ replyToken: 'used', messages: [{ type: 'text', text: 'late' }] }),
+    });
+
+    return `LINE answered ${response.status}`;
+  })
   .text('name', async ({ event }) => {
     const response = await fetch(`https://api.line.me/v2/bot/profile/${event.source?.userId}`);
     const { displayName }: { displayName: string } = await response.json();

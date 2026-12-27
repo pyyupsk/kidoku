@@ -1,3 +1,4 @@
+import { IconArrowUp } from '@tabler/icons-preact';
 import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 
@@ -11,10 +12,11 @@ import { MessageItem } from './message-item';
 type Props = {
   state: State;
   input: RefObject<HTMLInputElement | null>;
+  isHidden: boolean;
   onQuickReply: () => void;
 };
 
-export function ChatRoom({ state, input, onQuickReply }: Readonly<Props>) {
+export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Props>) {
   const { current, customer } = state;
   const list = useRef<HTMLDivElement>(null);
   const messages = state.messages.filter(({ chat }) => chat === current);
@@ -26,7 +28,7 @@ export function ChatRoom({ state, input, onQuickReply }: Readonly<Props>) {
   const scrollDown = () => list.current?.scrollTo({ top: list.current.scrollHeight });
   const handleTap = (action: Action) => void tap(current, action);
 
-  useLayoutEffect(scrollDown, [current, messages.length]);
+  useLayoutEffect(scrollDown, [current, messages.length, isHidden]);
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
@@ -48,7 +50,7 @@ export function ChatRoom({ state, input, onQuickReply }: Readonly<Props>) {
 
   return (
     <section
-      class="mx-auto flex min-h-0 w-full flex-1 flex-col bg-sky text-on-chat scheme-light md:max-w-102.5"
+      class={`${isHidden ? 'hidden lg:flex' : 'flex'} mx-auto min-h-0 w-full flex-1 flex-col bg-sky text-on-chat scheme-light md:max-w-102.5`}
       aria-labelledby="room"
     >
       <div class="flex h-13 shrink-0 items-center gap-2.5 px-3.5">
@@ -117,16 +119,7 @@ export function ChatRoom({ state, input, onQuickReply }: Readonly<Props>) {
           class="grid size-10 place-items-center rounded-full bg-ink text-theirs"
           aria-label="Send"
         >
-          <svg
-            class="w-4.5 fill-none stroke-current"
-            viewBox="0 0 18 18"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M9 15V3M4 8l5-5 5 5" />
-          </svg>
+          <IconArrowUp size={20} stroke={2.2} aria-hidden="true" />
         </button>
       </form>
     </section>

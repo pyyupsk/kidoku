@@ -8,7 +8,7 @@ import type { Plugin, ViteDevServer } from 'vite';
 import { createChats } from '#lib/chats';
 import { readJson, sendJson } from '#lib/http';
 import { createHook, startLine } from '#lib/line';
-import { createEvent, readSecret, sendEvent } from '#lib/webhook';
+import { createEvent, readSecret, sendWebhook } from '#lib/webhook';
 import { type Action, readTap } from '#utils/message';
 
 const HOOK = 'virtual:kidoku-sandbox';
@@ -28,7 +28,8 @@ const FILES: Record<string, [file: string | URL, type: string]> = {
   ],
 };
 
-const toEvent = (data: object) => `data: ${JSON.stringify(data)}\n\n`;
+const toEvent = ({ name, data }: { name: string; data: object }) =>
+  `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 
 /**
  * A Vite plugin that acts as LINE while you develop. Run `cf dev` and open `/sandbox` to chat with
@@ -73,9 +74,22 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
 
     const url = new URL(webhook, server.resolvedUrls?.local[0]);
 
+    const request = {
+      destination: 'U-sandbox',
+      events: [createEvent(chat, tap.content, chats.createToken(chat))],
+    };
+    const call = {
+      kind: action.type === 'message' ? ('text' as const) : ('tap' as const),
+      chat,
+      path: `POST ${webhook}`,
+      time: Date.now(),
+      request,
+    };
+
     try {
-      const event = createEvent(chat, tap.content, chats.createToken(chat));
-      const { status } = await sendEvent(url, secret, event);
+      const response = await sendWebhook(url, secret, request);
+      const { status } = response;
+      chats.addCall({ ...call, status, response: (await response.text()).slice(0, 5000) });
 
       if (status !== 200) {
         fail(
@@ -83,17 +97,17 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
         );
       }
     } catch (error) {
+      chats.addCall({ ...call, response: String(error) });
       fail(`${webhook} did not answer. ${String(error)}`);
     }
   }
 
   function openEvents(request: IncomingMessage, response: ServerResponse) {
     response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
-    response.write(
-      `event: people\n${toEvent({ customer, group: GROUP })}${chats.list().map(toEvent).join('')}`,
-    );
+    const people = { name: 'people', data: { customer, group: GROUP } };
+    response.write([people, ...chats.list()].map(toEvent).join(''));
 
-    const stop = chats.watch((message) => response.write(toEvent(message)));
+    const stop = chats.watch((entry) => response.write(toEvent(entry)));
     request.on('close', stop);
   }
 

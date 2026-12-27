@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
+import type { Call } from '#utils/call';
 import { type LineMessage, readMessage } from '#utils/message';
 
 import type { Chats } from './chats';
@@ -8,45 +9,81 @@ import { readJson, sendJson } from './http';
 
 type SendRequest = { replyToken?: string; to?: string; messages: LineMessage[] };
 
-async function answer(chats: Chats, request: IncomingMessage, response: ServerResponse) {
-  const path = `${request.method} ${request.url?.split('?')[0]}`;
+type Answer = Pick<Call, 'kind' | 'chat' | 'response'> & { status: number };
 
-  if (path === 'POST /v2/bot/message/reply' || path === 'POST /v2/bot/message/push') {
-    const { replyToken = '', to, messages } = await readJson<SendRequest>(request);
-    const chat = path.endsWith('push') ? to : chats.takeToken(replyToken);
+function takeMessages(chats: Chats, kind: 'reply' | 'push', request: SendRequest): Answer {
+  const { replyToken = '', to, messages } = request;
+  const chat = kind === 'push' ? to : chats.takeToken(replyToken);
 
-    if (!chat) {
-      sendJson(response, 400, { message: 'Invalid reply token' });
+  if (!chat) {
+    return { kind, status: 400, response: { message: 'Invalid reply token' } };
+  }
 
-      return;
-    }
+  for (const message of messages) {
+    chats.add({ chat, from: 'bot', ...readMessage(message) });
+  }
 
-    for (const message of messages) {
-      chats.add({ chat, from: 'bot', ...readMessage(message) });
-    }
+  return { kind, chat, status: 200, response: {} };
+}
 
-    sendJson(response, 200, {});
-  } else if (path.startsWith('GET /v2/bot/profile/')) {
-    sendJson(response, 200, { userId: path.split('/').at(-1), displayName: 'Customer' });
-  } else if (/^GET \/v2\/bot\/(group|room)\/[^/]+\/member\//.test(path)) {
-    sendJson(response, 200, { userId: path.split('/').at(-1), displayName: 'Staff' });
-  } else if (path === 'POST /v2/bot/message/validate/push') {
-    sendJson(response, 200, {});
-  } else if (path === 'POST /v2/bot/chat/loading/start') {
-    sendJson(response, 202, {});
-  } else {
-    console.error(`kidoku: the sandbox does not know ${path} of LINE.`);
-    sendJson(response, 404, { message: 'Not found' });
+function answer(chats: Chats, path: string, request: unknown): Answer {
+  const id = path.split('/').at(-1);
+
+  switch (true) {
+    case path === 'POST /v2/bot/message/reply':
+      return takeMessages(chats, 'reply', request as SendRequest);
+    case path === 'POST /v2/bot/message/push':
+      return takeMessages(chats, 'push', request as SendRequest);
+    case path === 'POST /v2/bot/message/validate/push':
+      return { kind: 'check', status: 200, response: {} };
+    case path === 'POST /v2/bot/chat/loading/start':
+      return {
+        kind: 'loading',
+        chat: (request as { chatId: string }).chatId,
+        status: 202,
+        response: {},
+      };
+    case path.startsWith('GET /v2/bot/profile/'):
+      return {
+        kind: 'name',
+        chat: id,
+        status: 200,
+        response: { userId: id, displayName: 'Customer' },
+      };
+    case /^GET \/v2\/bot\/(group|room)\/[^/]+\/member\//.test(path):
+      return {
+        kind: 'name',
+        chat: path.split('/')[4],
+        status: 200,
+        response: { userId: id, displayName: 'Staff' },
+      };
+    default:
+      console.error(`kidoku: the sandbox does not know ${path} of LINE.`);
+
+      return { kind: 'other', status: 404, response: { message: 'Not found' } };
   }
 }
 
 async function handle(chats: Chats, request: IncomingMessage, response: ServerResponse) {
+  const time = Date.now();
+  const path = `${request.method} ${request.url?.split('?')[0]}`;
+  let body: unknown;
+  let answered: Answer;
+
   try {
-    await answer(chats, request, response);
+    body = request.method === 'POST' ? await readJson(request) : undefined;
+    answered = answer(chats, path, body);
   } catch (error) {
     console.error('kidoku: the sandbox could not read a request to LINE.', error);
-    sendJson(response, 400, { message: 'The request body is not valid' });
+    answered = {
+      kind: 'other',
+      status: 400,
+      response: { message: 'The request body is not valid' },
+    };
   }
+
+  chats.addCall({ ...answered, path, time, request: body });
+  sendJson(response, answered.status, answered.response as object);
 }
 
 // Starts a server that acts as LINE, and returns its address.

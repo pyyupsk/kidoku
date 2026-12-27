@@ -32,6 +32,8 @@ The page has two people. Select one to write as that person:
 
 Text, buttons, quick replies and Flex Messages show as in LINE. A tap on a button sends its message or postback to your bot, and a link opens in a new tab.
 
+The list "What happened" shows each webhook to your bot and each call that your bot makes to LINE, with the newest first. Select one to read the data that was sent and the answer. A failed call shows its reason in red. On a narrow screen, the button "What happened" shows the list in place of the chat.
+
 ## Limits
 
 - An image, a sticker or a carousel template shows as its alternative text or its type
