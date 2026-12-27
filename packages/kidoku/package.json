@@ -59,12 +59,12 @@
     "@line/bot-sdk": "^11.5.0"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "1.13.2",
-    "cf": "1.4.0",
-    "hono": "5.0.6",
-    "publint": "0.3.25",
-    "tsdown": "0.23.12",
-    "vitest": "5.1.2"
+    "@cloudflare/vitest-plugin": "catalog:",
+    "cf": "catalog:",
+    "hono": "catalog:",
+    "publint": "catalog:",
+    "tsdown": "catalog:",
+    "vitest": "catalog:"
   },
   "peerDependencies": {
     "hono": "^5.0.0"

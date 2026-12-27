@@ -56,17 +56,17 @@
     "@cloudflare/vite-plugin": "^2.2.3",
     "@tabler/icons-preact": "3.58.0",
     "@tailwindcss/vite": "4.3.5",
-    "@types/node": "26.6.12",
-    "cf": "1.4.0",
-    "hono": "5.0.6",
+    "@types/node": "catalog:",
+    "cf": "catalog:",
+    "hono": "catalog:",
     "kidoku": "workspace:*",
     "playwright": "1.65.2",
     "preact": "11.3.0",
-    "publint": "0.3.25",
+    "publint": "catalog:",
     "tailwindcss": "4.3.5",
-    "tsdown": "0.23.12",
+    "tsdown": "catalog:",
     "vite": "^8.4.6",
-    "vitest": "5.1.2"
+    "vitest": "catalog:"
   },
   "peerDependencies": {
     "vite": "^8.0.0"

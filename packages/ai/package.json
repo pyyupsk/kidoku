@@ -51,14 +51,14 @@
     "typecheck": "cf workers types && tsc"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "1.13.2",
+    "@cloudflare/vitest-plugin": "catalog:",
     "ai": "7.1.20",
-    "cf": "1.4.0",
-    "hono": "5.0.6",
+    "cf": "catalog:",
+    "hono": "catalog:",
     "kidoku": "workspace:*",
-    "publint": "0.3.25",
-    "tsdown": "0.23.12",
-    "vitest": "5.1.2",
+    "publint": "catalog:",
+    "tsdown": "catalog:",
+    "vitest": "catalog:",
     "zod": "^4.1.8"
   },
   "peerDependencies": {
