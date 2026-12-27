@@ -107,7 +107,7 @@ type Pending<B> = {
 };
 
 // The last request of a member for one tool. `end` is the time when its decision was carried out.
-type Open = { id: string; end?: number };
+type Open = { id: string; end?: number; isDenied?: boolean };
 
 const openKey = (event: { source?: { userId?: string } }, tool: string) =>
   `ai:open:${event.source?.userId}:${tool}`;
@@ -125,6 +125,19 @@ const WAITS =
 const DECIDED =
   'Not sent, because a person just decided about the first request, and the customer gets that answer. Do not use this tool now. Answer the last message of the customer.';
 
+// Says why a new request cannot go to a person now, or returns null.
+function findReason({ end, isDenied }: Open, since: number) {
+  if (!end) {
+    return WAITS;
+  }
+
+  if (end > since) {
+    return DECIDED;
+  }
+
+  return isDenied ? 'denied' : null;
+}
+
 function findHeld({ messages, approvals }: Pick<Pending<unknown>, 'messages' | 'approvals'>) {
   return findRequests(messages).filter(({ id }) => approvals.includes(id));
 }
@@ -132,15 +145,15 @@ function findHeld({ messages, approvals }: Pick<Pending<unknown>, 'messages' | '
 const showWork = (requests: Request[]) =>
   requests.map(({ tool, input }) => `${tool} ${JSON.stringify(input)}`).join(', ');
 
-// Allows each request that has no reason against it.
+// Allows each request, unless `explain` gives a reason against it.
 function createAnswer<R extends { id: string }>(
   requests: R[],
-  findReason: (request: R) => string | null,
+  explain: (request: R) => string | null,
 ): ModelMessage {
   return {
     role: 'tool',
     content: requests.map((request) => {
-      const reason = findReason(request);
+      const reason = explain(request);
 
       return {
         type: 'tool-approval-response',
@@ -250,9 +263,10 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     pending: Pending<B>,
     { id, approved }: { id: string; approved: boolean },
   ) {
-    await setOpen(chat, pending, { id, end: Date.now() });
+    const isDenied = Boolean(staff) && !approved;
+    await setOpen(chat, pending, { id, end: Date.now(), isDenied });
 
-    if (staff && !approved) {
+    if (isDenied) {
       // Only the model reads this. Without it, many models ask again when the customer writes.
       await remember(chat, {
         role: 'assistant',
@@ -261,7 +275,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     }
   }
 
-  // Finds the last request of each tool, if it waits or its decision came after the message was sent.
+  // Finds the tools whose last request is a reason to not ask a person now.
   async function findRepeated(
     { event, chat }: Pick<TextContext<B>, 'event' | 'chat'>,
     requests: Request[],
@@ -274,15 +288,14 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     return new Map(
       requests.flatMap(({ tool }, index) => {
         const open = opens[index];
+        const reason = open && !own.includes(open.id) ? findReason(open, since) : null;
 
-        return open && !own.includes(open.id) && (open.end ?? Infinity) > since
-          ? [[tool, open] as const]
-          : [];
+        return reason ? [[tool, reason] as const] : [];
       }),
     );
   }
 
-  // Models ask for the same work again while it waits, so two people could allow it twice.
+  // Models ask again while the work waits, or after a no. A second answer shows if they mean it.
   async function skipRepeated(
     context: Omit<TextContext<B>, 'pushNow'>,
     result: Result,
@@ -294,26 +307,29 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
       return result;
     }
 
+    const isDenied = [...repeated.values()].every((reason) => reason === 'denied');
+
+    // The other tools of that step ran, and must not run twice.
+    if (isDenied && result.messages.at(-1)?.role === 'tool') {
+      return result;
+    }
+
+    const reasons = createAnswer(
+      result.requests,
+      ({ tool }) =>
+        repeated.get(tool) ??
+        'This was not asked yet, because of the other tool. Use this tool again now, alone.',
+    );
     const next = await ask(
       { ...context, step: (name, work) => context.step(`again:${name}`, work) },
-      [
-        ...result.messages,
-        createAnswer(result.requests, ({ tool }) => {
-          const open = repeated.get(tool);
-
-          if (!open) {
-            return 'This was not asked yet, because of the other tool. Use this tool again now, alone.';
-          }
-
-          return open.end ? DECIDED : WAITS;
-        }),
-      ],
+      // After a no, a reminder makes models refuse a new reason too, so the request is only dropped.
+      isDenied ? result.messages.slice(0, -1) : [...result.messages, reasons],
     );
-    const isRepeated = (await findRepeated(context, next.requests, limits)).size > 0;
+    const left = await findRepeated(context, next.requests, limits);
 
-    return isRepeated
+    return [...left.values()].some((reason) => reason !== 'denied')
       ? { ...next, requests: [], text: says.wait }
-      : { ...next, text: next.text || says.wait };
+      : { ...next, text: next.text || (isDenied ? says.notDone : says.wait) };
   }
 
   // Keeps the work of the agent until a person taps a button. Returns null if it is too long to show.

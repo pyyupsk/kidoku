@@ -161,6 +161,43 @@ it('does not ask the staff again for work that they did not allow', async () => 
   ]);
 });
 
+it.each([
+  { next: 'No, it was not paid back.', cards: 1, answer: 'No, it was not paid back.' },
+  { next: '', cards: 1, answer: notDone },
+  { next: ask, cards: 2, answer: 'I asked a person. Please wait for the answer.' },
+])('lets the model think again after a no of the staff: $next', async ({ next, cards, answer }) => {
+  const line = mockLine();
+  const { model, bot } = createBot([ask, 'Sorry, no.', ask, next], { staff: () => 'C-staff' });
+
+  await openChat(bot, ({ say }) => say('refund please'));
+  await openChat(bot, ({ tap }) => tap(readButtons(line)[1], group), 'C-staff');
+  await openChat(bot, async ({ say }) => {
+    vi.setSystemTime(Date.now() + 60_000);
+    await say('was it paid back?');
+  });
+
+  expect(model.doGenerateCalls[3]?.prompt).toEqual(model.doGenerateCalls[2]?.prompt);
+  expect(readSent(line).flatMap(({ messages }) => messages.filter(isCard))).toHaveLength(cards);
+  expect(readAnswers(line).at(-1)).toEqual([answer]);
+});
+
+it('does not run another tool twice to let the model think again', async () => {
+  const line = mockLine();
+  const { bot } = createBot([ask, 'Sorry, no.', { tools: { find: {}, refund: { amount: 500 } } }], {
+    staff: () => 'C-staff',
+  });
+
+  await openChat(bot, ({ say }) => say('refund please'));
+  await openChat(bot, ({ tap }) => tap(readButtons(line)[1], group), 'C-staff');
+  await openChat(bot, async ({ say }) => {
+    vi.setSystemTime(Date.now() + 60_000);
+    await say('the size is wrong');
+  });
+
+  expect(find).toHaveBeenCalledOnce();
+  expect(readSent(line).flatMap(({ messages }) => messages.filter(isCard))).toHaveLength(2);
+});
+
 it('asks for other work after a no, but never goes back to the first', async () => {
   const line = mockLine();
   const { bot } = createBot([ask, { tools: { coupon: {} } }, ask], { staff: () => 'C-staff' });
