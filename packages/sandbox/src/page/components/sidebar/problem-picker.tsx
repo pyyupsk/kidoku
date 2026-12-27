@@ -10,11 +10,11 @@ export function ProblemPicker({ problem }: Readonly<{ problem: Problem }>) {
 
         return (
           <div key={value}>
-            <label class="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-muted hover:text-ink has-checked:font-semibold has-checked:text-ink lg:min-h-9">
+            <label class="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-muted select-none hover:text-ink has-checked:font-semibold has-checked:text-ink lg:min-h-9">
               <input
                 type="radio"
                 name="problem"
-                class="size-4 shrink-0 accent-ink"
+                class="size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-muted checked:border-5 checked:border-ink"
                 aria-describedby={isPicked ? 'problem-hint' : undefined}
                 checked={isPicked}
                 onChange={() => void simulate(value)}

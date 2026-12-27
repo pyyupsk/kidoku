@@ -189,7 +189,7 @@ it('goes back to the end of the chat from the list on a phone', async () => {
   await person(/Customer/).click();
 
   await waitForFocus();
-  expect(await page.getByRole('navigation').isVisible()).toBe(false);
+  await page.getByRole('navigation').waitFor({ state: 'hidden' });
   expect(await readRest()).toBeLessThan(2);
 });
 

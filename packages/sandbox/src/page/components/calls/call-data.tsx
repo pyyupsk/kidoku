@@ -7,7 +7,7 @@ function Json({ title, lines, wrong }: Readonly<Props>) {
   return (
     <section class="min-w-0 border-line not-first:border-t @xl:not-first:border-s @xl:not-first:border-t-0">
       <h4 class="px-3.5 pt-2.5 text-xs font-medium text-muted">{title}</h4>
-      <pre class="max-h-80 overflow-auto pt-1 pb-3 font-mono text-xs/relaxed">
+      <pre class="max-h-80 overflow-auto overscroll-x-contain pt-1 pb-3 font-mono text-xs/relaxed -outline-offset-2">
         <code class="block w-max min-w-full">
           {lines.map(({ path, indent, name, value, isText }, index) => {
             const Line = path && wrong?.has(path) ? 'mark' : 'span';

@@ -51,7 +51,7 @@ export function Sidebar({ state, status, isListOpen, onOpen, onView }: Readonly<
         ref={menu}
         id="menu"
         popover="auto"
-        class="inset-y-0 h-dvh w-72 flex-col gap-6 overflow-y-auto bg-panel px-3 py-5 text-ink backdrop:bg-black/50 open:flex lg:static lg:flex lg:h-auto lg:w-auto lg:bg-transparent lg:p-0"
+        class="inset-y-0 h-dvh w-72 flex-col gap-6 overflow-y-auto overscroll-contain bg-panel px-3 py-5 text-ink transition transition-discrete duration-200 ease-out backdrop:bg-black/50 backdrop:opacity-0 backdrop:transition backdrop:transition-discrete backdrop:duration-200 open:flex open:backdrop:opacity-100 motion-reduce:transition-none motion-reduce:backdrop:transition-none max-lg:-translate-x-full max-lg:open:translate-x-0 lg:static lg:flex lg:h-auto lg:w-auto lg:bg-transparent lg:p-0 starting:open:backdrop:opacity-0 max-lg:starting:open:-translate-x-full"
       >
         <PeopleList
           state={state}

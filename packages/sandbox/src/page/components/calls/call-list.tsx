@@ -18,7 +18,7 @@ export function CallList({ state, isOpen }: Readonly<{ state: State; isOpen: boo
 
   return (
     <section
-      class={`${isOpen ? 'block' : 'hidden lg:block'} min-w-0 flex-1 overflow-y-auto bg-panel px-4 pb-4 lg:rounded-2xl lg:px-7`}
+      class={`${isOpen ? 'block' : 'hidden lg:block'} min-w-0 flex-1 overflow-y-auto overscroll-contain bg-panel px-4 pb-4 -outline-offset-2 lg:scrollbar-gutter-stable lg:rounded-2xl lg:px-7`}
       aria-labelledby="calls-title"
     >
       <div class="mx-auto max-w-4xl">

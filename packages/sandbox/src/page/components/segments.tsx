@@ -12,7 +12,7 @@ export function Segments({ options, value, onChange }: Readonly<Props>) {
         <button
           key={String(option.value)}
           type="button"
-          class="min-h-9 rounded-md px-3 text-muted tabular-nums aria-pressed:bg-pick aria-pressed:font-semibold aria-pressed:text-ink lg:min-h-8"
+          class="min-h-9 rounded-md px-3 text-muted tabular-nums hover:text-ink aria-pressed:bg-pick aria-pressed:font-semibold aria-pressed:text-ink lg:min-h-8"
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
         >

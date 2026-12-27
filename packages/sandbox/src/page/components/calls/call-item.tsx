@@ -41,7 +41,7 @@ export function CallItem({ call, state }: Readonly<{ call: Call; state: State }>
   return (
     <li>
       <details class="group" onToggle={({ currentTarget }) => setIsOpen(currentTarget.open)}>
-        <summary class="-mx-2 cursor-pointer list-none rounded-md px-2 text-note hover:bg-soft">
+        <summary class="-mx-2 cursor-pointer list-none rounded-md px-2 text-note marker:hidden hover:bg-soft">
           <span class="flex min-h-9 items-center gap-2.5 lg:min-h-8">
             <Icon class="shrink-0 text-muted" size={16} aria-hidden="true" />
             <span class="max-w-1/2 shrink-0 truncate font-medium">

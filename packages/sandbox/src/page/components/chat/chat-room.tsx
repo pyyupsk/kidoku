@@ -65,7 +65,12 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
           {isWaiting && !failure && 'Waiting for an answer'}
         </output>
       </div>
-      <div ref={list} class="min-h-0 flex-1 overflow-y-auto" role="log" aria-label="Messages">
+      <div
+        ref={list}
+        class="min-h-0 flex-1 overflow-y-auto overscroll-contain -outline-offset-2"
+        role="log"
+        aria-label="Messages"
+      >
         <ol class="flex flex-col gap-2.5 px-3 pt-2 pb-4">
           {last ? (
             <li class="self-center rounded-full bg-pill px-3 py-0.5 text-xs/normal text-theirs">
@@ -105,7 +110,7 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
           )}
         </ol>
       </div>
-      <div class="flex shrink-0 gap-2 overflow-x-auto px-3 pt-1 pb-3 empty:hidden">
+      <div class="flex shrink-0 gap-2 overflow-x-auto overscroll-x-contain px-3 pt-1 pb-3 empty:hidden">
         {quickReplies.map(({ action }, index) => (
           <button
             key={index}
@@ -126,17 +131,17 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
       >
         <input
           ref={input}
-          class="h-10 min-w-0 flex-1 rounded-full bg-field px-4 text-base placeholder:text-muted"
+          class="peer h-10 min-w-0 flex-1 rounded-full bg-field px-4 text-base placeholder:text-muted"
           name="text"
           aria-label="Message"
           placeholder={isCustomer ? 'Write as the customer' : 'Write as the staff'}
           autocomplete="off"
           maxLength={5000}
           enterkeyhint="send"
-          required
+          spellcheck={false}
         />
         <button
-          class="grid size-10 place-items-center rounded-full bg-ink text-theirs"
+          class="grid size-10 place-items-center rounded-full bg-ink text-theirs peer-placeholder-shown:bg-muted"
           aria-label="Send"
         >
           <IconArrowUp size={20} stroke={2.2} aria-hidden="true" />
