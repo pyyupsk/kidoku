@@ -122,13 +122,16 @@ const DAY = 24 * 60;
 const WAITS =
   'Not done yet. The first request already waits for the decision of a person, so this one was not sent. Do not say that it is done. Do not use this tool now. Answer the last message of the customer.';
 
+const STAFF_WAITS =
+  'The staff already have this request and did not decide yet. They can still say no. Do not use tools now. Tell the customer only this: the request is with the staff, and the answer comes after they decide. Do not promise the work. Answer other questions of the customer as usual.';
+
 const DECIDED =
   'Not sent, because a person just decided about the first request, and the customer gets that answer. Do not use this tool now. Answer the last message of the customer.';
 
 // Says why a new request cannot go to a person now, or returns null.
-function findReason({ end, isDenied }: Open, since: number) {
+function findReason({ end, isDenied }: Open, since: number, isForStaff: boolean) {
   if (!end) {
-    return WAITS;
+    return isForStaff ? STAFF_WAITS : WAITS;
   }
 
   if (end > since) {
@@ -288,7 +291,8 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     return new Map(
       requests.flatMap(({ tool }, index) => {
         const open = opens[index];
-        const reason = open && !own.includes(open.id) ? findReason(open, since) : null;
+        const reason =
+          open && !own.includes(open.id) ? findReason(open, since, Boolean(staff)) : null;
 
         return reason ? [[tool, reason] as const] : [];
       }),

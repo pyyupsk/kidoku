@@ -331,7 +331,7 @@ it('asks the staff once while the work waits, and again after the decision', asy
 
   expect(readCards(line)).toHaveLength(1);
   expect(readAnswers(line).at(-1)).toEqual(['Hello Somchai. The refund waits.']);
-  expect(JSON.stringify(model.doGenerateCalls[2]?.prompt)).toContain('already waits');
+  expect(JSON.stringify(model.doGenerateCalls[2]?.prompt)).toContain('Do not promise the work');
 
   await openChat(bot, ({ tap }) => tap(readButtons(line)[0], group), 'C-staff');
   await openChat(bot, async ({ say }) => {
@@ -384,7 +384,7 @@ it('does not ask again when the decision comes while the model thinks', async ()
 it('still asks for other work while the first waits', async () => {
   const line = mockLine();
   const both = { tools: { refund: { amount: 450 }, coupon: {} } };
-  const { bot } = createBot([ask, both, { tools: { coupon: {} } }, 'You get a coupon.']);
+  const { model, bot } = createBot([ask, both, { tools: { coupon: {} } }, 'You get a coupon.']);
 
   await openChat(bot, async ({ say, tap }) => {
     await say('refund please');
@@ -395,6 +395,7 @@ it('still asks for other work while the first waits', async () => {
   expect(readCards(line)).toHaveLength(2);
   expect(refund).not.toHaveBeenCalled();
   expect(readAnswers(line).at(-1)).toEqual(['You get a coupon.']);
+  expect(JSON.stringify(model.doGenerateCalls[2]?.prompt)).not.toContain('staff');
 });
 
 it('keeps the members of a group apart', async () => {
