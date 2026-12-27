@@ -10,7 +10,7 @@ const person = handoff<Env>({ staff: () => 'C-staff' });
 const pushAgain = () =>
   fetch('https://api.line.me/v2/bot/message/push', {
     method: 'POST',
-    headers: { 'x-line-retry-key': 'again' },
+    headers: { 'content-type': 'application/json', 'x-line-retry-key': 'again' },
     body: JSON.stringify({ to: 'C-again', messages: [{ type: 'text', text: 'once' }] }),
   });
 
@@ -50,6 +50,7 @@ const bot = new Bot<Env>({ plugins: [person] })
   .text('late', async () => {
     const response = await fetch('https://api.line.me/v2/bot/message/reply', {
       method: 'POST',
+      headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ replyToken: 'used', messages: [{ type: 'text', text: 'late' }] }),
     });
 

@@ -115,6 +115,18 @@ function answer(chats: Chats, path: string, request: unknown, retryKey?: string)
 async function handle(chats: Chats, request: IncomingMessage, response: ServerResponse) {
   const time = Date.now();
   const path = `${request.method} ${request.url?.split('?')[0]}`;
+
+  const type = request.headers['content-type'];
+
+  // LINE does the same, and without it any website in the browser can send messages here.
+  if (request.method === 'POST' && !type?.startsWith('application/json')) {
+    const message = `The content type, '${type ?? null}', is not supported`;
+    chats.addCall({ kind: 'other', path, time, status: 415, response: { message } });
+    sendJson(response, 415, { message });
+
+    return;
+  }
+
   let body: unknown;
   let answered: Answer;
 
