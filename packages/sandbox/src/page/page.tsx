@@ -11,15 +11,15 @@ function App() {
 
   return (
     <>
-      <header>
+      <header class="flex h-13 shrink-0 items-center justify-between gap-4 border-b border-line bg-panel px-4">
         <h1>
-          <svg role="img" aria-label="kidoku sandbox">
+          <svg class="h-6.5 w-24.5" role="img" aria-label="kidoku sandbox">
             <use href="#wordmark" />
           </svg>
         </h1>
-        <output id="status">{status}</output>
+        <output class="text-note text-muted">{status}</output>
       </header>
-      <main>
+      <main class="flex min-h-0 flex-1 flex-col md:flex-row">
         <PeopleList
           state={state}
           onOpen={(chat) => {

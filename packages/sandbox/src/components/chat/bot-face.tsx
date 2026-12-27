@@ -1,6 +1,8 @@
-export function BotFace({ isWaiting = false }: Readonly<{ isWaiting?: boolean }>) {
+type Props = { size: string; isWaiting?: boolean };
+
+export function BotFace({ size, isWaiting = false }: Readonly<Props>) {
   return (
-    <svg class="face" aria-hidden="true">
+    <svg class={size} aria-hidden="true">
       <use href={isWaiting ? '#face-waiting' : '#face-done'} />
     </svg>
   );

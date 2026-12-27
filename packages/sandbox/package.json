@@ -44,8 +44,9 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsdown && publint --strict",
-    "test": "tsdown && vitest run",
+    "build": "bun run bundle && publint --strict",
+    "bundle": "tsdown && vite build",
+    "test": "bun run bundle && vitest run",
     "typecheck": "tsc"
   },
   "dependencies": {
@@ -53,6 +54,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.3",
+    "@tailwindcss/vite": "4.3.5",
     "@types/node": "26.6.12",
     "cf": "1.4.0",
     "hono": "5.0.6",
@@ -60,6 +62,7 @@
     "playwright": "1.65.2",
     "preact": "11.3.0",
     "publint": "0.3.25",
+    "tailwindcss": "4.3.5",
     "tsdown": "0.23.12",
     "vite": "^8.4.6",
     "vitest": "5.1.2"

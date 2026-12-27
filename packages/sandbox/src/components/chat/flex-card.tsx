@@ -42,6 +42,7 @@ function clickWithEnter(event: KeyboardEvent) {
 export function FlexCard({ card, label, onRender, onTap }: Readonly<Props>) {
   return (
     <flex-message
+      class="w-75 min-w-0"
       message={card}
       aria-label={label}
       onKeyDown={clickWithEnter}

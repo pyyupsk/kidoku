@@ -4,6 +4,10 @@
   "sortImports": {
     "internalPattern": ["#"]
   },
+  "sortTailwindcss": {
+    "stylesheet": "./packages/sandbox/src/page/page.css",
+    "attributes": ["class"]
+  },
   "sortPackageJson": {
     "sortScripts": true
   },
