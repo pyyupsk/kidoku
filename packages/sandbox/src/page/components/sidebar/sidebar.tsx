@@ -1,6 +1,7 @@
 import { IconMenu2 } from '@tabler/icons-preact';
 import { useRef } from 'preact/hooks';
 
+import { Segments } from '#components/segments';
 import type { State } from '#page/state';
 import { PROBLEMS } from '#shared/problem';
 
@@ -16,8 +17,8 @@ type Props = {
 };
 
 const views = [
-  { name: 'Chat', isList: false },
-  { name: 'What happened', isList: true },
+  { name: 'Chat', value: false },
+  { name: 'What happened', value: true },
 ];
 
 // A narrow screen has room for a bar only, so the choices open over the page.
@@ -43,18 +44,8 @@ export function Sidebar({ state, status, isListOpen, onOpen, onView }: Readonly<
           <use href="#wordmark" />
         </svg>
       </h1>
-      <div class="my-2 flex rounded-lg bg-soft p-0.75 text-note lg:hidden">
-        {views.map(({ name, isList }) => (
-          <button
-            key={name}
-            type="button"
-            class="min-h-9 rounded-md px-3 text-muted aria-pressed:bg-pick aria-pressed:font-semibold aria-pressed:text-ink"
-            aria-pressed={isList === isListOpen}
-            onClick={() => onView(isList)}
-          >
-            {name}
-          </button>
-        ))}
+      <div class="my-2 lg:hidden">
+        <Segments options={views} value={isListOpen} onChange={onView} />
       </div>
       <div
         ref={menu}

@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 
+import { Segments } from '#components/segments';
 import type { State } from '#page/state';
 import { groupCalls } from '#page/turns';
 import { isFailed } from '#shared/call';
@@ -12,8 +13,8 @@ export function CallList({ state, isOpen }: Readonly<{ state: State; isOpen: boo
   const failed = turns.filter((turn) => turn.some(isFailed));
   const shown = isFailedOnly ? failed : turns;
   const filters = [
-    { name: 'All', isPicked: !isFailedOnly },
-    { name: failed.length > 0 ? `Failed ${failed.length}` : 'Failed', isPicked: isFailedOnly },
+    { name: 'All', value: false },
+    { name: failed.length > 0 ? `Failed ${failed.length}` : 'Failed', value: true },
   ];
 
   return (
@@ -26,19 +27,7 @@ export function CallList({ state, isOpen }: Readonly<{ state: State; isOpen: boo
           <h2 id="calls-title" class="text-base font-semibold">
             What happened
           </h2>
-          <div class="flex rounded-lg bg-soft p-0.75 text-note">
-            {filters.map(({ name, isPicked }, index) => (
-              <button
-                key={index}
-                type="button"
-                class="min-h-9 rounded-md px-3 text-muted tabular-nums aria-pressed:bg-pick aria-pressed:font-semibold aria-pressed:text-ink lg:min-h-8"
-                aria-pressed={isPicked}
-                onClick={() => setIsFailedOnly(index === 1)}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
+          <Segments options={filters} value={isFailedOnly} onChange={setIsFailedOnly} />
         </div>
         {shown.length === 0 && (
           <p class="text-note text-muted">
