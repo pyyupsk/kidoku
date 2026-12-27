@@ -64,7 +64,7 @@
       },
       "peerDependencies": {
         "ai": "^7.0.0",
-        "kidoku": "*",
+        "kidoku": ">=0.1.0",
       },
     },
     "packages/create-kidoku": {
