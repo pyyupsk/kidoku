@@ -31,6 +31,7 @@
   ],
   "type": "module",
   "imports": {
+    "#components/*": "./src/components/*.tsx",
     "#*": "./src/*.ts"
   },
   "exports": {
@@ -44,7 +45,7 @@
   },
   "scripts": {
     "build": "tsdown && publint --strict",
-    "test": "vitest run",
+    "test": "tsdown && vitest run",
     "typecheck": "tsc"
   },
   "dependencies": {
@@ -56,6 +57,8 @@
     "cf": "1.4.0",
     "hono": "5.0.6",
     "kidoku": "workspace:*",
+    "playwright": "1.65.2",
+    "preact": "11.3.0",
     "publint": "0.3.25",
     "tsdown": "0.23.12",
     "vite": "^8.4.6",

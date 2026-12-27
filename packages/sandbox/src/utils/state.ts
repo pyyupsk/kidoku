@@ -1,0 +1,72 @@
+import type { ChatMessage } from './message';
+
+export type People = { customer: string; group: string };
+
+export type State = People & {
+  current: string;
+  messages: ChatMessage[];
+  unread: Record<string, number>;
+};
+
+export type Change =
+  | ({ type: 'connect' } & People)
+  | { type: 'message'; message: ChatMessage }
+  | { type: 'open'; chat: string }
+  | { type: 'hideQuickReply' };
+
+export const empty: State = { customer: '', group: '', current: '', messages: [], unread: {} };
+
+// The empty group leaves the list when the bot writes to another one.
+export function listChats({ customer, group, messages }: State) {
+  const others = new Set(messages.map(({ chat }) => chat));
+  others.delete(customer);
+
+  return [customer, ...(others.size > 0 ? others : [group])];
+}
+
+export function nameChat(state: State, chat: string) {
+  if (chat === state.customer) {
+    return 'Customer';
+  }
+
+  const name = chat.startsWith('U') ? 'Person' : 'Staff';
+
+  return listChats(state).length > 2 ? `${name} …${chat.slice(-4)}` : name;
+}
+
+function open(state: State, chat: string): State {
+  return { ...state, current: chat, unread: { ...state.unread, [chat]: 0 } };
+}
+
+function addMessage(state: State, message: ChatMessage): State {
+  const { chat } = message;
+  const added = { ...state, messages: [...state.messages, message] };
+
+  if (chat === state.current || !listChats(added).includes(state.current)) {
+    return open(added, chat);
+  }
+
+  return { ...added, unread: { ...state.unread, [chat]: (state.unread[chat] ?? 0) + 1 } };
+}
+
+export function reduce(state: State, change: Change): State {
+  switch (change.type) {
+    case 'connect': {
+      const { customer, group } = change;
+      const current = customer === state.customer ? state.current : customer;
+
+      return { ...empty, customer, group, current };
+    }
+    case 'message':
+      return addMessage(state, change.message);
+    case 'open':
+      return open(state, change.chat);
+    case 'hideQuickReply':
+      return {
+        ...state,
+        messages: state.messages.map((message) =>
+          message.chat === state.current ? { ...message, quickReply: undefined } : message,
+        ),
+      };
+  }
+}

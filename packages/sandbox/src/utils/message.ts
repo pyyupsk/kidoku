@@ -71,6 +71,15 @@ export function readMessage({ type, text, altText, contents, template, quickRepl
   };
 }
 
+type Shown = ReturnType<typeof readMessage>;
+
+export type ChatMessage = {
+  chat: string;
+  from: 'user' | 'bot' | 'error';
+  time: number;
+} & Pick<Shown, 'text'> &
+  Partial<Shown>;
+
 // What a person sends, and the text that the chat shows for it.
 export function readTap({ type, text, data, displayText }: Action) {
   switch (type) {

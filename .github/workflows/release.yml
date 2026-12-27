@@ -37,6 +37,8 @@ jobs:
         run: test "v$(jq -r .version packages/*/package.json | sort -u)" = "$GITHUB_REF_NAME"
 
       - run: bun install --frozen-lockfile
+      - run: bunx playwright install --only-shell chromium
+        working-directory: packages/sandbox
       - run: bun run check
       - run: npm publish ./packages/kidoku --dry-run
       - run: npm publish ./packages/ai --dry-run

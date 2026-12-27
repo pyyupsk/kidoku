@@ -1,34 +1,14 @@
-import { rm, writeFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-
-import { cloudflare } from '@cloudflare/vite-plugin';
-import { createServer, type ViteDevServer } from 'vite';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
-import { sandbox } from '#sandbox';
+import { startBot } from './server';
 
-const root = fileURLToPath(new URL('bot', import.meta.url));
-const secrets = `${root}/.dev.vars`;
-let server: ViteDevServer;
+let bot: Awaited<ReturnType<typeof startBot>>;
 
 beforeAll(async () => {
-  await writeFile(secrets, 'LINE_CHANNEL_ACCESS_TOKEN=token\nLINE_CHANNEL_SECRET=secret\n');
-  server = await createServer({
-    root,
-    configFile: false,
-    logLevel: 'error',
-    server: { port: 0 },
-    plugins: [cloudflare({ persistState: false }), sandbox()],
-  });
-  await server.listen();
+  bot = await startBot();
 });
 
-afterAll(async () => {
-  await server.close();
-  await rm(secrets);
-});
-
-const findUrl = (path: string) => new URL(path, server.resolvedUrls?.local[0]);
+afterAll(() => bot.stop());
 
 type Message = {
   chat: string;
@@ -39,7 +19,7 @@ type Message = {
 };
 
 function post(body: object, type = 'application/json') {
-  return fetch(findUrl('/sandbox/messages'), {
+  return fetch(bot.findUrl('/sandbox/messages'), {
     method: 'POST',
     headers: { 'content-type': type },
     body: JSON.stringify(body),
@@ -49,7 +29,7 @@ function post(body: object, type = 'application/json') {
 // Opens the chats like the page does, which first gets all the earlier messages.
 async function readStream() {
   const stop = new AbortController();
-  const response = await fetch(findUrl('/sandbox/events'), { signal: stop.signal });
+  const response = await fetch(bot.findUrl('/sandbox/events'), { signal: stop.signal });
   const chunk = await response.body?.getReader().read();
   stop.abort();
 
@@ -91,7 +71,7 @@ const waitForChat = (lines: string[], chat?: string) =>
   }, 5000);
 
 it('shows the page', async () => {
-  const response = await fetch(findUrl('/sandbox'));
+  const response = await fetch(bot.findUrl('/sandbox'));
 
   expect(response.headers.get('content-type')).toContain('text/html');
   expect(await response.text()).toContain('/sandbox/page.js');
@@ -162,7 +142,7 @@ it('has a group that the bot did not write to', async () => {
 });
 
 it('gives the page the code that draws a card', async () => {
-  const response = await fetch(findUrl('/sandbox/flex.js'));
+  const response = await fetch(bot.findUrl('/sandbox/flex.js'));
 
   expect(response.headers.get('content-type')).toContain('text/javascript');
   expect(await response.text()).toContain('flex-message');

@@ -164,6 +164,12 @@
       }
     },
     {
+      "files": ["packages/sandbox/src/hooks/**"],
+      "rules": {
+        "filename/single-dash": "off"
+      }
+    },
+    {
       "files": ["packages/kidoku/cloudflare.config.ts"],
       "rules": {
         "no-restricted-imports": "off"

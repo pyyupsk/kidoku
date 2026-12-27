@@ -1,13 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import type { readMessage } from '#utils/message';
-
-export type ChatMessage = {
-  chat: string;
-  from: 'user' | 'bot' | 'error';
-  time: number;
-} & Pick<ReturnType<typeof readMessage>, 'text'> &
-  Partial<ReturnType<typeof readMessage>>;
+import type { ChatMessage } from '#utils/message';
 
 type Listener = (message: ChatMessage) => void;
 

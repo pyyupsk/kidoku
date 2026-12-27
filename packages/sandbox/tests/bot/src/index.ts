@@ -19,6 +19,13 @@ const bot = new Bot<Env>({ plugins: [person] })
   .text('order', choices('Which size?', { S: size({ size: 'S' }) }))
   .postback(size, ({ params }) => `Size ${params.size}`)
   .text('contact', buttons('Contact us', { Call: 'tel:021234567' }))
+  .text('site', buttons('Our site', { Open: 'https://example.com/shop' }))
+  .text('silent', null)
+  .text('later', ({ push }) => {
+    push('C-other', 'for another group');
+
+    return null;
+  })
   .text('person', person.start)
   .text('chat id', ({ chat }) => chat.id)
   .text('name', async ({ event }) => {
