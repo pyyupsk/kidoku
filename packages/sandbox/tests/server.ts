@@ -10,7 +10,7 @@ const secrets = `${root}/.dev.vars`;
 
 // Runs the bot with the built plugin, because only the build has the page.
 export async function startBot() {
-  await writeFile(secrets, 'LINE_CHANNEL_ACCESS_TOKEN=token\nLINE_CHANNEL_SECRET=secret\n');
+  await writeFile(secrets, 'LINE_CHANNEL_ACCESS_TOKEN=token\nLINE_CHANNEL_SECRET=sandbox\n');
   const server = await createServer({
     root,
     configFile: false,

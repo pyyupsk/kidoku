@@ -1,4 +1,4 @@
-# The sandbox takes any text here. Write the real values before you deploy.
+# These values work only in the sandbox. Write the real values before you deploy.
 LINE_CHANNEL_ACCESS_TOKEN=sandbox
 LINE_CHANNEL_SECRET=sandbox
 STAFF_GROUP=C-staff

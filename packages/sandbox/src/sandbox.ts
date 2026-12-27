@@ -88,7 +88,7 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
     if (!secret) {
       fail(
         chat,
-        'LINE_CHANNEL_SECRET is empty. Write any text for it in .dev.vars and start again.',
+        'LINE_CHANNEL_SECRET is empty. Write LINE_CHANNEL_SECRET=sandbox in .dev.vars and start again.',
       );
 
       return;

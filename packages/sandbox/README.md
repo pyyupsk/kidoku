@@ -19,7 +19,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({ plugins: [cloudflare(), sandbox()] });
 ```
 
-Write any text for `LINE_CHANNEL_ACCESS_TOKEN` and `LINE_CHANNEL_SECRET` in `.dev.vars`. Then run `cf dev` and open the URL that it shows after "Sandbox". If your webhook is not at `/webhook`, use `sandbox({ webhook: '/your/path' })`.
+Write `sandbox` as the value of `LINE_CHANNEL_ACCESS_TOKEN` and `LINE_CHANNEL_SECRET` in `.dev.vars`. If you deploy the bot with this secret, kidoku refuses each webhook until you write the real one. Then run `cf dev` and open the URL that it shows after "Sandbox". If your webhook is not at `/webhook`, use `sandbox({ webhook: '/your/path' })`.
 
 ## What it does
 

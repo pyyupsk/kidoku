@@ -226,10 +226,21 @@ export class Bot<B extends Keys = Keys> {
 
   /** The Hono handler for the webhook. It stores the messages before it answers LINE. */
   webhook: Handler<{ Bindings: B }> = async (c) => {
+    const secret = c.env.LINE_CHANNEL_SECRET;
+
+    // Everyone knows the sample value. Only @kidoku/sandbox sets `kidokuSandbox`, and never online.
+    if (!secret || (secret === 'sandbox' && !('kidokuSandbox' in globalThis))) {
+      console.error(
+        'kidoku: LINE_CHANNEL_SECRET is empty or still "sandbox". Copy the channel secret from the LINE Developers Console.',
+      );
+
+      return c.text('The bot has no channel secret', 500);
+    }
+
     const body = await c.req.text();
     const signature = c.req.header('x-line-signature') ?? '';
 
-    if (!(await isSigned(body, c.env.LINE_CHANNEL_SECRET, signature))) {
+    if (!(await isSigned(body, secret, signature))) {
       return c.text('Invalid signature', 401);
     }
 

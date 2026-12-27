@@ -184,6 +184,7 @@ export async function startLine(chats: Chats) {
 // This runs in the Worker. It sends each call to LINE to the server above.
 export const createHook = (address: string) => `
 const send = globalThis.fetch;
+globalThis.kidokuSandbox = true; // kidoku then takes the sample secret
 
 globalThis.fetch = (input, init) => {
   const request = new Request(input, init);
