@@ -1,4 +1,6 @@
-import { action, Bot, choices } from '#bot';
+import type { messagingApi } from '@line/bot-sdk';
+
+import { action, Bot, buttons, choices, image } from '#bot';
 import { handoff } from '#handoff';
 
 // Only `tsc` reads this file. Each line marked as an error must stay one.
@@ -121,3 +123,89 @@ export const steps = new Bot()
   .text(async ({ step }) => (await step('id', () => Promise.resolve({ id: 'a' }))).id)
   // @ts-expect-error the result is a number
   .text(({ step }) => step('id', () => 1));
+
+declare const url: string;
+declare const links: Record<string, string>;
+declare const bubble: messagingApi.FlexBubble;
+
+export const messages = [
+  choices(url, links),
+  buttons(url, links),
+  buttons(`Order ${url}?`, { Web: url, [url]: 'a' }),
+  image(url),
+  image(`${url}/menu.jpg`),
+  image(`https://example.com/${url}.jpg`),
+  choices('?', { ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่: 'a' }),
+  choices('?', { 'twenty characters 🎉!': 'a' }),
+  choices('?', {
+    a: '',
+    b: '',
+    c: '',
+    d: '',
+    e: '',
+    f: '',
+    g: '',
+    h: '',
+    i: '',
+    j: '',
+    k: '',
+    l: '',
+    m: '',
+  }),
+  buttons('?', { a: '', b: '', c: '', d: '' }),
+];
+
+export const raw = new Bot()
+  .text('cards', { type: 'flex', altText: 'a', contents: { type: 'carousel', contents: [bubble] } })
+  .text('cards', () => ({
+    type: 'flex',
+    altText: 'a',
+    contents: { type: 'carousel', contents: lines.map(() => bubble) },
+  }))
+  // @ts-expect-error LINE takes 12 bubbles at most
+  .text('cards', {
+    type: 'flex',
+    altText: 'a',
+    contents: {
+      type: 'carousel',
+      contents: [
+        ...([bubble, bubble, bubble, bubble, bubble, bubble, bubble] as const),
+        ...([bubble, bubble, bubble, bubble, bubble, bubble] as const),
+      ],
+    },
+  });
+
+// @ts-expect-error LINE takes 20 characters at most
+choices('?', { 'more than 20 characters': 'a' });
+// @ts-expect-error LINE takes 20 characters at most
+buttons('?', { ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่ที่: 'a' });
+// @ts-expect-error LINE takes 4 buttons at most
+buttons('?', { a: '', b: '', c: '', d: '', e: '' });
+// @ts-expect-error LINE takes 13 buttons at most
+choices('?', {
+  a: '',
+  b: '',
+  c: '',
+  d: '',
+  e: '',
+  f: '',
+  g: '',
+  h: '',
+  i: '',
+  j: '',
+  k: '',
+  l: '',
+  m: '',
+  n: '',
+});
+// @ts-expect-error LINE needs a button
+buttons('?', {});
+// @ts-expect-error LINE needs a URL that starts with https://
+image('http://example.com/menu.jpg');
+// @ts-expect-error LINE needs a URL that starts with https://
+image('/menu.jpg');
+buttons(
+  // @ts-expect-error LINE takes 160 characters at most
+  'This text is much too long for the card, because LINE takes 160 characters at most above the buttons, and it refuses the whole message when the text has more than that.',
+  { a: 'a' },
+);

@@ -1,6 +1,6 @@
 import type { ModelMessage } from 'ai';
 import type { Context, Plugin } from 'kidoku';
-import { isCardValid, readName } from 'kidoku/card';
+import { checkLength, isCardValid, readName } from 'kidoku/card';
 
 import { type Agent, type Result, runAgent } from '#lib/agent';
 import {
@@ -45,9 +45,9 @@ type Texts = {
    * the tool gets it. Without it, the card shows the name of the tool and all of `input`.
    */
   request: Describe;
-  /** The button that allows the work, up to 20 characters. */
+  /** The button that allows the work, up to 40 characters. */
   approveButton: string;
-  /** The button that stops the work, up to 20 characters. */
+  /** The button that stops the work, up to 40 characters. */
   denyButton: string;
   /** The answer to the staff after they allow the work. */
   approved: string;
@@ -208,6 +208,10 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     expired: 'This request has ended.',
     ...texts,
   };
+
+  checkLength(says.approveButton, 40, 'approveButton');
+  checkLength(says.denyButton, 40, 'denyButton');
+
   const seen = new WeakSet<object>();
 
   // Reads the memory again, because the chat of the staff can change it while the agent works.

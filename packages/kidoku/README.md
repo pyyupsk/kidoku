@@ -102,6 +102,8 @@ new Bot<Env>()
 
 `choices` shows quick replies, which disappear after a tap. `buttons` shows a card that stays in the chat. A button with a URL or a `tel:` link opens it, and any other value goes to `.postback()`.
 
+LINE refuses a whole message when one part is too long, so the customer gets no answer. `choices` takes 13 buttons and `buttons` takes 4, with labels of up to 20 characters. The text of `buttons` has up to 160 characters, and a Flex carousel has up to 12 bubbles. TypeScript shows a mistake in the text that you write in your code. For values that only the running code knows, `choices`, `buttons` and `image` throw an error, and kidoku runs the handler again later, as for any error in a handler. A Thai letter with its marks counts as one character.
+
 `action` names the data of a button once. TypeScript then checks the button and `params` in `.postback()` against the same pattern, and a value can contain `/`. A plain string such as `'size/S'` works too, but TypeScript does not check it, and you must write `/` in a value as `%2F`.
 
 ## Remember something
@@ -318,7 +320,7 @@ Your handler can run twice if it throws, if it takes too long, or if the Worker 
 
 ## Limits
 
-- LINE allows 13 quick replies, 4 buttons on a card, 20 characters in a label and 300 in the data of a button. kidoku does not check these, so read the log if an answer does not arrive
+- LINE takes 300 characters in the data of a button and 5,000 in a text. kidoku does not check these, or the parts of your own message objects, so read the log if an answer does not arrive
 - JavaScript sorts keys that are whole numbers, so the labels `{ 40: ..., 38: ... }` show as 38, 40
 - A new message does not wait for an older one that failed, so answers can arrive out of order after LINE was down
 - A customer can get the same answer twice if the Worker stops just after LINE took a reply, and the next try comes more than a minute later

@@ -609,3 +609,10 @@ it('tells the customer when the next work after a yes is too long', async () => 
   expect(readCards(line)).toHaveLength(1);
   expect(readSent(line).at(-1)).toMatchObject({ to: 'U1', messages: [{ text: tooLong }] });
 });
+
+const createWith = (approveButton: string) => createBot([], { texts: { approveButton } });
+
+it('refuses a long button of the card when the Worker starts', () => {
+  expect(() => createWith('ที่'.repeat(40))).not.toThrow();
+  expect(() => createWith('ที่'.repeat(41))).toThrow('40 characters');
+});

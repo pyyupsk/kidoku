@@ -21,7 +21,12 @@ import type { Action } from './action';
 export { action } from './action';
 export { buttons, choices, image } from './message';
 
-type Message = string | messagingApi.Message;
+type Bubbles = { 0?: messagingApi.FlexBubble; 12?: 'LINE takes 12 bubbles at most' };
+
+type Message =
+  | string
+  | Exclude<messagingApi.Message, { type: 'flex' }>
+  | (messagingApi.FlexMessage & { contents: { contents?: Bubbles } });
 
 // The keys make TypeScript count the items of a written list, and key 5 is the error it shows.
 type Messages = Message[] & { 0?: Message; 5?: 'LINE takes five messages at most' };

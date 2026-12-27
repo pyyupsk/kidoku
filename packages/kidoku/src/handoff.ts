@@ -1,6 +1,7 @@
 import type { messagingApi } from '@line/bot-sdk';
 
 import { type Keys, readName } from '#lib/line';
+import { checkLength } from '#utils/limits';
 import { matchPath } from '#utils/pattern';
 
 import { action } from './action';
@@ -24,9 +25,9 @@ type Texts = {
    * `text` is empty when the customer sent no text, and LINE refuses a card with an empty text.
    */
   request?: (customer: { name: string; chat: string; text: string }) => messagingApi.FlexBox;
-  /** The button that starts the bot again, up to 20 characters. */
+  /** The button that starts the bot again, up to 40 characters. */
   resumeButton: string;
-  /** The button that pauses the bot again, up to 20 characters. */
+  /** The button that pauses the bot again, up to 40 characters. */
   pauseButton: string;
   /** The answer to the staff after they start the bot. */
   resumed: string;
@@ -81,6 +82,9 @@ export function handoff<B extends Keys>({
     paused: `The bot stays off for ${minutes} more minutes.`,
     ...texts,
   };
+
+  checkLength(says.resumeButton, 40, 'resumeButton');
+  checkLength(says.pauseButton, 40, 'pauseButton');
 
   return {
     async start({ env, event, chat, pushNow }) {
