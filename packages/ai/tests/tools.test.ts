@@ -90,6 +90,24 @@ it('stops when kidoku cannot save the result of a tool', async () => {
   expect(model.doGenerateCalls).toHaveLength(1);
 });
 
+it('does not send an answer that the token limit cut, and says how to fix it', async () => {
+  const line = mockLine();
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { model, bot } = createBot([shirt, { cut: '<|start|>assistant<|channel|>' }, 'Hello.']);
+
+  await openChat(bot, async ({ say }) => {
+    await say('one shirt');
+    await say('hi');
+  });
+
+  expect(readAnswers(line)).toEqual([
+    ['Sorry, I have no answer. Please ask in another way.'],
+    ['Hello.'],
+  ]);
+  expect(JSON.stringify(model.doGenerateCalls[2]?.prompt)).not.toContain('<|');
+  expect(log).toHaveBeenCalledWith(expect.stringContaining('maxOutputTokens'));
+});
+
 it('tells the model when a tool fails', async () => {
   const line = mockLine();
   order.mockImplementation(() => {

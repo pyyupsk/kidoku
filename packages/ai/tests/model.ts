@@ -5,9 +5,9 @@ const usage = {
   outputTokens: { total: 1, text: 1, reasoning: undefined },
 };
 
-type Reply = string | { tools: Record<string, object> };
+type Reply = string | { cut: string } | { tools: Record<string, object> };
 
-// Each call of the model takes the next reply. 'fail' throws, and 'stop' never ends.
+// Each call of the model takes the next reply. 'fail' throws, 'stop' never ends, and `cut` is too long.
 export function createModel(replies: Reply[]) {
   const model = new MockLanguageModelV4({
     doGenerate: async () => {
@@ -20,6 +20,15 @@ export function createModel(replies: Reply[]) {
 
       if (reply === 'stop') {
         return new Promise(() => {});
+      }
+
+      if (typeof reply === 'object' && 'cut' in reply) {
+        return {
+          content: [{ type: 'text', text: reply.cut }],
+          finishReason: { unified: 'length', raw: undefined },
+          usage,
+          warnings: [],
+        };
       }
 
       const isText = typeof reply === 'string';

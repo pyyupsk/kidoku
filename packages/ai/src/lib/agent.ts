@@ -13,7 +13,11 @@ export type Agent = {
     messages: ModelMessage[];
     abortSignal: AbortSignal;
     onStepStart: (step: { messages: ModelMessage[] }) => Promise<void>;
-    onStepEnd: (step: { response: { messages: ModelMessage[] }; text: string }) => Promise<void>;
+    onStepEnd: (step: {
+      response: { messages: ModelMessage[] };
+      text: string;
+      finishReason: string;
+    }) => Promise<void>;
   }): PromiseLike<{ text: string }>;
 };
 
@@ -37,6 +41,17 @@ export type Result = {
   requests: Request[];
   needsPerson: boolean;
 };
+
+// A cut answer can end in the middle of a promise, or show the inner format of the model.
+function readText({ text, finishReason }: { text: string; finishReason: string }) {
+  if (finishReason !== 'length') {
+    return text;
+  }
+
+  console.error('kidoku: the answer was too long and is not sent. Raise `maxOutputTokens`.');
+
+  return '';
+}
 
 const MAX_WAIT = 5 * 60_000; // an alarm of a Durable Object can run for 15 minutes
 
@@ -65,7 +80,7 @@ function startAgent(generate: Agent['generate'], messages: ModelMessage[]) {
             await save({ messages: results, text: '' });
           }
         },
-        onStepEnd: ({ response, text }) => save({ messages: response.messages, text }),
+        onStepEnd: (step) => save({ messages: step.response.messages, text: readText(step) }),
       });
       current.resolve({ messages: [], text: result.text });
     } catch (error) {

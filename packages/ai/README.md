@@ -30,6 +30,7 @@ const assistant = ai<Env>({
   agent: (env) =>
     new ToolLoopAgent({
       model: createAI({ binding: env.AI, collectLog: false })('@cf/openai/gpt-oss-120b'),
+      maxOutputTokens: 2000,
       instructions: 'You work in a shirt shop. Answer in short, plain text without Markdown.',
     }),
 });
@@ -38,6 +39,8 @@ const bot = new Bot<Env>().text('ping', 'pong').text(assistant.answer);
 ```
 
 Put `assistant.answer` last. The routes before it answer first and cost nothing. Ask for plain text in `instructions`, because LINE shows Markdown as it is.
+
+Set `maxOutputTokens`, because Workers AI stops after 256 tokens by default, and the thinking of the model counts too. kidoku does not send an answer that this limit cut. It logs an error, and the customer gets `texts.empty`.
 
 ## Change the model
 
@@ -228,7 +231,7 @@ const assistant = ai<Env>({
 
 - `memory` is how many messages the model sees again, from the customer and from the bot, and for how long after the last one. More messages cost more
 - `limit` is how many messages of one chat go to the model in that time. After that, the bot answers with `texts.limit`. A group counts as one chat
-- `texts.empty` is the answer when the model returns no text
+- `texts.empty` is the answer when the model returns no text, or when the token limit cut it
 
 ## Good to know
 

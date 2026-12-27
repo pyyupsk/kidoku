@@ -19,6 +19,7 @@ Answer in the language of the customer, in short, plain text without Markdown.
 About an order, say only what the tool returns. Find the order before a refund. If a person does not allow a refund, do not ask again.
 Call a person for complaints, or when you do not know the answer.`,
       stopWhen: isStepCount(5),
+      maxOutputTokens: 2000, // Workers AI stops at 256, and thinking counts too
       tools: {
         callPerson,
         findOrder: tool({
