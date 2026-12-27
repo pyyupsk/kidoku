@@ -3,7 +3,8 @@ import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 
 import { send, tap } from '#page/send';
-import { nameChat, type State } from '#page/state';
+import { findFailure, nameChat, type State } from '#page/state';
+import { readReasons } from '#shared/call';
 import type { Action } from '#shared/message';
 
 import { BotFace } from './bot-face';
@@ -22,13 +23,14 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
   const messages = state.messages.filter(({ chat }) => chat === current);
   const last = messages.at(-1);
   const isCustomer = current === customer;
+  const failure = findFailure(state);
   const isWaiting = isCustomer && last?.from === 'user';
   const quickReplies = last?.quickReply?.items ?? [];
 
   const scrollDown = () => list.current?.scrollTo({ top: list.current.scrollHeight });
   const handleTap = (action: Action) => void tap(current, action);
 
-  useLayoutEffect(scrollDown, [current, messages.length, isHidden]);
+  useLayoutEffect(scrollDown, [current, messages.length, failure?.id, isHidden]);
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
@@ -58,7 +60,9 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
         <h2 id="room" class="text-base font-semibold">
           {isCustomer ? 'Your bot' : nameChat(state, current)}
         </h2>
-        <output class="ms-auto text-xs text-on-sky">{isWaiting && 'Waiting for an answer'}</output>
+        <output class="ms-auto text-xs text-on-sky">
+          {isWaiting && !failure && 'Waiting for an answer'}
+        </output>
       </div>
       <div ref={list} class="min-h-0 flex-1 overflow-y-auto" role="log" aria-label="Messages">
         <ol class="flex flex-col gap-2.5 px-3 pt-2 pb-4">
@@ -83,6 +87,21 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
               onTap={handleTap}
             />
           ))}
+          {failure && (
+            <li
+              key={failure.id}
+              class="max-w-80 self-center rounded-lg bg-theirs px-3 py-2 text-note wrap-anywhere text-error transition duration-200 ease-out starting:translate-y-2 starting:opacity-0 motion-reduce:starting:translate-y-0"
+            >
+              <p class="font-semibold">
+                {failure.status
+                  ? `LINE answered ${failure.status}. The message did not arrive.`
+                  : 'The message did not arrive.'}
+              </p>
+              {readReasons(failure).map((reason) => (
+                <p key={reason}>{reason}</p>
+              ))}
+            </li>
+          )}
         </ol>
       </div>
       <div class="flex shrink-0 gap-2 overflow-x-auto px-3 pt-1 pb-3 empty:hidden">

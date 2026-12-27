@@ -38,7 +38,7 @@ The sandbox refuses a message that LINE refuses, for example a text that is too 
 
 ## Simulate a problem
 
-Select a problem above the list "What happened" to see what your bot does. It stays until you select "Nothing" or start `cf dev` again.
+Select a problem above the list "What happened" to see what your bot does. It stays until you select "No problem" or start `cf dev` again.
 
 - LINE is down: each call to LINE fails with 500
 - LINE is slow: LINE takes a message at once, but it answers after 12 seconds. A bot that waits less and sends the message again must not send it twice

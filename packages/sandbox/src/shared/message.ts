@@ -63,9 +63,13 @@ function convertTemplate(template: Template) {
   };
 }
 
-export function readMessage({ type, text, altText, contents, template, quickReply }: LineMessage) {
+export const readText = ({ type, text, altText }: LineMessage) => text ?? altText ?? `[${type}]`;
+
+export function readMessage(message: LineMessage) {
+  const { type, contents, template, quickReply } = message;
+
   return {
-    text: text ?? altText ?? `[${type}]`,
+    text: readText(message),
     card: type === 'flex' ? contents : template && convertTemplate(template),
     quickReply,
   };

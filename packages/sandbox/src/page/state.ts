@@ -1,4 +1,4 @@
-import type { Call } from '#shared/call';
+import { type Call, isFailed } from '#shared/call';
 import type { ChatMessage } from '#shared/message';
 import type { Problem } from '#shared/problem';
 
@@ -46,6 +46,19 @@ export function nameChat(state: State, chat: string) {
   const name = chat.startsWith('U') ? 'Person' : 'Staff';
 
   return listChats(state).length > 2 ? `${name} …${chat.slice(-4)}` : name;
+}
+
+// The last message of the bot to the open chat, when LINE did not take it.
+export function findFailure({ calls, messages, current }: State) {
+  const last = messages.findLast(({ chat }) => chat === current);
+  const call = calls.findLast(
+    ({ kind, chat }) => chat === current && (kind === 'reply' || kind === 'push'),
+  );
+
+  // LINE answers 409 when it took the same message before.
+  return call && isFailed(call) && call.status !== 409 && call.time > (last?.time ?? 0)
+    ? call
+    : undefined;
 }
 
 function open(state: State, chat: string): State {

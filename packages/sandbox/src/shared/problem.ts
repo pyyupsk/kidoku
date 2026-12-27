@@ -1,5 +1,5 @@
 export const PROBLEMS = {
-  none: { name: 'Nothing', hint: 'LINE works.' },
+  none: { name: 'No problem', hint: '' },
   down: { name: 'LINE is down', hint: 'Each call to LINE fails with 500.' },
   slow: {
     name: 'LINE is slow',

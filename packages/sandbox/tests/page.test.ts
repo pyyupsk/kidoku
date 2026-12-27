@@ -42,6 +42,10 @@ const waitForFocus = () =>
     ).toBe(true),
   );
 
+// How far the chat is from its end.
+const readRest = () =>
+  chat().evaluate((list) => list.scrollHeight - list.scrollTop - list.clientHeight);
+
 // This test is first, because the others share its customer.
 it('asks for a first message, then shows the answer', async () => {
   await chat().getByText('Say something to your bot.').waitFor();
@@ -98,8 +102,12 @@ it('lists what happened and shows the data of a call', async () => {
   const rows = log.getByRole('listitem');
 
   expect(await rows.nth(0).innerText()).toMatch(/Reply to Customer\s+200/);
-  expect(await rows.nth(1).innerText()).toMatch(/400\s+Invalid reply token/);
+  expect(await rows.nth(1).innerText()).toMatch(/400\s+late\s[^]*Invalid reply token/);
   expect(await rows.nth(2).innerText()).toMatch(/Text from Customer\s+200/);
+
+  // Each row shows what it carries before it opens.
+  expect(await rows.nth(0).locator('summary').innerText()).toContain('LINE answered 400');
+  expect(await rows.nth(2).locator('summary').innerText()).toContain('late');
 
   await rows.nth(1).locator('summary').click();
   await rows.nth(1).getByText('"replyToken": "used"').waitFor();
@@ -115,6 +123,30 @@ it('says which part of a message LINE refuses', async () => {
   );
 });
 
+it('shows in the chat why LINE refused the answer, until the next answer', async () => {
+  await page.setViewportSize({ width: 390, height: 300 });
+  const reason = chat().getByText('messages[1].text: Length must be between 0 and 5000');
+  await say('ping');
+  await reason.waitFor({ state: 'detached' });
+
+  await say('long');
+  await reason.waitFor();
+  await vi.waitFor(async () => expect(await readRest()).toBeLessThan(2));
+  expect(await page.getByText('Waiting for an answer').count()).toBe(0);
+
+  await say('ping');
+  await reason.waitFor({ state: 'detached' });
+});
+
+it('does not say that a message failed when LINE took it before', async () => {
+  await say('again');
+  await message('LINE answered 200, 409').waitFor();
+
+  await person(/gain/).click();
+  await message('once').waitFor();
+  expect(await chat().getByText('did not arrive').count()).toBe(0);
+});
+
 it('simulates a problem and says so until it ends', async () => {
   const problem = page.getByRole('combobox', { name: 'Simulate' });
   await problem.selectOption('LINE is down');
@@ -125,7 +157,7 @@ it('simulates a problem and says so until it ends', async () => {
   await page.reload();
   await page.getByRole('banner').getByText('LINE is down').waitFor();
 
-  await problem.selectOption('Nothing');
+  await problem.selectOption('No problem');
   await page.getByText('Connected', { exact: true }).waitFor();
   expect(await problem.inputValue()).toBe('none');
 });
@@ -151,9 +183,7 @@ it('goes back to the end of the chat from the list on a phone', async () => {
   await person(/Customer/).click();
 
   await waitForFocus();
-  expect(
-    await chat().evaluate((list) => list.scrollHeight - list.scrollTop - list.clientHeight),
-  ).toBeLessThan(2);
+  expect(await readRest()).toBeLessThan(2);
 });
 
 it('keeps the focus on a person when a message arrives', async () => {

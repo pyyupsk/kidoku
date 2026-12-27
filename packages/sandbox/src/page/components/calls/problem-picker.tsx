@@ -24,7 +24,7 @@ export function ProblemPicker({ problem }: Readonly<{ problem: Problem }>) {
           </option>
         ))}
       </select>
-      <p id="problem-hint" class="mt-1 text-muted">
+      <p id="problem-hint" class="mt-1 text-muted empty:hidden">
         {PROBLEMS[problem].hint}
       </p>
     </div>

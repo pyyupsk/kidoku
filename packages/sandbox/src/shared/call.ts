@@ -1,3 +1,5 @@
+import { type LineMessage, readText } from './message';
+
 export type Call = {
   id: number;
   kind: 'text' | 'tap' | 'reply' | 'push' | 'name' | 'check' | 'loading' | 'other';
@@ -28,4 +30,22 @@ export function readReasons({ response }: Call) {
       message,
     ]
   );
+}
+
+type Sent = {
+  events?: { message?: { text?: string }; postback?: { data?: string } }[];
+  messages?: unknown;
+};
+
+// The words that a call carries. A bot can send anything as its messages.
+export function readPreview({ request }: Call) {
+  const { events = [], messages } = (request ?? {}) as Sent;
+  const sent = Array.isArray(messages) ? (messages as (LineMessage | null)[]) : [];
+
+  return [
+    ...events.map(({ message, postback }) => message?.text ?? postback?.data),
+    ...sent.map((message) => message && readText(message)),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
