@@ -130,7 +130,7 @@ const assistant = ai<Env>({
     new ToolLoopAgent({
       model: createModel(env),
       instructions:
-        'You work in a shirt shop. If a person does not allow a refund, do not ask again.',
+        'You work in a shirt shop. If a person did not allow a refund, use the tool again only when the customer asks for it again or gives a reason.',
       tools: {
         refund: tool({
           description: 'Pays money back to this customer.',
@@ -151,7 +151,7 @@ const bot = new Bot<Env>({ plugins: [assistant] }).text(assistant.answer);
 
 With `staff`, the request goes to that chat, and everyone in it can decide. The customer then gets the answer as a push message. If LINE refuses the request, for example because the id of the chat is wrong, the customer gets `texts.unreachable`. A person must see all of the input, so if it has more than about 20,000 characters, kidoku asks nobody, logs the name of the tool, and the customer gets `texts.tooLong`. Without `staff`, the customer decides, and in a group only the member who asked.
 
-When a person does not allow the work, the tool does not run. If the customer said no, they get `texts.notDone`, and the model does not run until they write again. If your staff said no, the model learns that and answers the customer in its own words. If it then returns no text, or asks for the same tool again, the customer gets `texts.notDone`. The model can still ask for another tool. kidoku also writes in the memory of the chat which work your staff did not allow, so that the model asks again only for a new reason. Your customers do not see this note. If the model then asks for the same tool within a day, kidoku drops the request and asks the model once more. If the model asks for the tool both times, your staff get a new card.
+When a person does not allow the work, the tool does not run. If the customer said no, they get `texts.notDone`, and the model does not run until they write again. If your staff said no, the model learns that and answers the customer in its own words. If it then returns no text, or asks for the same tool again, the customer gets `texts.notDone`. The model can still ask for another tool. kidoku also writes in the memory of the chat which work your staff did not allow, so that the model asks again only for a new reason. Your customers do not see this note. If the model then asks for the same tool within a day, kidoku first asks the model once more, with only the last message of the customer. If the model asks for the tool both times, your staff get a new card.
 
 A decision counts once, and a request ends after a day. The customer can keep writing in that time. While a request waits, the same customer cannot start another one for the same tool. The model learns that the first one still waits, and it answers the customer. After the decision, the model can ask again, so let the tool refuse work that is already done, for example a second refund of one order. `toolCallId` stays the same when an approved tool runs again, so send it to your payment service to pay only once.
 

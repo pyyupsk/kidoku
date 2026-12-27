@@ -130,7 +130,7 @@ it('remembers which work the staff did not allow, and does not show the note', a
   await openChat(bot, ({ tap }) => tap(readButtons(line)[1], group), 'C-staff');
   await openChat(bot, ({ say }) => say('was it paid back?'));
 
-  const note = 'the staff did not allow refund {"amount":500}';
+  const note = 'The staff did not allow refund {"amount":500}';
   const texts = model.doGenerateCalls[2]?.prompt.flatMap(({ content }) =>
     typeof content === 'string' ? [] : content.map((part) => ('text' in part ? part.text : '')),
   );
@@ -176,7 +176,10 @@ it.each([
     await say('was it paid back?');
   });
 
-  expect(model.doGenerateCalls[3]?.prompt).toEqual(model.doGenerateCalls[2]?.prompt);
+  const checked = JSON.stringify(model.doGenerateCalls[3]?.prompt);
+  expect(checked).toContain('The staff did not allow');
+  expect(checked).toContain('was it paid back?');
+  expect(checked).not.toContain('refund please');
   expect(readSent(line).flatMap(({ messages }) => messages.filter(isCard))).toHaveLength(cards);
   expect(readAnswers(line).at(-1)).toEqual([answer]);
 });

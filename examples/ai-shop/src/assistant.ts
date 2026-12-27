@@ -16,7 +16,7 @@ export const assistant = ai<Env>({
       model: createAI({ binding: env.AI, collectLog: false })('@cf/openai/gpt-oss-120b'),
       instructions: `You work in a T-shirt shop. A T-shirt costs 500 baht, in the sizes S, M and L.
 Answer in the language of the customer, in short, plain text without Markdown.
-About an order, say only what the tool returns. Find the order before a refund. If a person does not allow a refund, do not ask again.
+About an order, say only what the tool returns. Find the order before a refund. If a person did not allow a refund, use the tool again only when the customer asks for it again or gives a reason.
 Call a person for complaints, or when you do not know the answer.`,
       stopWhen: isStepCount(5),
       maxOutputTokens: 2000, // Workers AI stops at 256, and thinking counts too
