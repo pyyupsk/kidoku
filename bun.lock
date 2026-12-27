@@ -113,6 +113,9 @@
     "packages/sandbox": {
       "name": "@kidoku/sandbox",
       "version": "0.0.0",
+      "dependencies": {
+        "line-flex-message-preview": "0.2.0",
+      },
       "devDependencies": {
         "@cloudflare/vite-plugin": "^2.2.3",
         "@types/node": "26.6.12",
@@ -941,6 +944,8 @@
     "lightningcss-win32-arm64-msvc": ["lightningcss-win32-arm64-msvc@1.33.0", "", { "os": "win32", "cpu": "arm64" }, "sha512-1K+MPfLSFVpphzpdbfkhlWk6wBrTObBzS2T6db10PNOZgR9GoVsAWzwNyuhUYYbTp23j+4RrncfujZ4uAzXvwA=="],
 
     "lightningcss-win32-x64-msvc": ["lightningcss-win32-x64-msvc@1.33.0", "", { "os": "win32", "cpu": "x64" }, "sha512-OlEICDx/Xl0FqSp4bry8zFnCvGpig3Gl4gCquvYwHuqJKEC1+n9NgDniFvqHGmMv1ZkqDJrDqKKSykTDX+ehuA=="],
+
+    "line-flex-message-preview": ["line-flex-message-preview@0.2.0", "", {}, "sha512-AAY0WHiytiBsTBfolzGdGJ/IXfQi75A7W+5m4QQbKo1XwE839RQk6RrPyDa/HFU/HdnV9NAe4RUTPAu37QUPEw=="],
 
     "linkify-it": ["linkify-it@6.1.2", "", { "dependencies": { "uc.micro": "^3.0.0" } }, "sha512-cSnsAHdN6l53Dnq8OWZhivjOtShE/c39QDt891RYmA8KLN9Wt8szHE63V8Z7b2tTADnFnp5/i/Y07DHRzEUnTQ=="],
 

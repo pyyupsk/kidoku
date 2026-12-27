@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 
+import type { readMessage } from '#utils/message';
+
 export type ChatMessage = {
   chat: string;
-  from: 'customer' | 'bot' | 'error';
-  text: string;
+  from: 'user' | 'bot' | 'error';
   time: number;
-};
+} & Pick<ReturnType<typeof readMessage>, 'text'> &
+  Partial<ReturnType<typeof readMessage>>;
 
 type Listener = (message: ChatMessage) => void;
 
@@ -28,7 +30,7 @@ export function createChats() {
         listener(added);
       }
     },
-    list: (chat: string) => messages.filter((message) => message.chat === chat),
+    list: () => messages,
     watch(listener: Listener) {
       listeners.add(listener);
 

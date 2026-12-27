@@ -30,31 +30,65 @@ afterAll(async () => {
 
 const findUrl = (path: string) => new URL(path, server.resolvedUrls?.local[0]);
 
-function say(text: string) {
+type Message = {
+  chat: string;
+  from: string;
+  text: string;
+  card?: { footer: { contents: { action: object }[] } };
+  quickReply?: { items: { action: object }[] };
+};
+
+function post(body: object, type = 'application/json') {
   return fetch(findUrl('/sandbox/messages'), {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ text }),
+    headers: { 'content-type': type },
+    body: JSON.stringify(body),
   });
 }
 
-// Opens the chat like the page does, which first gets all the earlier messages.
-async function readChat() {
+// Opens the chats like the page does, which first gets all the earlier messages.
+async function readStream() {
   const stop = new AbortController();
   const response = await fetch(findUrl('/sandbox/events'), { signal: stop.signal });
   const chunk = await response.body?.getReader().read();
   stop.abort();
 
-  return new TextDecoder()
+  const [people, ...messages] = new TextDecoder()
     .decode(chunk?.value)
     .split('\n')
     .filter((line) => line.startsWith('data: '))
-    .map((line): { from: string; text: string } => JSON.parse(line.slice(6)))
-    .map(({ from, text }) => `${from}: ${text}`);
+    .map((line): unknown => JSON.parse(line.slice(6)));
+
+  return {
+    ...(people as { customer: string; group: string }),
+    messages: messages as Message[],
+  };
 }
 
-const waitForChat = (lines: string[]) =>
-  vi.waitFor(async () => expect((await readChat()).slice(-lines.length)).toEqual(lines), 5000);
+async function readChat(chat?: string) {
+  const { customer, messages } = await readStream();
+
+  return messages.filter((message) => message.chat === (chat ?? customer));
+}
+
+async function say(text: string) {
+  const { customer } = await readStream();
+
+  return post({ chat: customer, text });
+}
+
+async function tap(chat: string, action: object | undefined) {
+  return post({ chat, action });
+}
+
+const waitForChat = (lines: string[], chat?: string) =>
+  vi.waitFor(async () => {
+    const messages = await readChat(chat);
+
+    expect(messages.slice(-lines.length).map(({ from, text }) => `${from}: ${text}`)).toEqual(
+      lines,
+    );
+  }, 5000);
 
 it('shows the page', async () => {
   const response = await fetch(findUrl('/sandbox'));
@@ -65,30 +99,77 @@ it('shows the page', async () => {
 
 it('sends a message to the bot and shows the answer', async () => {
   expect((await say('ping')).status).toBe(204);
-  await waitForChat(['customer: ping', 'bot: pong']);
+  await waitForChat(['user: ping', 'bot: pong']);
 });
 
 it('shows each message of an answer', async () => {
   await say('menu');
-  await waitForChat(['customer: menu', 'bot: Today:', 'bot: [image]']);
+  await waitForChat(['user: menu', 'bot: Today:', 'bot: [image]']);
 });
 
 it('shows a push to the customer, and not a push to another chat', async () => {
   await say('push');
-  await waitForChat(['customer: push', 'bot: pushed']);
+  await waitForChat(['user: push', 'bot: pushed']);
 });
 
 it('answers a call that the bot makes itself', async () => {
   await say('name');
-  await waitForChat(['customer: name', 'bot: Customer']);
+  await waitForChat(['user: name', 'bot: Customer']);
+});
+
+it('sends a tap on a quick reply to the bot', async () => {
+  await say('order');
+  await waitForChat(['user: order', 'bot: Which size?']);
+
+  const last = (await readChat()).at(-1);
+  await tap(last?.chat ?? '', last?.quickReply?.items[0]?.action);
+
+  await waitForChat(['user: S', 'bot: Size S']);
+});
+
+it('shows buttons as a card', async () => {
+  await say('contact');
+  await waitForChat(['user: contact', 'bot: Contact us']);
+
+  const last = (await readChat()).at(-1);
+
+  expect(last?.card?.footer.contents[0]?.action).toEqual({
+    type: 'uri',
+    label: 'Call',
+    uri: 'tel:021234567',
+  });
+});
+
+it('lets the staff answer a card in their group', async () => {
+  await say('person');
+  await waitForChat(['user: person', 'bot: One moment, please. A person will answer you here.']);
+  const card = (await readChat('C-staff')).at(-1);
+
+  expect(card?.text).toBe('Customer: Wants to talk to a person');
+
+  await tap('C-staff', card?.card?.footer.contents[1]?.action);
+  await waitForChat(['bot: The bot answers this customer again.'], 'C-staff');
+
+  await say('ping');
+  await waitForChat(['user: ping', 'bot: pong']);
+});
+
+it('has a group that the bot did not write to', async () => {
+  const { group } = await readStream();
+  await post({ chat: group, text: 'chat id' });
+
+  await waitForChat(['user: chat id', `bot: ${group}`], group);
+});
+
+it('gives the page the code that draws a card', async () => {
+  const response = await fetch(findUrl('/sandbox/flex.js'));
+
+  expect(response.headers.get('content-type')).toContain('text/javascript');
+  expect(await response.text()).toContain('flex-message');
 });
 
 it('refuses a message from another website', async () => {
-  const response = await fetch(findUrl('/sandbox/messages'), {
-    method: 'POST',
-    headers: { 'content-type': 'text/plain' },
-    body: JSON.stringify({ text: 'ping' }),
-  });
+  const response = await post({ chat: 'C-staff', text: 'ping' }, 'text/plain');
 
   expect(response.status).toBe(415);
 });

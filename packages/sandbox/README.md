@@ -25,10 +25,18 @@ Write any text for `LINE_CHANNEL_ACCESS_TOKEN` and `LINE_CHANNEL_SECRET` in `.de
 
 Your bot runs as it is, with its real webhook signature and its real Durable Object. The sandbox catches each call to `api.line.me` and `api-data.line.me`, so nothing goes to your LINE account. A call to another service, such as an AI model, is real. The plugin works only in development and adds nothing to the code that you deploy.
 
-Each start of `cf dev` makes a new customer.
+The page has two people. Select one to write as that person:
+
+- Customer: the person who talks to your bot. Each start of `cf dev` makes a new one
+- Staff: a group for the bot and your staff, for example for the cards of `handoff()`. Every chat that your bot pushes to shows here. If your bot reads the id of the group from `.dev.vars`, you can write any id there, such as `STAFF_GROUP=C-staff`
+
+Text, buttons, quick replies and Flex Messages show as in LINE. A tap on a button sends its message or postback to your bot, and a link opens in a new tab.
 
 ## Limits
 
-- The page shows text only. An image or a card shows as its alternative text or its type
+- An image, a sticker or a carousel template shows as its alternative text or its type
+- A button that opens the camera, the location or a date picker does not work
 - The sandbox takes a message that LINE refuses, for example a text that is too long
-- A push to another chat does not show
+- The colors and sizes are close to LINE on a phone, but not equal. Look at an important card on a real phone too
+
+The sandbox is not a product of LINE. kidoku is not affiliated with LINE or Cloudflare.

@@ -47,6 +47,9 @@
     "test": "vitest run",
     "typecheck": "tsc"
   },
+  "dependencies": {
+    "line-flex-message-preview": "0.2.0"
+  },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.3",
     "@types/node": "26.6.12",

@@ -1,17 +1,26 @@
 import { Hono } from 'hono';
-import { Bot, image } from 'kidoku';
+import { action, Bot, buttons, choices, image } from 'kidoku';
+import { handoff } from 'kidoku/handoff';
 
 type Env = { LINE_CHANNEL_ACCESS_TOKEN: string; LINE_CHANNEL_SECRET: string };
 
-const bot = new Bot<Env>()
+const size = action('size/:size');
+const person = handoff<Env>({ staff: () => 'C-staff' });
+
+const bot = new Bot<Env>({ plugins: [person] })
   .text('ping', 'pong')
   .text('menu', ['Today:', image('https://example.com/menu.jpg')])
   .text('push', ({ chat, push }) => {
     push(chat.id, 'pushed');
-    push('C-staff', 'for the staff');
+    push('C-other', 'for another group');
 
     return null;
   })
+  .text('order', choices('Which size?', { S: size({ size: 'S' }) }))
+  .postback(size, ({ params }) => `Size ${params.size}`)
+  .text('contact', buttons('Contact us', { Call: 'tel:021234567' }))
+  .text('person', person.start)
+  .text('chat id', ({ chat }) => chat.id)
   .text('name', async ({ event }) => {
     const response = await fetch(`https://api.line.me/v2/bot/profile/${event.source?.userId}`);
     const { displayName }: { displayName: string } = await response.json();

@@ -1,23 +1,34 @@
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { createRequire } from 'node:module';
 
 import type { Plugin, ViteDevServer } from 'vite';
 
-import { type ChatMessage, createChats } from '#lib/chats';
+import { createChats } from '#lib/chats';
 import { readJson, sendJson } from '#lib/http';
 import { createHook, startLine } from '#lib/line';
-import { createTextEvent, readSecret, sendEvent } from '#lib/webhook';
+import { createEvent, readSecret, sendEvent } from '#lib/webhook';
+import { type Action, readTap } from '#utils/message';
 
 const HOOK = 'virtual:kidoku-sandbox';
 
-const FILES: Record<string, [name: string, type: string]> = {
-  '/': ['index.html', 'text/html'],
-  '/page.js': ['page.js', 'text/javascript'],
-  '/page.css': ['page.css', 'text/css'],
+// The same after each start, so it can stay in .dev.vars as the group of the staff.
+const GROUP = `C${'0'.repeat(31)}1`;
+
+const findPage = (name: string) => new URL(`page/${name}`, import.meta.url);
+
+const FILES: Record<string, [file: string | URL, type: string]> = {
+  '/': [findPage('index.html'), 'text/html'],
+  '/page.js': [findPage('page.js'), 'text/javascript'],
+  '/page.css': [findPage('page.css'), 'text/css'],
+  '/flex.js': [
+    createRequire(import.meta.url).resolve('line-flex-message-preview/bundle'),
+    'text/javascript',
+  ],
 };
 
-const toEvent = (message: ChatMessage) => `data: ${JSON.stringify(message)}\n\n`;
+const toEvent = (data: object) => `data: ${JSON.stringify(data)}\n\n`;
 
 /**
  * A Vite plugin that acts as LINE while you develop. Run `cf dev` and open `/sandbox` to chat with
@@ -38,10 +49,20 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
   const customer = `U${randomBytes(16).toString('hex')}`;
   let address = '';
 
-  async function say(server: ViteDevServer, text: string) {
-    chats.add({ chat: customer, from: 'customer', text });
+  async function send(server: ViteDevServer, chat: string, action: Action) {
+    const fail = (reason: string) => chats.add({ chat, from: 'error', text: reason });
+    const tap = readTap(action);
 
-    const fail = (reason: string) => chats.add({ chat: customer, from: 'error', text: reason });
+    if (!tap) {
+      fail(`The sandbox cannot do the action "${action.type}" yet.`);
+
+      return;
+    }
+
+    if (tap.shown) {
+      chats.add({ chat, from: 'user', text: tap.shown });
+    }
+
     const secret = await readSecret(server.config);
 
     if (!secret) {
@@ -53,7 +74,7 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
     const url = new URL(webhook, server.resolvedUrls?.local[0]);
 
     try {
-      const event = createTextEvent(customer, text, chats.createToken(customer));
+      const event = createEvent(chat, tap.content, chats.createToken(chat));
       const { status } = await sendEvent(url, secret, event);
 
       if (status !== 200) {
@@ -68,13 +89,11 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
 
   function openEvents(request: IncomingMessage, response: ServerResponse) {
     response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
-    response.write(`: the chat until now\n\n${chats.list(customer).map(toEvent).join('')}`);
+    response.write(
+      `event: people\n${toEvent({ customer, group: GROUP })}${chats.list().map(toEvent).join('')}`,
+    );
 
-    const stop = chats.watch((message) => {
-      if (message.chat === customer) {
-        response.write(toEvent(message));
-      }
-    });
+    const stop = chats.watch((message) => response.write(toEvent(message)));
     request.on('close', stop);
   }
 
@@ -83,8 +102,8 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
     const file = FILES[path];
 
     if (request.method === 'GET' && file) {
-      const [name, type] = file;
-      const content = await readFile(new URL(`page/${name}`, import.meta.url));
+      const [source, type] = file;
+      const content = await readFile(source);
       response.writeHead(200, { 'content-type': `${type}; charset=utf-8` }).end(content);
     } else if (request.method === 'GET' && path === '/events') {
       openEvents(request, response);
@@ -96,8 +115,12 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
         return;
       }
 
-      const { text } = await readJson<{ text: string }>(request);
-      await say(server, text);
+      const { chat, text, action } = await readJson<{
+        chat: string;
+        text?: string;
+        action?: Action;
+      }>(request);
+      await send(server, chat, action ?? { type: 'message', text });
       response.writeHead(204).end();
     } else {
       sendJson(response, 404, { message: 'Not found' });

@@ -5,6 +5,10 @@ import { parseEnv } from 'node:util';
 
 import { loadEnv, type ResolvedConfig } from 'vite';
 
+import type { Content } from '#utils/message';
+
+const STAFF = `U${'0'.repeat(31)}1`;
+
 // Reads the same files as `cf dev`, which skips .env when .dev.vars exists.
 export async function readSecret({ root, mode }: ResolvedConfig) {
   for (const name of [`.dev.vars.${mode}`, '.dev.vars']) {
@@ -26,16 +30,36 @@ function createId() {
   return `${time}${randomBytes(8).toString('hex')}`.toUpperCase();
 }
 
-export function createTextEvent(userId: string, text: string, replyToken: string) {
+// The first letter of an id says what it is: U, C or R.
+function createSource(chat: string) {
+  if (chat.startsWith('U')) {
+    return { type: 'user', userId: chat };
+  }
+
+  return chat.startsWith('R')
+    ? { type: 'room', roomId: chat, userId: STAFF }
+    : { type: 'group', groupId: chat, userId: STAFF };
+}
+
+export function createEvent(chat: string, content: Content, replyToken: string) {
   return {
-    type: 'message',
     mode: 'active',
     timestamp: Date.now(),
     webhookEventId: createId(),
     deliveryContext: { isRedelivery: false },
-    source: { type: 'user', userId },
+    source: createSource(chat),
     replyToken,
-    message: { type: 'text', id: String(randomInt(2 ** 47)), quoteToken: createId(), text },
+    ...(content.type === 'postback'
+      ? { type: 'postback', postback: { data: content.data } }
+      : {
+          type: 'message',
+          message: {
+            type: 'text',
+            id: String(randomInt(2 ** 47)),
+            quoteToken: createId(),
+            text: content.text,
+          },
+        }),
   };
 }
 

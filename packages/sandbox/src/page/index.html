@@ -4,29 +4,103 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>kidoku sandbox</title>
-    <link rel="icon" href="data:," />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20100%20100%22%3E%3Cpath%20fill=%22%23e2401b%22%20d=%22M50%200C80%200%20100%2024%20100%2056C100%2074%2093%2089%2081%2097Q77%20100%2072%20100H28Q23%20100%2019%2097C7%2089%200%2074%200%2056C0%2024%2020%200%2050%200Z%22/%3E%3Cpath%20fill=%22%23fbf6ee%22%20d=%22M29%2024A22%2022%200%200%201%2050%2039.44A22%2022%200%200%201%2071%2024A22%2022%200%200%201%2071%2068H29A22%2022%200%200%201%2029%2024Z%22/%3E%3Cpath%20fill=%22%231a1613%22%20d=%22M58.5%2046a12.5%2012.5%200%201%200%2025%200a12.5%2012.5%200%201%200%20-25%200Z%22/%3E%3Cpath%20fill=%22%231a1613%22%20d=%22M16.5%2046a12.5%2012.5%200%201%200%2025%200a12.5%2012.5%200%201%200%20-25%200Z%22/%3E%3C/svg%3E"
+    />
     <link rel="stylesheet" href="/sandbox/page.css" />
+    <script type="module" src="/sandbox/flex.js"></script>
     <script type="module" src="/sandbox/page.js"></script>
   </head>
   <body>
-    <main>
-      <header>
-        <h1>Customer</h1>
-        <output id="status">Connecting</output>
-      </header>
-      <ol id="messages" aria-live="polite" aria-label="Messages"></ol>
-      <form id="composer">
-        <input
-          name="text"
-          aria-label="Message"
-          placeholder="Write as the customer"
-          autocomplete="off"
-          maxlength="5000"
-          enterkeyhint="send"
-          required
+    <svg class="symbols" aria-hidden="true">
+      <symbol id="face-done" viewBox="0 0 100 100">
+        <path
+          fill="#e2401b"
+          d="M50 0C80 0 100 24 100 56C100 74 93 89 81 97Q77 100 72 100H28Q23 100 19 97C7 89 0 74 0 56C0 24 20 0 50 0Z"
         />
-        <button>Send</button>
-      </form>
+        <path
+          fill="#fbf6ee"
+          d="M29 24A22 22 0 0 1 50 39.44A22 22 0 0 1 71 24A22 22 0 0 1 71 68H29A22 22 0 0 1 29 24Z"
+        />
+        <path fill="#1a1613" d="M58.5 46a12.5 12.5 0 1 0 25 0a12.5 12.5 0 1 0 -25 0Z" />
+        <path fill="#1a1613" d="M16.5 46a12.5 12.5 0 1 0 25 0a12.5 12.5 0 1 0 -25 0Z" />
+      </symbol>
+      <symbol id="face-waiting" viewBox="0 0 100 100">
+        <path
+          fill="#e2401b"
+          d="M50 0C80 0 100 24 100 56C100 74 93 89 81 97Q77 100 72 100H28Q23 100 19 97C7 89 0 74 0 56C0 24 20 0 50 0Z"
+        />
+        <path
+          fill="#fbf6ee"
+          d="M29 24A22 22 0 0 1 50 39.44A22 22 0 0 1 71 24A22 22 0 0 1 71 68H29A22 22 0 0 1 29 24Z"
+        />
+        <path fill="#1a1613" d="M58.5 46a12.5 12.5 0 1 0 25 0a12.5 12.5 0 1 0 -25 0Z" />
+        <circle cx="29" cy="46" r="10.0" fill="none" stroke="#1a1613" stroke-width="5" />
+        <path
+          fill="none"
+          stroke="#fbf6ee"
+          stroke-width="5"
+          stroke-linecap="round"
+          d="M16 77Q26 78 31 88M84 77Q74 78 69 88"
+        />
+      </symbol>
+    </svg>
+    <header>
+      <h1>
+        <svg viewBox="0 -46 552 146" role="img" aria-label="kidoku sandbox">
+          <path
+            fill="currentColor"
+            fill-rule="evenodd"
+            d="M138 50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0ZM163 50a25 25 0 1 0 50 0a25 25 0 1 0 -50 0Z"
+          />
+          <path
+            fill="currentColor"
+            d="M0 -46h25V44L59 0h30L48 50L91 100H61L25 57V100H0ZM100 0h25V100h-25ZM213 -46h25V100h-25ZM362 -46h25V44L421 0h30L410 50L453 100H423L387 57V100H362ZM461 0h25V54a20.5 20.5 0 0 0 41 0V0h25V100h-25V94A44 44 0 0 1 461 57Z"
+          />
+          <g transform="translate(250)">
+            <path
+              fill="#e2401b"
+              d="M50 0C80 0 100 24 100 56C100 74 93 89 81 97Q77 100 72 100H28Q23 100 19 97C7 89 0 74 0 56C0 24 20 0 50 0Z"
+            />
+            <path
+              fill="#fbf6ee"
+              d="M29 24A22 22 0 0 1 50 39.44A22 22 0 0 1 71 24A22 22 0 0 1 71 68H29A22 22 0 0 1 29 24Z"
+            />
+            <path fill="#1a1613" d="M58.5 46a12.5 12.5 0 1 0 25 0a12.5 12.5 0 1 0 -25 0Z" />
+            <path fill="#1a1613" d="M16.5 46a12.5 12.5 0 1 0 25 0a12.5 12.5 0 1 0 -25 0Z" />
+          </g>
+        </svg>
+      </h1>
+      <output id="status">Connecting</output>
+    </header>
+    <main>
+      <nav aria-labelledby="people-title">
+        <h2 id="people-title">People</h2>
+        <ul id="people"></ul>
+      </nav>
+      <section class="chat" aria-labelledby="room">
+        <div class="room">
+          <svg class="face" aria-hidden="true"><use id="face" href="#face-done" /></svg>
+          <h2 id="room">Your bot</h2>
+          <output id="waiting"></output>
+        </div>
+        <ol id="messages" role="log" aria-label="Messages"></ol>
+        <div id="quick"></div>
+        <form id="composer">
+          <input
+            name="text"
+            aria-label="Message"
+            autocomplete="off"
+            maxlength="5000"
+            enterkeyhint="send"
+            required
+          />
+          <button aria-label="Send">
+            <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 15V3M4 8l5-5 5 5" /></svg>
+          </button>
+        </form>
+      </section>
     </main>
   </body>
 </html>

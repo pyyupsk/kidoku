@@ -1,16 +1,12 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
+import { type LineMessage, readMessage } from '#utils/message';
+
 import type { Chats } from './chats';
 import { readJson, sendJson } from './http';
 
-type LineMessage = { type: string; text?: string; altText?: string };
-
 type SendRequest = { replyToken?: string; to?: string; messages: LineMessage[] };
-
-function toText({ type, text, altText }: LineMessage) {
-  return text ?? altText ?? `[${type}]`;
-}
 
 async function answer(chats: Chats, request: IncomingMessage, response: ServerResponse) {
   const path = `${request.method} ${request.url?.split('?')[0]}`;
@@ -26,12 +22,14 @@ async function answer(chats: Chats, request: IncomingMessage, response: ServerRe
     }
 
     for (const message of messages) {
-      chats.add({ chat, from: 'bot', text: toText(message) });
+      chats.add({ chat, from: 'bot', ...readMessage(message) });
     }
 
     sendJson(response, 200, {});
   } else if (path.startsWith('GET /v2/bot/profile/')) {
     sendJson(response, 200, { userId: path.split('/').at(-1), displayName: 'Customer' });
+  } else if (/^GET \/v2\/bot\/(group|room)\/[^/]+\/member\//.test(path)) {
+    sendJson(response, 200, { userId: path.split('/').at(-1), displayName: 'Staff' });
   } else if (path === 'POST /v2/bot/message/validate/push') {
     sendJson(response, 200, {});
   } else if (path === 'POST /v2/bot/chat/loading/start') {
