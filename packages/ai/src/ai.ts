@@ -1,24 +1,25 @@
 import type { ModelMessage } from 'ai';
 import type { Context, Plugin } from 'kidoku';
-import { checkLength, isCardValid, readName } from 'kidoku/card';
+import { checkLength } from 'kidoku/card';
 
+import { decide, skipRepeated } from '#lib/again';
 import { type Agent, type Result, runAgent } from '#lib/agent';
 import {
-  asksAgain,
-  createRequest,
   type Describe,
   describe,
-  findRequests,
   readTap,
   type Reply,
   type Request,
+  showWork,
 } from '#lib/approval';
+import type { HandoffContext, TextContext } from '#lib/context';
+import { hold } from '#lib/hold';
 import { showLoading } from '#lib/loading';
+import { createMemory, DAY, type Turn } from '#lib/memory';
+import { dropOpen, findHeld, type Pending, setOpen } from '#lib/open';
 import { splitText } from '#utils/split';
 
 export { callPerson } from './person';
-
-type Turn = { role: 'user' | 'assistant'; content: string };
 
 type Uses = { count: number; end: number };
 
@@ -62,16 +63,10 @@ type Texts = {
   expired: string;
 };
 
-type TextContext<B> = Pick<Context<B>, 'env' | 'chat' | 'pushNow' | 'step'> & {
-  event: Extract<Context<B>['event'], { message: { type: 'text' } }>;
-};
-
 type Message<B> = {
   event: TextContext<B>['event'];
   chat: Pick<Context<B>['chat'], 'id' | 'get'>;
 };
-
-type HandoffContext<B> = Pick<Context<B>, 'env' | 'event' | 'chat' | 'pushNow'>;
 
 type Options<B> = {
   /**
@@ -100,75 +95,10 @@ type Options<B> = {
   texts?: Partial<Texts>;
 };
 
-type Pending<B> = {
-  event: TextContext<B>['event'];
-  messages: ModelMessage[];
-  approvals: string[];
-};
-
-// The last request of a member for one tool. `end` is the time when its decision was carried out.
-type Open = { id: string; end?: number; denied?: string };
-
-const openKey = (event: { source?: { userId?: string } }, tool: string) =>
-  `ai:open:${event.source?.userId}:${tool}`;
-
 type Assistant<B> = Plugin<B> & {
   /** A handler for `.text()` that answers with the agent. */
   answer: (context: TextContext<B>) => Promise<Reply>;
 };
-
-const DAY = 24 * 60;
-
-const WAITS =
-  'Not done yet. The first request already waits for the decision of a person, so this one was not sent. Do not say that it is done. Do not use this tool now. Answer the last message of the customer.';
-
-const STAFF_WAITS =
-  'The staff already have this request and did not decide yet. They can still say no. Do not use tools now. Tell the customer only this: the request is with the staff, and the answer comes after they decide. Do not promise the work. Answer other questions of the customer as usual.';
-
-const DECIDED =
-  'Not sent, because a person just decided about the first request, and the customer gets that answer. Do not use this tool now. Answer the last message of the customer.';
-
-// Says why a new request cannot go to a person now, or returns null.
-function findReason({ end, denied }: Open, since: number, isForStaff: boolean) {
-  if (!end) {
-    return { isDenied: false, text: isForStaff ? STAFF_WAITS : WAITS };
-  }
-
-  if (end > since) {
-    return { isDenied: false, text: DECIDED };
-  }
-
-  return denied ? { isDenied: true, text: `(${denied})` } : null;
-}
-
-function findHeld({ messages, approvals }: Pick<Pending<unknown>, 'messages' | 'approvals'>) {
-  return findRequests(messages).filter(({ id }) => approvals.includes(id));
-}
-
-const isFromUser = ({ role }: ModelMessage) => role === 'user';
-
-const showWork = (requests: Request[]) =>
-  requests.map(({ tool, input }) => `${tool} ${JSON.stringify(input)}`).join(', ');
-
-// Allows each request, unless `explain` gives a reason against it.
-function createAnswer<R extends { id: string }>(
-  requests: R[],
-  explain: (request: R) => string | null,
-): ModelMessage {
-  return {
-    role: 'tool',
-    content: requests.map((request) => {
-      const reason = explain(request);
-
-      return {
-        type: 'tool-approval-response',
-        approvalId: request.id,
-        approved: reason === null,
-        ...(reason !== null && { reason }),
-      };
-    }),
-  };
-}
 
 /**
  * Answers messages with an agent of the AI SDK. It remembers the last messages of each chat.
@@ -212,18 +142,9 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
   checkLength(says.approveButton, 40, 'approveButton');
   checkLength(says.denyButton, 40, 'denyButton');
 
+  const turns = createMemory(memory);
+  const isForStaff = Boolean(staff);
   const seen = new WeakSet<object>();
-
-  // Reads the memory again, because the chat of the staff can change it while the agent works.
-  async function remember(chat: Context<B>['chat'], ...added: Turn[]) {
-    const turns = [...((await chat.get<Turn[]>('ai:turns')) ?? []), ...added];
-    const last = turns.slice(Math.max(0, turns.length - memory.messages));
-
-    // Some models want the user to speak first.
-    await chat.set('ai:turns', last[0]?.role === 'assistant' ? last.slice(1) : last, {
-      minutes: memory.minutes,
-    });
-  }
 
   function ask(
     { env, event, chat, step }: Omit<TextContext<B>, 'pushNow'>,
@@ -251,20 +172,14 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     );
   }
 
+  const tools = { ask, says, isForStaff };
+
   function callStaff(context: HandoffContext<B>) {
     if (!handoff) {
       throw new Error('kidoku: the agent called a person, but ai() has no `handoff`.');
     }
 
     return handoff.start(context);
-  }
-
-  async function setOpen(chat: Pick<Context<B>['chat'], 'set'>, pending: Pending<B>, open: Open) {
-    await Promise.all(
-      findHeld(pending).map(({ tool }) =>
-        chat.set(openKey(pending.event, tool), open, { minutes: DAY }),
-      ),
-    );
   }
 
   async function endRequest(
@@ -280,121 +195,11 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
 
     if (denied) {
       // Only the model reads this. Without it, many models ask again when the customer writes.
-      await remember(chat, {
+      await turns.add(chat, {
         role: 'assistant',
         content: `(Note for me: ${denied} I ask again only if the customer gives a new reason.)`,
       });
     }
-  }
-
-  // Finds the tools whose last request is a reason to not ask a person now.
-  async function findRepeated(
-    { event, chat }: Pick<TextContext<B>, 'event' | 'chat'>,
-    requests: Request[],
-    { since, own }: { since: number; own: string[] },
-  ) {
-    const opens = await Promise.all(
-      requests.map(({ tool }) => chat.get<Open>(openKey(event, tool))),
-    );
-
-    return new Map(
-      requests.flatMap(({ tool }, index) => {
-        const open = opens[index];
-        const reason =
-          open && !own.includes(open.id) ? findReason(open, since, Boolean(staff)) : null;
-
-        return reason ? [[tool, reason] as const] : [];
-      }),
-    );
-  }
-
-  // Models ask again while the work waits, or when the customer only asks about a no of the staff.
-  async function skipRepeated(
-    context: Omit<TextContext<B>, 'pushNow'>,
-    result: Result,
-    limits: { since: number; own: string[] },
-  ): Promise<Result> {
-    const repeated = await findRepeated(context, result.requests, limits);
-
-    if (repeated.size === 0) {
-      return result;
-    }
-
-    const reasons = [...repeated.values()];
-    const again = {
-      ...context,
-      step: <T>(name: string, work: () => T | Promise<T>) => context.step(`again:${name}`, work),
-    };
-
-    if (reasons.every(({ isDenied }) => isDenied)) {
-      // The other tools of that step ran, and must not run twice.
-      if (result.messages.at(-1)?.role === 'tool') {
-        return result;
-      }
-
-      const next = await ask(again, [
-        { role: 'user', content: reasons.map(({ text }) => text).join(' ') },
-        { role: 'assistant', content: says.notDone },
-        // Without the older messages, because models repeat what they did there.
-        ...result.messages.slice(result.messages.findLastIndex(isFromUser), -1),
-      ]);
-
-      return next.requests.some(({ tool }) => repeated.has(tool))
-        ? result
-        : { ...next, text: next.text || says.notDone };
-    }
-
-    const next = await ask(again, [
-      ...result.messages,
-      createAnswer(
-        result.requests,
-        ({ tool }) =>
-          repeated.get(tool)?.text ??
-          'This was not asked yet, because of the other tool. Use this tool again now, alone.',
-      ),
-    ]);
-    const left = await findRepeated(context, next.requests, limits);
-
-    return [...left.values()].some(({ isDenied }) => !isDenied)
-      ? { ...next, requests: [], text: says.wait }
-      : { ...next, text: next.text || says.wait };
-  }
-
-  // Keeps the work of the agent until a person taps a button. Returns null if it is too long to show.
-  async function hold(
-    id: string,
-    { env, event, chat }: Pick<TextContext<B>, 'env' | 'event' | 'chat'>,
-    { messages, requests }: { messages: ModelMessage[]; requests: Request[] },
-  ) {
-    const name = (await readName(env.LINE_CHANNEL_ACCESS_TOKEN, event)) ?? `…${chat.id.slice(-4)}`;
-    const asker = { chat: chat.id, name, text: event.message.text };
-
-    const create = (request: Describe) => {
-      const created = createRequest(
-        requests,
-        { id, asker, isForStaff: Boolean(staff) },
-        { ...says, request },
-      );
-
-      return created && { card: created.card, messages: [...created.texts, created.card] };
-    };
-    const own = create(says.request);
-    const isValid =
-      !own || !texts?.request || (await isCardValid(env.LINE_CHANNEL_ACCESS_TOKEN, own.card));
-    const request = isValid ? own : create(describe);
-
-    if (!request) {
-      const tools = requests.map(({ tool }) => tool).join(', ');
-      console.error(`kidoku: the input of ${tools} is too long to show, so nobody was asked.`);
-
-      return null;
-    }
-
-    const pending: Pending<B> = { event, messages, approvals: requests.map((item) => item.id) };
-    await chat.set(`ai:pending:${id}`, pending, { minutes: DAY });
-    await setOpen(chat, pending, { id });
-
-    return request.messages;
   }
 
   async function askPerson(
@@ -408,16 +213,16 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
       throw new Error('kidoku: add the assistant to `plugins` of the bot, or its buttons fail.');
     }
 
-    const card = await hold(event.webhookEventId, context, result);
+    const card = await hold(event.webhookEventId, context, { ...result, says, isForStaff });
 
     if (!card) {
-      await remember(chat, asked, { role: 'assistant', content: says.tooLong });
+      await turns.add(chat, asked, { role: 'assistant', content: says.tooLong });
 
       return says.tooLong;
     }
 
     if (!staff) {
-      await remember(chat, asked, {
+      await turns.add(chat, asked, {
         role: 'assistant',
         content: `${says.label}: ${showWork(result.requests)}`,
       });
@@ -435,11 +240,11 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
 
     if (!isSent) {
       await chat.delete(`ai:pending:${event.webhookEventId}`);
-      await Promise.all(result.requests.map(({ tool }) => chat.delete(openKey(event, tool))));
+      await dropOpen(context, result.requests);
     }
 
     const text = isSent ? says.wait : says.unreachable;
-    await remember(chat, asked, { role: 'assistant', content: text });
+    await turns.add(chat, asked, { role: 'assistant', content: text });
 
     return text;
   }
@@ -450,35 +255,6 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     }
 
     return requests.length > 0 ? says.tooLong : text;
-  }
-
-  async function decide(
-    context: Pick<TextContext<B>, 'env' | 'chat' | 'step'>,
-    { event, messages, approvals }: Pending<B>,
-    isApproved: boolean,
-  ): Promise<Result> {
-    // The customer said no, and some models then say that the work is done.
-    if (!isApproved && !staff) {
-      return { messages, requests: [], needsPerson: false, text: says.notDone };
-    }
-
-    const reason = 'The staff did not allow this. It was not done. Tell the customer.';
-    const result = await ask({ ...context, event }, [
-      ...messages,
-      createAnswer(
-        approvals.map((id) => ({ id })),
-        () => (isApproved ? null : reason),
-      ),
-    ]);
-
-    if (isApproved) {
-      return result;
-    }
-
-    // Some models ask again after a no, or say nothing.
-    return asksAgain(result.messages, result.requests)
-      ? { ...result, requests: [], text: says.notDone }
-      : { ...result, text: result.text || says.notDone };
   }
 
   return {
@@ -493,10 +269,11 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
         return says.limit;
       }
 
-      const turns = (await chat.get<Turn[]>('ai:turns')) ?? [];
       const asked: Turn = { role: 'user', content: event.message.text };
 
-      const result = await skipRepeated(context, await ask(context, [...turns, asked]), {
+      const first = await ask(context, [...(await turns.read(chat)), asked]);
+      const result = await skipRepeated(context, first, {
+        ...tools,
         since: event.timestamp,
         own: [event.webhookEventId],
       });
@@ -509,7 +286,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
 
       if (result.needsPerson) {
         const text = await callStaff(context);
-        await remember(chat, asked, { role: 'assistant', content: text });
+        await turns.add(chat, asked, { role: 'assistant', content: text });
 
         return text;
       }
@@ -522,7 +299,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
         return says.empty;
       }
 
-      await remember(chat, asked, { role: 'assistant', content: result.text });
+      await turns.add(chat, asked, { role: 'assistant', content: result.text });
 
       return splitText(result.text);
     },
@@ -557,8 +334,12 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
 
       await customer.delete(key);
       const work = { env, event: pending.event, chat: customer, step };
-      const decided = await decide(work, pending, tap.approved);
+      const decided = await decide(work, pending, {
+        ...tools,
+        isApproved: tap.approved,
+      });
       const result = await skipRepeated(work, decided, {
+        ...tools,
         since: event.timestamp,
         own: [tap.id, event.webhookEventId],
       });
@@ -566,7 +347,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
 
       const card =
         !result.needsPerson && result.requests.length > 0
-          ? await hold(event.webhookEventId, work, result)
+          ? await hold(event.webhookEventId, work, { ...result, says, isForStaff })
           : null;
 
       if (card) {
@@ -576,7 +357,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
       const text = await findText({ ...work, pushNow }, result);
 
       if (text) {
-        await remember(customer, { role: 'assistant', content: text });
+        await turns.add(customer, { role: 'assistant', content: text });
       }
 
       const answer = text ? splitText(text) : says.empty;

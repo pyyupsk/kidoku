@@ -77,7 +77,7 @@ export const describe: Describe = ({ tool, input }) => {
 
 type Asker = { chat: string; name: string; text: string };
 
-type Says = {
+export type Says = {
   request: Describe;
   label: string;
   customer: string;
@@ -147,3 +147,6 @@ export function readTap(data: string) {
 
   return scope === SCOPE && chat && id ? { approved: decision === 'approve', chat, id } : null;
 }
+
+export const showWork = (requests: Request[]) =>
+  requests.map(({ tool, input }) => `${tool} ${JSON.stringify(input)}`).join(', ');
