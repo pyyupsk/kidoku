@@ -6,10 +6,10 @@ export const PROBLEMS = {
     hint: 'LINE takes a message at once, but it answers after 12 seconds.',
   },
   quota: {
-    name: 'No push messages left',
+    name: 'No push left',
     hint: 'Each push fails with 429. A reply still works.',
   },
-  twice: { name: 'Webhooks come twice', hint: 'Your bot gets each webhook two times.' },
+  twice: { name: 'Webhooks twice', hint: 'Your bot gets each webhook two times.' },
 };
 
 export type Problem = keyof typeof PROBLEMS;

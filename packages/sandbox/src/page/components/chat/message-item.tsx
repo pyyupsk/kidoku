@@ -11,15 +11,12 @@ type Props = {
   onTap: (action: Action) => void;
 };
 
-const clock = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
+const clock = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short' });
 
-// LINE marks only the first message in a row.
+// The first message in a row has a sharp corner on the side of its sender.
 const bubbles = {
-  user: {
-    first: 'relative bg-mine before:bubble-tail before:-right-1 before:-scale-x-100',
-    next: 'bg-mine',
-  },
-  bot: { first: 'relative bg-theirs before:bubble-tail before:-left-1', next: 'bg-theirs' },
+  user: { first: 'bg-mine rounded-se-sm', next: 'bg-mine' },
+  bot: { first: 'bg-theirs rounded-ss-sm', next: 'bg-theirs' },
 };
 
 export function MessageItem({ message, isRead, isFirst, onRender, onTap }: Readonly<Props>) {
@@ -44,7 +41,7 @@ export function MessageItem({ message, isRead, isFirst, onRender, onTap }: Reado
         <FlexCard card={card} label={text} onRender={onRender} onTap={onTap} />
       ) : (
         <p
-          class={`${bubbles[from][isFirst ? 'first' : 'next']} max-w-61.5 rounded-bubble px-3 py-2 text-message wrap-anywhere whitespace-pre-wrap`}
+          class={`rounded-bubble ${bubbles[from][isFirst ? 'first' : 'next']} max-w-61.5 px-3 py-2 text-message wrap-anywhere whitespace-pre-wrap`}
         >
           {text}
         </p>

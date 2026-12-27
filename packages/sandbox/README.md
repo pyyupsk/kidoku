@@ -32,18 +32,18 @@ The page has two people. Select one to write as that person:
 
 Text, buttons, quick replies and Flex Messages show as in LINE. A tap on a button sends its message or postback to your bot, and a link opens in a new tab.
 
-The list "What happened" shows each webhook to your bot and each call that your bot makes to LINE, with the newest first. Select one to read the data that was sent and the answer. A failed call shows its reason in red. On a narrow screen, the button "What happened" shows the list in place of the chat.
+The list "What happened" shows each webhook to your bot and each call that your bot makes to LINE, with the newest first. Select one to read the data that was sent and the answer. A failed call shows its reason in red. On a narrow screen, the button "What happened" shows the list in place of the chat, and the menu has the people and the problems.
 
 The sandbox refuses a message that LINE refuses, for example a text that is too long, a link that is not encoded or a wrong Flex Message. The rules and the reasons are the ones of LINE, except that a Flex Message has reasons of [line-flex-message-preview](https://github.com/linyiru/line-flex-message-preview).
 
 ## Simulate a problem
 
-Select a problem above the list "What happened" to see what your bot does. It stays until you select "No problem" or start `cf dev` again.
+Select a problem in the sidebar to see what your bot does. It stays until you select "No problem" or start `cf dev` again.
 
 - LINE is down: each call to LINE fails with 500
 - LINE is slow: LINE takes a message at once, but it answers after 12 seconds. A bot that waits less and sends the message again must not send it twice
-- No push messages left: each push fails with 429, as when the quota of the month is empty. A reply still works
-- Webhooks come twice: your bot gets each webhook two times with the same `webhookEventId`
+- No push left: each push fails with 429, as when the quota of the month is empty. A reply still works
+- Webhooks twice: your bot gets each webhook two times with the same `webhookEventId`
 
 ## Limits
 

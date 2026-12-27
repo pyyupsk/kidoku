@@ -1,0 +1,81 @@
+import { IconMenu2 } from '@tabler/icons-preact';
+import { useRef } from 'preact/hooks';
+
+import type { State } from '#page/state';
+import { PROBLEMS } from '#shared/problem';
+
+import { PeopleList } from './people-list';
+import { ProblemPicker } from './problem-picker';
+
+type Props = {
+  state: State;
+  status: string;
+  isListOpen: boolean;
+  onOpen: (chat: string) => void;
+  onView: (isListOpen: boolean) => void;
+};
+
+const views = [
+  { name: 'Chat', isList: false },
+  { name: 'What happened', isList: true },
+];
+
+// A narrow screen has room for a bar only, so the choices open over the page.
+export function Sidebar({ state, status, isListOpen, onOpen, onView }: Readonly<Props>) {
+  const menu = useRef<HTMLDivElement>(null);
+  const isConnected = status === 'Connected';
+  const isTrouble = isConnected && state.problem !== 'none';
+  const hasNew = Object.values(state.unread).some((count) => count > 0);
+
+  return (
+    <header class="flex shrink-0 flex-wrap items-center gap-x-2 border-b border-line bg-panel px-3 lg:w-53 lg:flex-col lg:flex-nowrap lg:items-stretch lg:border-0 lg:bg-transparent lg:pt-5 lg:pb-4">
+      <button
+        type="button"
+        class="relative -ms-2 grid size-11 place-items-center lg:hidden"
+        popovertarget="menu"
+        aria-label={hasNew ? 'Menu, new messages' : 'Menu'}
+      >
+        <IconMenu2 size={20} aria-hidden="true" />
+        {hasNew && <span class="absolute end-2.5 top-2.5 size-2 rounded-full bg-focus" />}
+      </button>
+      <h1 class="me-auto lg:mb-6 lg:px-2">
+        <svg class="h-5.25 w-20" role="img" aria-label="kidoku sandbox">
+          <use href="#wordmark" />
+        </svg>
+      </h1>
+      <div class="my-2 flex rounded-lg bg-soft p-0.75 text-note lg:hidden">
+        {views.map(({ name, isList }) => (
+          <button
+            key={name}
+            type="button"
+            class="min-h-9 rounded-md px-3 text-muted aria-pressed:bg-pick aria-pressed:font-semibold aria-pressed:text-ink"
+            aria-pressed={isList === isListOpen}
+            onClick={() => onView(isList)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <div
+        ref={menu}
+        id="menu"
+        popover="auto"
+        class="inset-y-0 h-dvh w-72 flex-col gap-6 overflow-y-auto bg-panel px-3 py-5 text-ink backdrop:bg-black/50 open:flex lg:static lg:flex lg:h-auto lg:w-auto lg:bg-transparent lg:p-0"
+      >
+        <PeopleList
+          state={state}
+          onOpen={(chat) => {
+            menu.current?.hidePopover();
+            onOpen(chat);
+          }}
+        />
+        <ProblemPicker problem={state.problem} />
+      </div>
+      <output
+        class={`basis-full pb-2 text-xs lg:mt-auto lg:basis-auto lg:px-2 lg:pt-4 lg:pb-0 ${isTrouble || !isConnected ? 'font-semibold text-error' : 'text-muted max-lg:sr-only'}`}
+      >
+        {isTrouble ? PROBLEMS[state.problem].name : status}
+      </output>
+    </header>
+  );
+}

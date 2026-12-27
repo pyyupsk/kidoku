@@ -30,7 +30,8 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
   const scrollDown = () => list.current?.scrollTo({ top: list.current.scrollHeight });
   const handleTap = (action: Action) => void tap(current, action);
 
-  useLayoutEffect(scrollDown, [current, messages.length, failure?.id, isHidden]);
+  // A problem adds a line above the chat on a narrow screen.
+  useLayoutEffect(scrollDown, [current, messages.length, failure?.id, isHidden, state.problem]);
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
@@ -52,7 +53,7 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
 
   return (
     <section
-      class={`${isHidden ? 'hidden lg:flex' : 'flex'} mx-auto min-h-0 w-full flex-1 flex-col bg-sky text-on-chat scheme-light md:max-w-102.5`}
+      class={`${isHidden ? 'hidden lg:flex' : 'flex'} mx-auto min-h-0 w-full flex-1 flex-col overflow-hidden bg-sky text-on-chat scheme-light md:max-w-102.5 lg:w-93 lg:flex-none lg:rounded-2xl`}
       aria-labelledby="room"
     >
       <div class="flex h-13 shrink-0 items-center gap-2.5 px-3.5">
@@ -90,7 +91,7 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
           {failure && (
             <li
               key={failure.id}
-              class="max-w-80 self-center rounded-lg bg-theirs px-3 py-2 text-note wrap-anywhere text-error transition duration-200 ease-out starting:translate-y-2 starting:opacity-0 motion-reduce:starting:translate-y-0"
+              class="max-w-72 self-end rounded-lg bg-theirs px-3 py-2 text-note wrap-anywhere text-error transition duration-200 ease-out starting:translate-y-2 starting:opacity-0 motion-reduce:starting:translate-y-0"
             >
               <p class="font-semibold">
                 {failure.status

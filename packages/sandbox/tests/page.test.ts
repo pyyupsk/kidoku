@@ -148,18 +148,18 @@ it('does not say that a message failed when LINE took it before', async () => {
 });
 
 it('simulates a problem and says so until it ends', async () => {
-  const problem = page.getByRole('combobox', { name: 'Simulate' });
-  await problem.selectOption('LINE is down');
-  await page.getByRole('banner').getByText('LINE is down').waitFor();
+  const problems = page.getByRole('group', { name: 'Simulate' });
+  await problems.getByText('LINE is down').click();
+  await page.getByRole('status').getByText('LINE is down').waitFor();
 
   await say('ping');
   await page.getByRole('listitem').filter({ hasText: 'Reply to Customer500' }).first().waitFor();
   await page.reload();
-  await page.getByRole('banner').getByText('LINE is down').waitFor();
+  await page.getByRole('status').getByText('LINE is down').waitFor();
 
-  await problem.selectOption('No problem');
+  await problems.getByText('No problem').click();
   await page.getByText('Connected', { exact: true }).waitFor();
-  expect(await problem.inputValue()).toBe('none');
+  expect(await problems.getByRole('radio', { name: 'No problem' }).isChecked()).toBe(true);
 });
 
 it('shows the list in place of the chat on a phone', async () => {
@@ -179,10 +179,12 @@ it('goes back to the end of the chat from the list on a phone', async () => {
   await page.getByRole('button', { name: 'What happened' }).click();
   const log = page.getByRole('region', { name: 'What happened' });
   await log.getByText('Push to').first().waitFor();
+  await page.getByRole('button', { name: 'Menu' }).click();
 
   await person(/Customer/).click();
 
   await waitForFocus();
+  expect(await page.getByRole('navigation').isVisible()).toBe(false);
   expect(await readRest()).toBeLessThan(2);
 });
 
