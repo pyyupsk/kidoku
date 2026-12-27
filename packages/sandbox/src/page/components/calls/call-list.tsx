@@ -2,15 +2,14 @@ import { useState } from 'preact/hooks';
 
 import { Segments } from '#components/segments';
 import type { State } from '#page/state';
-import { groupCalls } from '#page/turns';
-import { isFailed } from '#shared/call';
+import { groupCalls, isUnresolved } from '#page/turns';
 
 import { TurnItem } from './turn-item';
 
 export function CallList({ state, isOpen }: Readonly<{ state: State; isOpen: boolean }>) {
   const [isFailedOnly, setIsFailedOnly] = useState(false);
   const turns = groupCalls(state.calls);
-  const failed = turns.filter((turn) => turn.some(isFailed));
+  const failed = turns.filter(isUnresolved);
   const shown = isFailedOnly ? failed : turns;
   const filters = [
     { name: 'All', value: false },
@@ -32,7 +31,7 @@ export function CallList({ state, isOpen }: Readonly<{ state: State; isOpen: boo
         {shown.length === 0 && (
           <p class="text-note text-muted">
             {isFailedOnly
-              ? 'No call failed.'
+              ? 'No failed message waits for an answer.'
               : 'Each message to your bot shows here, with the calls that your bot makes for it. Select a call to read its data.'}
           </p>
         )}

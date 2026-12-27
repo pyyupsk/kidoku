@@ -51,3 +51,7 @@ export function readTurn(turn: Turn) {
 
   return { state: isFailed(first) || own.some(isFailed) ? 'failed' : 'silent' } as const;
 }
+
+// A call failed, and no answer arrived after all.
+export const isUnresolved = (turn: Turn) =>
+  turn.some(isFailed) && readTurn(turn).state !== 'answered';

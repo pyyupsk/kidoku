@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { groupCalls, readTurn, type Turn } from '#page/turns';
+import { groupCalls, isUnresolved, readTurn, type Turn } from '#page/turns';
 import type { Call } from '#shared/call';
 
 let time = 0;
@@ -61,4 +61,14 @@ it('does not count a push to another chat as the answer', () => {
   expect(readTurn([webhook('a'), call('push', { arrived: true })])).toMatchObject({
     state: 'answered',
   });
+});
+
+it('counts a failed message only until its answer arrives', () => {
+  const failed = reply('a', refused);
+  const staff = call('push', { chat: 'C-1', ...refused });
+
+  expect(isUnresolved([webhook('a'), failed])).toBe(true);
+  expect(isUnresolved([webhook('a'), failed, reply('a')])).toBe(false);
+  expect(isUnresolved([webhook('a'), staff])).toBe(true);
+  expect(isUnresolved([webhook('a')])).toBe(false);
 });
