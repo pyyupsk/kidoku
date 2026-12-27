@@ -1,14 +1,17 @@
-import { type Browser, chromium, type Page } from 'playwright';
+import { type Browser, chromium, type Page, webkit } from 'playwright';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 
 import { startBot } from './server';
+
+// CI also runs this file with `--mode webkit`, the engine of Safari.
+const engine = import.meta.env.MODE === 'webkit' ? webkit : chromium;
 
 let bot: Awaited<ReturnType<typeof startBot>>;
 let browser: Browser;
 let page: Page;
 
 beforeAll(async () => {
-  [bot, browser] = await Promise.all([startBot(), chromium.launch()]);
+  [bot, browser] = await Promise.all([startBot(), engine.launch()]);
 });
 
 afterAll(async () => {
