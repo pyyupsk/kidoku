@@ -7,7 +7,7 @@ import type { Call } from '#shared/call';
 import { type LineMessage, readMessage } from '#shared/message';
 
 import type { Chats } from './chats';
-import { checkMessages } from './check';
+import { checkMessages } from './check/messages';
 import { readJson, sendJson } from './http';
 
 // kidoku waits 10 seconds for LINE.

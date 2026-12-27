@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { checkMessages } from '#server/check';
+import { checkMessages } from '#server/check/messages';
 
 import answers from './line-answers.json';
 import { cases } from './line-cases';
