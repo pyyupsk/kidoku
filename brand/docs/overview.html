@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>kidoku brand overview</title>
+    <style>
+      @font-face {
+        font-family: Figtree;
+        src: url('../fonts/Figtree.ttf') format('truetype');
+        font-weight: 300 900;
+      }
+      :root {
+        --red: #e2401b;
+        --paper: #fbf6ee;
+        --ink: #1a1613;
+        --muted: #5c534b;
+        --line: #e8e1d6;
+        --night: #0d1117;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #fff;
+        color: var(--ink);
+        font:
+          400 17px/1.55 Figtree,
+          system-ui,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      svg,
+      img {
+        display: block;
+      }
+      .page {
+        width: 1600px;
+        padding: 96px 112px 112px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 80px;
+        margin-bottom: 56px;
+      }
+      header p {
+        width: 480px;
+        color: var(--muted);
+        font-size: 20px;
+        margin: 0;
+      }
+      section {
+        margin-top: 72px;
+      }
+      h2 {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        font-size: 17px;
+        font-weight: 400;
+        color: var(--muted);
+        margin: 0 0 40px;
+      }
+      h2::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: var(--line);
+      }
+      h3 {
+        margin: 24px 0 2px;
+        font-size: 17px;
+        font-weight: 600;
+      }
+      h3:first-child {
+        margin-top: 0;
+      }
+      .side p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 16px;
+      }
+      .idea {
+        display: grid;
+        grid-template-columns: 1fr 80px 1fr 80px 1fr;
+        align-items: center;
+        text-align: center;
+      }
+      .idea .op {
+        padding-bottom: 80px;
+        font-size: 40px;
+        color: var(--muted);
+        font-weight: 300;
+      }
+      .idea svg,
+      .idea img {
+        width: 200px;
+        height: 200px;
+        margin: 0 auto 24px;
+      }
+      .idea b {
+        display: block;
+        font-size: 20px;
+        font-weight: 600;
+      }
+      .idea small {
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 880px 1fr;
+        gap: 72px;
+        align-items: center;
+      }
+      .frames,
+      .versions,
+      .swatches {
+        display: grid;
+        gap: 28px;
+      }
+      .frames {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .versions,
+      .swatches {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .card {
+        height: 280px;
+        border-radius: 20px;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line);
+      }
+      .frames .card {
+        height: 200px;
+      }
+      .cap {
+        font-size: 15px;
+        color: var(--muted);
+        margin-top: 10px;
+      }
+      .icons {
+        display: flex;
+        align-items: flex-end;
+        gap: 44px;
+        margin-top: 44px;
+      }
+      .icons figure {
+        margin: 0;
+        display: grid;
+        justify-items: center;
+        gap: 10px;
+        font-size: 15px;
+        color: var(--muted);
+      }
+      .sw {
+        height: 190px;
+        border-radius: 20px;
+        padding: 26px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        border: 1px solid transparent;
+      }
+      .sw b {
+        font-size: 24px;
+        font-weight: 600;
+      }
+      .sw span {
+        font-size: 15px;
+      }
+      .type {
+        display: grid;
+        grid-template-columns: 560px 1fr;
+        gap: 64px;
+        align-items: center;
+      }
+      .big {
+        font-size: 300px;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: -0.02em;
+      }
+      .type h3 {
+        font-size: 30px;
+        margin: 0 0 10px;
+      }
+      .type p {
+        color: var(--muted);
+        margin: 0 0 22px;
+      }
+      .set {
+        font-size: 26px;
+        line-height: 1.6;
+      }
+      .set b {
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <img src="../wordmark.svg" height="150" alt="kidoku" />
+        <p>
+          A TypeScript framework for LINE bots on Cloudflare Workers and Hono. Never leave a
+          customer on read.
+        </p>
+      </header>
+
+      <section>
+        <h2>Idea</h2>
+        <div class="idea">
+          <div>
+            <img src="../mark-waiting.svg" alt="" /><b>A daruma with one eye</b
+            ><small>A wish, or a customer who waits</small>
+          </div>
+          <div class="op">+</div>
+          <div>
+            <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="12.5" fill="#1a1613" /></svg
+            ><b>The dot of the “i”</b><small>The message of the customer</small>
+          </div>
+          <div class="op">=</div>
+          <div>
+            <img src="../mark.svg" alt="" /><b>Two eyes</b><small>The customer got an answer</small>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Construction</h2>
+        <div class="split">
+          <svg viewBox="-14 -12 160 128" width="880" id="grid"></svg>
+          <div class="side">
+            <h3>Grid</h3>
+            <p>100 × 100 units. The daruma fills all of it, and it is as tall as the “o”.</p>
+            <h3>Face</h3>
+            <p>Two circles of radius 22, side by side, with a flat base at 68.</p>
+            <h3>Eyes</h3>
+            <p>
+              Radius 12.5, in the centers of the two circles. The dot of the “i” has the same size,
+              and the stems of the letters are as wide as the dot.
+            </p>
+            <h3>Open eye</h3>
+            <p>The same circle as a ring, 5 units thick.</p>
+            <h3>Small size</h3>
+            <p>The two lines at the mouth go away in the name and in a small icon.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Clear space</h2>
+        <div class="split">
+          <svg viewBox="-80 -126 712 306" width="880" id="space"></svg>
+          <div class="side">
+            <p>
+              H is the height of the daruma. Keep 0.5 H free on every side. The daruma is the “o” of
+              the name, 12 units from the letters on each side.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Motion</h2>
+        <div class="frames" id="frames"></div>
+      </section>
+
+      <section>
+        <h2>Versions</h2>
+        <div class="versions">
+          <div>
+            <div class="card"><img src="../wordmark.svg" width="300" alt="" /></div>
+            <div class="cap">On a light background</div>
+          </div>
+          <div>
+            <div class="card" style="background: var(--night)">
+              <img src="../wordmark-dark.svg" width="300" alt="" />
+            </div>
+            <div class="cap">On a dark background</div>
+          </div>
+          <div>
+            <div class="card" style="background: var(--paper)">
+              <img src="../wordmark-waiting.svg" width="300" alt="" />
+            </div>
+            <div class="cap">While a customer waits for an answer</div>
+          </div>
+          <div>
+            <div class="card"><img src="../mark-mono.svg" width="150" alt="" /></div>
+            <div class="cap">One color, on a light background</div>
+          </div>
+          <div>
+            <div class="card" style="background: var(--night)">
+              <img src="../mark-mono-dark.svg" width="150" alt="" />
+            </div>
+            <div class="cap">One color, on a dark background</div>
+          </div>
+          <div>
+            <div class="card"><img src="../mark.svg" width="150" alt="" /></div>
+            <div class="cap">The daruma alone, where the name already shows</div>
+          </div>
+        </div>
+        <div class="icons">
+          <figure>
+            <img src="../icon.svg" width="180" height="180" alt="" style="border-radius: 40px" />App
+            icon
+          </figure>
+          <figure>
+            <img src="../icon.svg" width="180" height="180" alt="" style="border-radius: 50%" />
+            Avatar
+          </figure>
+          <figure><img src="../mark-small.svg" width="16" height="16" alt="" />16 px</figure>
+          <figure><img src="../mark-small.svg" width="32" height="32" alt="" />32 px</figure>
+          <figure><img src="../mark-small.svg" width="48" height="48" alt="" />48 px</figure>
+        </div>
+      </section>
+
+      <section>
+        <h2>Color</h2>
+        <div class="swatches">
+          <div class="sw" style="background: var(--red); color: #fff">
+            <b>Red</b><span>#E2401B · RGB 226 64 27 · CMYK 0 72 88 11</span
+            ><span>The daruma only, not text or buttons</span>
+          </div>
+          <div class="sw" style="background: var(--paper); border-color: var(--line)">
+            <b>Paper</b><span>#FBF6EE · RGB 251 246 238 · CMYK 0 2 5 2</span
+            ><span>The face, and letters on dark</span>
+          </div>
+          <div class="sw" style="background: var(--ink); color: var(--paper)">
+            <b>Ink</b><span>#1A1613 · RGB 26 22 19 · CMYK 0 15 27 90</span
+            ><span>The eyes, and letters on light</span>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Typography</h2>
+        <div class="type">
+          <div class="big">Aa</div>
+          <div>
+            <h3>Figtree</h3>
+            <p>
+              Erik Kennedy, SIL Open Font License. For pictures with text, such as the social
+              picture: headings in SemiBold, other text in Medium. The letters of the name are
+              drawn, so do not type them in a font.
+            </p>
+            <div class="set">
+              <b>Never leave a customer on read.</b
+              ><br />ABCDEFGHIJKLMNOPQRSTUVWXYZ<br />abcdefghijklmnopqrstuvwxyz 0123456789
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <script>
+      const RED = '#e2401b';
+      const PAPER = '#fbf6ee';
+      const INK = '#1a1613';
+      const BODY =
+        'M50 0C80 0 100 24 100 56C100 74 93 89 81 97Q77 100 72 100H28Q23 100 19 97C7 89 0 74 0 56C0 24 20 0 50 0Z';
+      const FACE =
+        'M29 24A22 22 0 0 1 50 39.44A22 22 0 0 1 71 24A22 22 0 0 1 71 68H29A22 22 0 0 1 29 24Z';
+      const MOUTH = 'M16 77Q26 78 31 88M84 77Q74 78 69 88';
+      // The bowl of the "d" has a hole, so it is a path of its own, as in wordmark.svg.
+      const BOWL =
+        'M138 50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0ZM163 50a25 25 0 1 0 50 0a25 25 0 1 0 -50 0Z';
+      const LETTERS =
+        'M0 -46h25V44L59 0h30L48 50L91 100H61L25 57V100H0ZM100 0h25V100h-25ZM213 -46h25V100h-25ZM362 -46h25V44L421 0h30L410 50L453 100H423L387 57V100H362ZM461 0h25V54a20.5 20.5 0 0 0 41 0V0h25V100h-25V94A44 44 0 0 1 461 57Z';
+
+      const show = (id, html) => {
+        document.getElementById(id).innerHTML = html;
+      };
+      const eye = (x) => `<circle cx="${x}" cy="46" r="12.5" fill="${INK}"/>`;
+      const ring = `<circle cx="29" cy="46" r="10" fill="none" stroke="${INK}" stroke-width="5"/>`;
+      const name = (daruma) =>
+        `<path fill="${INK}" fill-rule="evenodd" d="${BOWL}"/><path fill="${INK}" d="${LETTERS}"/><g transform="translate(250)">${daruma}</g>`;
+      const daruma = (left) =>
+        `<path fill="${RED}" d="${BODY}"/><path fill="${PAPER}" d="${FACE}"/>${eye(71)}${left}`;
+
+      // Construction
+      const guide = (x1, y1, x2, y2) =>
+        `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#b8ada0" stroke-width=".35" stroke-dasharray="1.6 1.6"/>`;
+      const text = (x, y, words, size = 3.1, anchor = 'start') =>
+        `<text x="${x}" y="${y}" font-size="${size}" fill="#5c534b" text-anchor="${anchor}">${words}</text>`;
+      const point = (x, y) =>
+        `<rect x="${x - 0.9}" y="${y - 0.9}" width="1.8" height="1.8" fill="${INK}"/>`;
+      const line = `fill="none" stroke="${INK}" stroke-width=".6"`;
+      const rows = [
+        [0, 'Top, 0'],
+        [46, 'Eyes, 46'],
+        [68, 'Base of the face, 68'],
+        [100, 'Base, 100'],
+      ];
+      show(
+        'grid',
+        `<path fill="${RED}" fill-opacity=".1" d="${BODY}"/><path fill="#fff" d="${FACE}"/>` +
+          rows.map(([y, words]) => guide(-10, y, 112, y) + text(114, y + 1.1, words)).join('') +
+          [0, 29, 71, 100]
+            .map((x) => guide(x, -8, x, 107) + text(x, 112, x, 3.1, 'middle'))
+            .join('') +
+          [29, 71]
+            .map(
+              (x) =>
+                `<circle cx="${x}" cy="46" r="22" fill="none" stroke="${RED}" stroke-width=".4" stroke-dasharray="1.6 1.2"/>` +
+                `<circle cx="${x}" cy="46" r="12.5" fill="${INK}" fill-opacity=".1"/><circle cx="${x}" cy="46" r="12.5" ${line}/>`,
+            )
+            .join('') +
+          `<path d="${BODY}" ${line}/><path d="${FACE}" ${line}/>` +
+          `<path d="${MOUTH}" fill="none" stroke="${INK}" stroke-opacity=".25" stroke-width="5" stroke-linecap="round"/>` +
+          [29, 71].map((x) => point(x, 46)).join('') +
+          text(29, 41.5, 'r 12.5', 3, 'middle') +
+          text(50, 21, 'r 22', 3, 'middle'),
+      );
+
+      // Clear space
+      const measure = (d) => `<path d="${d}" stroke="#5c534b" stroke-width="1.2" fill="none"/>`;
+      show(
+        'space',
+        `<path fill="#f3ebdf" d="M-50 -96H602V150H-50Z"/><path fill="#fff" d="M0 -46H552V100H0Z"/>` +
+          name(daruma(eye(29))) +
+          measure('M-50 27H0M-50 21v12M0 21v12M276 -96V-46M270 -96h12M270 -46h12') +
+          measure('M576 0V100M570 0h12M570 100h12') +
+          text(-25, 17, '0.5 H', 13, 'middle') +
+          text(288, -66, '0.5 H', 13) +
+          text(588, 55, 'H', 13),
+      );
+
+      // Motion: the poses of motion.svg at 0, 24, 50 and 100% of the time
+      const dot = (x, y) => `<circle cx="${112.5 + x}" cy="${-27 + y}" r="12.5" fill="${INK}"/>`;
+      const poses = [
+        ['A message comes', daruma(ring), dot(0, 0)],
+        ['It jumps', daruma(ring), dot(66.6, -34)],
+        [
+          'It lands, and the daruma rocks',
+          `<g transform="rotate(-11 50 100)">${daruma(eye(29))}</g>`,
+          '',
+        ],
+        ['The customer has an answer', daruma(eye(29)), ''],
+      ];
+      show(
+        'frames',
+        poses
+          .map(
+            ([words, body, message]) =>
+              `<div><div class="card"><svg viewBox="0 -78 552 186" width="250">${name(body)}${message}</svg></div><div class="cap">${words}</div></div>`,
+          )
+          .join(''),
+      );
+    </script>
+  </body>
+</html>
