@@ -36,6 +36,15 @@ The list "What happened" shows each webhook to your bot and each call that your 
 
 The sandbox refuses a message that LINE refuses, for example a text that is too long, a link that is not encoded or a wrong Flex Message. The rules and the reasons are the ones of LINE, except that a Flex Message has reasons of [line-flex-message-preview](https://github.com/linyiru/line-flex-message-preview).
 
+## Simulate a problem
+
+Select a problem above the list "What happened" to see what your bot does. It stays until you select "Nothing" or start `cf dev` again.
+
+- LINE is down: each call to LINE fails with 500
+- LINE is slow: LINE takes a message at once, but it answers after 12 seconds. A bot that waits less and sends the message again must not send it twice
+- No push messages left: each push fails with 429, as when the quota of the month is empty. A reply still works
+- Webhooks come twice: your bot gets each webhook two times with the same `webhookEventId`
+
 ## Limits
 
 - An image, a sticker or a carousel template shows as its alternative text or its type

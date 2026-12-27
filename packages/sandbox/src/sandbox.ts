@@ -10,6 +10,9 @@ import { readJson, sendJson } from '#lib/http';
 import { createHook, startLine } from '#lib/line';
 import { createEvent, readSecret, sendWebhook } from '#lib/webhook';
 import { type Action, readTap } from '#utils/message';
+import { isProblem } from '#utils/problem';
+
+type Body = { chat: string; text?: string; action?: Action; problem: string };
 
 const HOOK = 'virtual:kidoku-sandbox';
 
@@ -73,32 +76,39 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
     }
 
     const url = new URL(webhook, server.resolvedUrls?.local[0]);
+    const event = createEvent(chat, tap.content, chats.createToken(chat));
+    const events = [event];
 
-    const request = {
-      destination: 'U-sandbox',
-      events: [createEvent(chat, tap.content, chats.createToken(chat))],
-    };
-    const call = {
-      kind: action.type === 'message' ? ('text' as const) : ('tap' as const),
-      chat,
-      path: `POST ${webhook}`,
-      time: Date.now(),
-      request,
-    };
+    if (chats.readProblem() === 'twice') {
+      events.push({ ...event, deliveryContext: { isRedelivery: true } });
+    }
 
-    try {
-      const response = await sendWebhook(url, secret, request);
-      const { status } = response;
-      chats.addCall({ ...call, status, response: (await response.text()).slice(0, 5000) });
+    for (const sent of events) {
+      const request = { destination: 'U-sandbox', events: [sent] };
+      const call = {
+        kind: action.type === 'message' ? ('text' as const) : ('tap' as const),
+        chat,
+        path: `POST ${webhook}`,
+        time: Date.now(),
+        request,
+      };
 
-      if (status !== 200) {
-        fail(
-          `${webhook} answered ${status}. LINE needs 200. Read the log of your Worker, or set the path in sandbox().`,
-        );
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- LINE sends the second one later
+        const response = await sendWebhook(url, secret, request);
+        const { status } = response;
+        // oxlint-disable-next-line no-await-in-loop -- it belongs to the request above
+        chats.addCall({ ...call, status, response: (await response.text()).slice(0, 5000) });
+
+        if (status !== 200) {
+          fail(
+            `${webhook} answered ${status}. LINE needs 200. Read the log of your Worker, or set the path in sandbox().`,
+          );
+        }
+      } catch (error) {
+        chats.addCall({ ...call, response: String(error) });
+        fail(`${webhook} did not answer. ${String(error)}`);
       }
-    } catch (error) {
-      chats.addCall({ ...call, response: String(error) });
-      fail(`${webhook} did not answer. ${String(error)}`);
     }
   }
 
@@ -121,7 +131,7 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
       response.writeHead(200, { 'content-type': `${type}; charset=utf-8` }).end(content);
     } else if (request.method === 'GET' && path === '/events') {
       openEvents(request, response);
-    } else if (request.method === 'POST' && path === '/messages') {
+    } else if (request.method === 'POST' && ['/messages', '/problem'].includes(path)) {
       // Another website can only send JSON when Vite allows it.
       if (request.headers['content-type'] !== 'application/json') {
         sendJson(response, 415, { message: 'Send JSON' });
@@ -129,12 +139,18 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
         return;
       }
 
-      const { chat, text, action } = await readJson<{
-        chat: string;
-        text?: string;
-        action?: Action;
-      }>(request);
-      await send(server, chat, action ?? { type: 'message', text });
+      const body = await readJson<Body>(request);
+
+      if (path === '/messages') {
+        await send(server, body.chat, body.action ?? { type: 'message', text: body.text });
+      } else if (isProblem(body.problem)) {
+        chats.setProblem(body.problem);
+      } else {
+        sendJson(response, 400, { message: 'This problem does not exist' });
+
+        return;
+      }
+
       response.writeHead(204).end();
     } else {
       sendJson(response, 404, { message: 'Not found' });

@@ -1,15 +1,17 @@
 import type { State } from '#utils/state';
 
 import { CallItem } from './call-item';
+import { ProblemPicker } from './problem-picker';
 
 export function CallList({ state, isOpen }: Readonly<{ state: State; isOpen: boolean }>) {
-  const { calls } = state;
+  const { calls, problem } = state;
 
   return (
     <section
       class={`${isOpen ? 'block' : 'hidden lg:block'} min-h-0 flex-1 overflow-y-auto border-line bg-panel p-3.5 lg:w-84 lg:flex-none lg:border-s`}
       aria-labelledby="calls-title"
     >
+      <ProblemPicker problem={problem} />
       <h2 id="calls-title" class="mb-2 text-note font-semibold">
         What happened
       </h2>

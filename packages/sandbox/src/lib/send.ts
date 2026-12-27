@@ -1,12 +1,18 @@
 import type { Action } from '#utils/message';
+import type { Problem } from '#utils/problem';
 
-export async function send(chat: string, body: { text: string } | { action: Action }) {
-  await fetch('/sandbox/messages', {
+async function post(path: string, body: object) {
+  await fetch(`/sandbox/${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ chat, ...body }),
+    body: JSON.stringify(body),
   });
 }
+
+export const send = (chat: string, body: { text: string } | { action: Action }) =>
+  post('messages', { chat, ...body });
+
+export const simulate = (problem: Problem) => post('problem', { problem });
 
 export async function tap(chat: string, action: Action) {
   if (action.type === 'uri') {

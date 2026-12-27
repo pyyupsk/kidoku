@@ -2,8 +2,12 @@ import { randomUUID } from 'node:crypto';
 
 import type { Call } from '#utils/call';
 import type { ChatMessage } from '#utils/message';
+import type { Problem } from '#utils/problem';
 
-type Entry = { name: 'message'; data: ChatMessage } | { name: 'call'; data: Call };
+type Entry =
+  | { name: 'message'; data: ChatMessage }
+  | { name: 'call'; data: Call }
+  | { name: 'problem'; data: { problem: Problem } };
 
 type Listener = (entry: Entry) => void;
 
@@ -15,6 +19,8 @@ export type Chats = ReturnType<typeof createChats>;
 export function createChats() {
   const entries: Entry[] = [];
   const listeners = new Set<Listener>();
+  const retryKeys = new Set<string>();
+  let problem: Problem = 'none';
   const tokens = new Map<string, { chat: string; until: number }>();
 
   function addEntry(entry: Entry) {
@@ -30,6 +36,12 @@ export function createChats() {
       addEntry({ name: 'message', data: { ...message, time: Date.now() } }),
     addCall: (call: Omit<Call, 'id'>) =>
       addEntry({ name: 'call', data: { ...call, id: entries.length } }),
+    readProblem: () => problem,
+    setProblem(next: Problem) {
+      problem = next;
+      addEntry({ name: 'problem', data: { problem } });
+    },
+    retryKeys,
     list: () => entries,
     watch(listener: Listener) {
       listeners.add(listener);

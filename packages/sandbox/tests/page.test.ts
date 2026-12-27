@@ -106,6 +106,21 @@ it('says which part of a message LINE refuses', async () => {
   );
 });
 
+it('simulates a problem and says so until it ends', async () => {
+  const problem = page.getByRole('combobox', { name: 'Simulate' });
+  await problem.selectOption('LINE is down');
+  await page.getByRole('banner').getByText('LINE is down').waitFor();
+
+  await say('ping');
+  await page.getByRole('listitem').filter({ hasText: 'Reply to Customer500' }).first().waitFor();
+  await page.reload();
+  await page.getByRole('banner').getByText('LINE is down').waitFor();
+
+  await problem.selectOption('Nothing');
+  await page.getByText('Connected', { exact: true }).waitFor();
+  expect(await problem.inputValue()).toBe('none');
+});
+
 it('shows the list in place of the chat on a phone', async () => {
   await page.setViewportSize({ width: 390, height: 800 });
   const log = page.getByRole('region', { name: 'What happened' });

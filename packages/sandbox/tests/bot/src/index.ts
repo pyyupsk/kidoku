@@ -7,6 +7,13 @@ type Env = { LINE_CHANNEL_ACCESS_TOKEN: string; LINE_CHANNEL_SECRET: string };
 const size = action('size/:size');
 const person = handoff<Env>({ staff: () => 'C-staff' });
 
+const pushAgain = () =>
+  fetch('https://api.line.me/v2/bot/message/push', {
+    method: 'POST',
+    headers: { 'x-line-retry-key': 'again' },
+    body: JSON.stringify({ to: 'C-again', messages: [{ type: 'text', text: 'once' }] }),
+  });
+
 const bot = new Bot<Env>({ plugins: [person] })
   .text('ping', 'pong')
   .text('menu', ['Today:', image('https://example.com/menu.jpg')])
@@ -32,6 +39,12 @@ const bot = new Bot<Env>({ plugins: [person] })
     push('C-other', 'a'.repeat(5001));
 
     return ['fine', 'a'.repeat(5001)];
+  })
+  .text('again', async () => {
+    const first = await pushAgain();
+    const second = await pushAgain();
+
+    return `LINE answered ${first.status}, ${second.status}`;
   })
   .text('late', async () => {
     const response = await fetch('https://api.line.me/v2/bot/message/reply', {

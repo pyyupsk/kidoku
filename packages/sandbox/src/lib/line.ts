@@ -1,5 +1,7 @@
+import { once } from 'node:events';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { setTimeout } from 'node:timers/promises';
 
 import type { Call } from '#utils/call';
 import { type LineMessage, readMessage } from '#utils/message';
@@ -8,13 +10,29 @@ import type { Chats } from './chats';
 import { checkMessages } from './check';
 import { readJson, sendJson } from './http';
 
+// kidoku waits 10 seconds for LINE.
+const SLOW = 12_000;
+
+const DOWN = { status: 500, response: { message: 'Internal server error' } };
+
 type SendRequest = { replyToken?: string; to?: string; messages: LineMessage[] };
 
 type Answer = Pick<Call, 'kind' | 'chat' | 'response'> & { status: number };
 
-function takeMessages(chats: Chats, kind: 'reply' | 'push', request: SendRequest): Answer {
+function takeMessages(
+  chats: Chats,
+  kind: 'reply' | 'push',
+  request: SendRequest,
+  retryKey = '',
+): Answer {
   const { replyToken = '', to, messages } = request;
   const chat = kind === 'push' ? to : chats.readToken(replyToken);
+  const problem = chats.readProblem();
+
+  if (problem === 'down') {
+    return { kind, chat: chat ?? undefined, ...DOWN };
+  }
+
   const refusal = checkMessages(messages);
 
   if (refusal) {
@@ -27,6 +45,23 @@ function takeMessages(chats: Chats, kind: 'reply' | 'push', request: SendRequest
     return { kind, status: 400, response: { message } };
   }
 
+  if (kind === 'push' && chats.retryKeys.has(retryKey)) {
+    return { kind, chat, status: 409, response: { message: 'The retry key is already accepted' } };
+  }
+
+  if (kind === 'push' && problem === 'quota') {
+    return {
+      kind,
+      chat,
+      status: 429,
+      response: { message: 'You have reached your monthly limit.' },
+    };
+  }
+
+  if (retryKey) {
+    chats.retryKeys.add(retryKey);
+  }
+
   chats.dropToken(replyToken);
 
   for (const message of messages) {
@@ -36,14 +71,14 @@ function takeMessages(chats: Chats, kind: 'reply' | 'push', request: SendRequest
   return { kind, chat, status: 200, response: {} };
 }
 
-function answer(chats: Chats, path: string, request: unknown): Answer {
+function answer(chats: Chats, path: string, request: unknown, retryKey?: string): Answer {
   const id = path.split('/').at(-1);
 
   switch (true) {
     case path === 'POST /v2/bot/message/reply':
       return takeMessages(chats, 'reply', request as SendRequest);
     case path === 'POST /v2/bot/message/push':
-      return takeMessages(chats, 'push', request as SendRequest);
+      return takeMessages(chats, 'push', request as SendRequest, retryKey);
     case path.startsWith('POST /v2/bot/message/validate/'): {
       const refusal = checkMessages((request as SendRequest).messages);
 
@@ -85,7 +120,7 @@ async function handle(chats: Chats, request: IncomingMessage, response: ServerRe
 
   try {
     body = request.method === 'POST' ? await readJson(request) : undefined;
-    answered = answer(chats, path, body);
+    answered = answer(chats, path, body, request.headers['x-line-retry-key']?.toString());
   } catch (error) {
     console.error('kidoku: the sandbox could not read a request to LINE.', error);
     answered = {
@@ -93,6 +128,27 @@ async function handle(chats: Chats, request: IncomingMessage, response: ServerRe
       status: 400,
       response: { message: 'The request body is not valid' },
     };
+  }
+
+  if (chats.readProblem() === 'down') {
+    answered = { ...answered, ...DOWN };
+  }
+
+  if (chats.readProblem() === 'slow') {
+    await Promise.race([setTimeout(SLOW), once(response, 'close')]);
+  }
+
+  if (response.destroyed) {
+    chats.addCall({
+      ...answered,
+      path,
+      time,
+      request: body,
+      status: undefined,
+      response: `Your bot stopped waiting. LINE was about to answer ${answered.status}.`,
+    });
+
+    return;
   }
 
   chats.addCall({ ...answered, path, time, request: body });

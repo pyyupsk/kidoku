@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 
 import { startBot } from './server';
 
@@ -10,6 +10,8 @@ beforeAll(async () => {
 
 afterAll(() => bot.stop());
 
+afterEach(() => simulate('none'));
+
 type Message = {
   chat: string;
   from: string;
@@ -18,13 +20,21 @@ type Message = {
   quickReply?: { items: { action: object }[] };
 };
 
-type Call = { kind: string; chat?: string; status: number; request?: object; response?: object };
+type Call = { kind: string; chat?: string; status?: number; request?: object; response?: object };
 
 function post(body: object, type = 'application/json') {
   return fetch(bot.findUrl('/sandbox/messages'), {
     method: 'POST',
     headers: { 'content-type': type },
     body: JSON.stringify(body),
+  });
+}
+
+function simulate(problem: string) {
+  return fetch(bot.findUrl('/sandbox/problem'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ problem }),
   });
 }
 
@@ -182,6 +192,72 @@ it('refuses a message from another website', async () => {
   const response = await post({ chat: 'C-staff', text: 'ping' }, 'text/plain');
 
   expect(response.status).toBe(415);
+});
+
+const waitForCall = (call: object) =>
+  vi.waitFor(async () => {
+    const { calls } = await readStream();
+
+    expect(calls.at(-1)).toMatchObject(call);
+  }, 14_000);
+
+it('fails each call while LINE is down, and the bot answers later', async () => {
+  await simulate('down');
+  await say('ping');
+  await waitForCall({ kind: 'reply', status: 500 });
+  expect((await readChat()).at(-1)?.from).toBe('user');
+
+  await simulate('none');
+  await waitForChat(['user: ping', 'bot: pong']);
+});
+
+it('takes a message once when LINE answers too late', { timeout: 30_000 }, async () => {
+  await simulate('slow');
+  await say('ping');
+  await waitForCall({ kind: 'reply', response: expect.stringContaining('stopped waiting') });
+
+  await simulate('none');
+  await waitForCall({ kind: 'reply', status: 400, response: { message: 'Invalid reply token' } });
+  await waitForChat(['user: ping', 'bot: pong']);
+});
+
+it('refuses a push when the quota of the month is empty', async () => {
+  await simulate('quota');
+  await say('later');
+  await waitForCall({
+    kind: 'push',
+    chat: 'C-other',
+    status: 429,
+    response: { message: 'You have reached your monthly limit.' },
+  });
+
+  await say('ping');
+  await waitForChat(['user: later', 'user: ping', 'bot: pong']);
+});
+
+it('sends each webhook twice with the same id', async () => {
+  await simulate('twice');
+  await say('ping');
+  await waitForChat(['user: ping', 'bot: pong']);
+
+  type Webhook = { events: { webhookEventId: string; deliveryContext: object }[] };
+  const { calls } = await readStream();
+  const [first, second] = calls
+    .filter(({ kind }) => kind === 'text')
+    .slice(-2)
+    .map(({ request }) => (request as Webhook).events[0]);
+
+  expect(second).toEqual({ ...first, deliveryContext: { isRedelivery: true } });
+});
+
+it('takes a push with the same retry key once', async () => {
+  await say('again');
+  await waitForChat(['user: again', 'bot: LINE answered 200, 409']);
+  expect((await readChat('C-again')).map(({ text }) => text)).toEqual(['once']);
+});
+
+it('does not know another problem', async () => {
+  expect((await simulate('toString')).status).toBe(400);
 });
 
 const reason = (index: number) => ({

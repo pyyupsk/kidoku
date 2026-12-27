@@ -6,10 +6,12 @@ import { CallList } from '#components/calls/call-list';
 import { ChatRoom } from '#components/chat/chat-room';
 import { PeopleList } from '#components/people/people-list';
 import { useChats } from '#hooks/useChats';
+import { PROBLEMS } from '#utils/problem';
 
 function App() {
   const { state, change, status } = useChats();
   const [isListOpen, setIsListOpen] = useState(false);
+  const isTrouble = status === 'Connected' && state.problem !== 'none';
   const input = useRef<HTMLInputElement>(null);
 
   return (
@@ -20,7 +22,11 @@ function App() {
             <use href="#wordmark" />
           </svg>
         </h1>
-        <output class="ms-auto text-note text-muted">{status}</output>
+        <output
+          class={`ms-auto text-note ${isTrouble ? 'font-semibold text-error' : 'text-muted'}`}
+        >
+          {isTrouble ? PROBLEMS[state.problem].name : status}
+        </output>
         <button
           type="button"
           class="flex min-h-10 items-center gap-1.5 rounded-md px-2 aria-pressed:bg-soft lg:hidden"

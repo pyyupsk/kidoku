@@ -1,5 +1,6 @@
 import type { Call } from './call';
 import type { ChatMessage } from './message';
+import type { Problem } from './problem';
 
 export type People = { customer: string; group: string };
 
@@ -7,6 +8,7 @@ export type State = People & {
   current: string;
   messages: ChatMessage[];
   calls: Call[];
+  problem: Problem;
   unread: Record<string, number>;
 };
 
@@ -14,6 +16,7 @@ export type Change =
   | ({ type: 'connect' } & People)
   | { type: 'message'; message: ChatMessage }
   | { type: 'call'; call: Call }
+  | { type: 'problem'; problem: Problem }
   | { type: 'open'; chat: string }
   | { type: 'hideQuickReply' };
 
@@ -23,6 +26,7 @@ export const empty: State = {
   current: '',
   messages: [],
   calls: [],
+  problem: 'none',
   unread: {},
 };
 
@@ -75,6 +79,8 @@ export function reduce(state: State, change: Change): State {
         ...state,
         calls: [...state.calls, change.call].toSorted((a, b) => a.time - b.time),
       };
+    case 'problem':
+      return { ...state, problem: change.problem };
     case 'open':
       return open(state, change.chat);
     case 'hideQuickReply':
