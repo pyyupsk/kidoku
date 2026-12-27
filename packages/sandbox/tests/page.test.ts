@@ -96,6 +96,16 @@ it('lists what happened and shows the data of a call', async () => {
   await rows.nth(1).getByText('"replyToken": "used"').waitFor();
 });
 
+it('says which part of a message LINE refuses', async () => {
+  await say('long');
+
+  const refused = page.getByRole('listitem').filter({ hasText: 'Reply to Customer400' }).first();
+
+  expect(await refused.innerText()).toContain(
+    'messages[1].text: Length must be between 0 and 5000',
+  );
+});
+
 it('shows the list in place of the chat on a phone', async () => {
   await page.setViewportSize({ width: 390, height: 800 });
   const log = page.getByRole('region', { name: 'What happened' });

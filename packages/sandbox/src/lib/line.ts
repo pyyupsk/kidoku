@@ -5,6 +5,7 @@ import type { Call } from '#utils/call';
 import { type LineMessage, readMessage } from '#utils/message';
 
 import type { Chats } from './chats';
+import { checkMessages } from './check';
 import { readJson, sendJson } from './http';
 
 type SendRequest = { replyToken?: string; to?: string; messages: LineMessage[] };
@@ -13,11 +14,20 @@ type Answer = Pick<Call, 'kind' | 'chat' | 'response'> & { status: number };
 
 function takeMessages(chats: Chats, kind: 'reply' | 'push', request: SendRequest): Answer {
   const { replyToken = '', to, messages } = request;
-  const chat = kind === 'push' ? to : chats.takeToken(replyToken);
+  const chat = kind === 'push' ? to : chats.readToken(replyToken);
+  const refusal = checkMessages(messages);
+
+  if (refusal) {
+    return { kind, chat: chat ?? undefined, status: 400, response: refusal };
+  }
 
   if (!chat) {
-    return { kind, status: 400, response: { message: 'Invalid reply token' } };
+    const message = kind === 'push' ? 'The request body has no `to`' : 'Invalid reply token';
+
+    return { kind, status: 400, response: { message } };
   }
+
+  chats.dropToken(replyToken);
 
   for (const message of messages) {
     chats.add({ chat, from: 'bot', ...readMessage(message) });
@@ -34,8 +44,11 @@ function answer(chats: Chats, path: string, request: unknown): Answer {
       return takeMessages(chats, 'reply', request as SendRequest);
     case path === 'POST /v2/bot/message/push':
       return takeMessages(chats, 'push', request as SendRequest);
-    case path === 'POST /v2/bot/message/validate/push':
-      return { kind: 'check', status: 200, response: {} };
+    case path.startsWith('POST /v2/bot/message/validate/'): {
+      const refusal = checkMessages((request as SendRequest).messages);
+
+      return { kind: 'check', status: refusal ? 400 : 200, response: refusal ?? {} };
+    }
     case path === 'POST /v2/bot/chat/loading/start':
       return {
         kind: 'loading',

@@ -43,9 +43,9 @@ export function createChats() {
       return token;
     },
     // LINE takes a token once.
-    takeToken(token: string) {
+    dropToken: (token: string) => tokens.delete(token),
+    readToken(token: string) {
       const found = tokens.get(token);
-      tokens.delete(token);
 
       return found && found.until > Date.now() ? found.chat : null;
     },

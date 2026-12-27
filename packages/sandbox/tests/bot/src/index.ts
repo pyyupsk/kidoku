@@ -28,6 +28,11 @@ const bot = new Bot<Env>({ plugins: [person] })
   })
   .text('person', person.start)
   .text('chat id', ({ chat }) => chat.id)
+  .text('long', ({ push }) => {
+    push('C-other', 'a'.repeat(5001));
+
+    return ['fine', 'a'.repeat(5001)];
+  })
   .text('late', async () => {
     const response = await fetch('https://api.line.me/v2/bot/message/reply', {
       method: 'POST',

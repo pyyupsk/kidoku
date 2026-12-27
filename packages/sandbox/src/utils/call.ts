@@ -13,13 +13,19 @@ export type Call = {
 
 export const isFailed = ({ status }: Call) => status === undefined || status >= 400;
 
-// The reason that LINE gives, or the first line of any other answer.
-export function readReason({ response }: Call) {
+type Refusal = { message?: string; details?: { message: string; property?: string }[] };
+
+// The reasons that LINE gives, or the first line of any other answer.
+export function readReasons({ response }: Call) {
   if (typeof response === 'string') {
-    return response.split('\n')[0];
+    return [response.split('\n')[0]];
   }
 
-  return typeof response === 'object' && response !== null && 'message' in response
-    ? String(response.message)
-    : undefined;
+  const { message, details } = (response ?? {}) as Refusal;
+
+  return (
+    details?.map((detail) => [detail.property, detail.message].filter(Boolean).join(': ')) ?? [
+      message,
+    ]
+  );
 }

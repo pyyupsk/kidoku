@@ -34,11 +34,13 @@ Text, buttons, quick replies and Flex Messages show as in LINE. A tap on a butto
 
 The list "What happened" shows each webhook to your bot and each call that your bot makes to LINE, with the newest first. Select one to read the data that was sent and the answer. A failed call shows its reason in red. On a narrow screen, the button "What happened" shows the list in place of the chat.
 
+The sandbox refuses a message that LINE refuses, for example a text that is too long, a link that is not encoded or a wrong Flex Message. The rules and the reasons are the ones of LINE, except that a Flex Message has reasons of [line-flex-message-preview](https://github.com/linyiru/line-flex-message-preview).
+
 ## Limits
 
 - An image, a sticker or a carousel template shows as its alternative text or its type
 - A button that opens the camera, the location or a date picker does not work
-- The sandbox takes a message that LINE refuses, for example a text that is too long
+- Only LINE knows if a sticker or a coupon exists, if a link to a picture works, and which names it forbids for a sender
 - The colors and sizes are close to LINE on a phone, but not equal. Look at an important card on a real phone too
 
 The sandbox is not a product of LINE. kidoku is not affiliated with LINE or Cloudflare.

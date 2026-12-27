@@ -1,0 +1,1440 @@
+{
+  "no messages": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Size must be between 1 and 5",
+        "property": "messages"
+      }
+    ]
+  },
+  "five messages": null,
+  "six messages": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Size must be between 1 and 5",
+        "property": "messages"
+      }
+    ]
+  },
+  "second is wrong": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[1].text"
+      }
+    ]
+  },
+  "two wrong": {
+    "message": "The request body has 2 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].text"
+      },
+      {
+        "message": "May not be empty",
+        "property": "messages[1].text"
+      }
+    ]
+  },
+  "null message": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages"
+      }
+    ]
+  },
+  "string message": {
+    "message": "The property, 'messages[0]', in the request body is invalid (line: 1, column: 14)"
+  },
+  "text": null,
+  "text empty": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].text"
+      }
+    ]
+  },
+  "text blank": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].text"
+      }
+    ]
+  },
+  "text none": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].text"
+      }
+    ]
+  },
+  "text number": null,
+  "text null": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].text"
+      }
+    ]
+  },
+  "text 5000": null,
+  "text 5001": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Length must be between 0 and 5000",
+        "property": "messages[0].text"
+      }
+    ]
+  },
+  "text unknown property": null,
+  "type none": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].type"
+      }
+    ]
+  },
+  "type unknown": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Must be one of the following values: [text, textV2, image, video, audio, location, sticker, template, imagemap, flex]",
+        "property": "messages[0].type"
+      }
+    ]
+  },
+  "type number": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Must be one of the following values: [text, textV2, image, video, audio, location, sticker, template, imagemap, flex]",
+        "property": "messages[0].type"
+      }
+    ]
+  },
+  "textV2": null,
+  "textV2 empty": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].text"
+      }
+    ]
+  },
+  "sender 20": null,
+  "sender 21": {
+    "message": "sender.name length is invalid"
+  },
+  "sender LINE": {
+    "message": "sender.name contains NG words"
+  },
+  "sender icon http": {
+    "message": "sender.iconUrl must be a valid HTTPS URL"
+  },
+  "quick": null,
+  "quick 0": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "must be non-empty array",
+        "property": "messages[0].quickReply.items"
+      }
+    ]
+  },
+  "quick 14": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "must not be more than 13 items",
+        "property": "messages[0].quickReply.items"
+      }
+    ]
+  },
+  "quick no items": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "must be specified",
+        "property": "messages[0].quickReply.items"
+      }
+    ]
+  },
+  "quick label 21": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "`label` must not be longer than 20 characters",
+        "property": "messages[0].quickReply.items[0].action"
+      }
+    ]
+  },
+  "quick label empty": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "`label` must be specified",
+        "property": "messages[0].quickReply.items[0].action"
+      }
+    ]
+  },
+  "quick label none": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "`label` must be specified",
+        "property": "messages[0].quickReply.items[0].action"
+      }
+    ]
+  },
+  "quick data 301": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Size must be between 0 and 300",
+        "property": "messages[0].quickReply.items[0].action.data"
+      }
+    ]
+  },
+  "quick data none": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "must be specified",
+        "property": "messages[0].quickReply.items[0].action.data"
+      }
+    ]
+  },
+  "quick data empty": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "must be specified",
+        "property": "messages[0].quickReply.items[0].action.data"
+      }
+    ]
+  },
+  "quick text 301": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "must not be longer than 300 characters",
+        "property": "messages[0].quickReply.items[0].action.text"
+      }
+    ]
+  },
+  "quick text none": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "must be specified",
+        "property": "messages[0].quickReply.items[0].action.text"
+      }
+    ]
+  },
+  "quick camera": null,
+  "quick location": null,
+  "quick camera label none": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "`label` must be specified",
+        "property": "messages[0].quickReply.items[0].action"
+      }
+    ]
+  },
+  "quick uri js": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "invalid uri scheme",
+        "property": "messages[0].quickReply.items[0].action.uri"
+      }
+    ]
+  },
+  "quick uri thai": null,
+  "quick action unknown": {
+    "message": "The request body has 2 error(s)",
+    "details": [
+      {
+        "message": "unknown action type",
+        "property": "messages[0].quickReply.items[0].action"
+      },
+      {
+        "message": "`label` must be specified",
+        "property": "messages[0].quickReply.items[0].action"
+      }
+    ]
+  },
+  "quick no action": {
+    "message": "The request body has 2 error(s)",
+    "details": [
+      {
+        "message": "must be specified",
+        "property": "messages[0].quickReply.items[0].action"
+      },
+      {
+        "message": "`label` must be specified",
+        "property": "messages[0].quickReply.items[0].action"
+      }
+    ]
+  },
+  "quick item no type": null,
+  "quick icon http": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "invalid uri scheme",
+        "property": "messages[0].quickReply.items[0].imageUrl"
+      }
+    ]
+  },
+  "quick clipboard": null,
+  "quick clipboard 1001": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Size must be between 0 and 1000",
+        "property": "messages[0].quickReply.items[0].action.clipboardText"
+      }
+    ]
+  },
+  "image": null,
+  "image http": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Must be a valid HTTPS URL",
+        "property": "messages[0].originalContentUrl"
+      }
+    ]
+  },
+  "image preview http": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Must be a valid HTTPS URL",
+        "property": "messages[0].previewImageUrl"
+      }
+    ]
+  },
+  "image none": {
+    "message": "The request body has 2 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].originalContentUrl"
+      },
+      {
+        "message": "May not be empty",
+        "property": "messages[0].previewImageUrl"
+      }
+    ]
+  },
+  "image no preview": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].previewImageUrl"
+      }
+    ]
+  },
+  "image empty": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].originalContentUrl"
+      }
+    ]
+  },
+  "image thai": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Must be a valid HTTPS URL",
+        "property": "messages[0].originalContentUrl"
+      }
+    ]
+  },
+  "image space": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Must be a valid HTTPS URL",
+        "property": "messages[0].originalContentUrl"
+      }
+    ]
+  },
+  "image 2001": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Length must be between 0 and 2000",
+        "property": "messages[0].originalContentUrl"
+      }
+    ]
+  },
+  "image 2000": null,
+  "image not url": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Must be a valid HTTPS URL",
+        "property": "messages[0].originalContentUrl"
+      }
+    ]
+  },
+  "video": null,
+  "video no preview": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].previewImageUrl"
+      }
+    ]
+  },
+  "video tracking 101": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Length must be between 0 and 100",
+        "property": "messages[0].trackingId"
+      }
+    ]
+  },
+  "audio": null,
+  "audio no duration": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].duration"
+      }
+    ]
+  },
+  "audio duration 0": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Must be a positive value",
+        "property": "messages[0].duration"
+      }
+    ]
+  },
+  "audio duration -1": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Must be a positive value",
+        "property": "messages[0].duration"
+      }
+    ]
+  },
+  "audio no url": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].originalContentUrl"
+      }
+    ]
+  },
+  "location": null,
+  "location none": {
+    "message": "The request body has 4 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].address"
+      },
+      {
+        "message": "May not be empty",
+        "property": "messages[0].latitude"
+      },
+      {
+        "message": "May not be empty",
+        "property": "messages[0].longitude"
+      },
+      {
+        "message": "May not be empty",
+        "property": "messages[0].title"
+      }
+    ]
+  },
+  "location title 101": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Length must be between 0 and 100",
+        "property": "messages[0].title"
+      }
+    ]
+  },
+  "location address 101": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Length must be between 0 and 100",
+        "property": "messages[0].address"
+      }
+    ]
+  },
+  "location latitude 91": {
+    "message": "The request body has 2 error(s)",
+    "details": [
+      {
+        "message": "Must be between -90 and 90",
+        "property": "messages[0].latitude"
+      },
+      {
+        "message": "Must be between -180 and 180",
+        "property": "messages[0].longitude"
+      }
+    ]
+  },
+  "location empty": {
+    "message": "The request body has 2 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].address"
+      },
+      {
+        "message": "May not be empty",
+        "property": "messages[0].title"
+      }
+    ]
+  },
+  "sticker": null,
+  "sticker none": {
+    "message": "The request body has 2 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].packageId"
+      },
+      {
+        "message": "May not be empty",
+        "property": "messages[0].stickerId"
+      }
+    ]
+  },
+  "sticker numbers": null,
+  "sticker unknown": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "Invalid package id",
+        "property": "packageId"
+      }
+    ]
+  },
+  "sticker letters": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "Invalid package id",
+        "property": "packageId"
+      }
+    ]
+  },
+  "buttons": null,
+  "buttons alt none": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].altText"
+      }
+    ]
+  },
+  "buttons alt empty": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].altText"
+      }
+    ]
+  },
+  "buttons alt 1501": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Length must be between 0 and 1500",
+        "property": "messages[0].altText"
+      }
+    ]
+  },
+  "template none": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].template"
+      }
+    ]
+  },
+  "template unknown": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "unknown template type",
+        "property": "template"
+      }
+    ]
+  },
+  "buttons 0": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must be non-empty array",
+        "property": "template/actions"
+      }
+    ]
+  },
+  "buttons 5": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must not be more than 4 items",
+        "property": "template/actions"
+      }
+    ]
+  },
+  "buttons no actions": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must be specified",
+        "property": "template/actions"
+      }
+    ]
+  },
+  "buttons no text": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must be specified",
+        "property": "template/text"
+      }
+    ]
+  },
+  "buttons text empty": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must be non-empty text",
+        "property": "template/text"
+      }
+    ]
+  },
+  "buttons text 161": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must not be longer than 160 characters",
+        "property": "template/text"
+      }
+    ]
+  },
+  "buttons title text 61": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must not be longer than 60 characters",
+        "property": "template/text"
+      }
+    ]
+  },
+  "buttons image text 61": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must not be longer than 60 characters",
+        "property": "template/text"
+      }
+    ]
+  },
+  "buttons title text 60": null,
+  "buttons title 41": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must not be longer than 40 characters",
+        "property": "template/title"
+      }
+    ]
+  },
+  "buttons title empty": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must be non-empty text",
+        "property": "template/title"
+      }
+    ]
+  },
+  "buttons image http": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "invalid uri scheme",
+        "property": "template/thumbnailImageUrl"
+      }
+    ]
+  },
+  "buttons ratio": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "Invalid JSON structure"
+      }
+    ]
+  },
+  "buttons size": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "Invalid JSON structure"
+      }
+    ]
+  },
+  "buttons color": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must match \"^#[A-Fa-f0-9]{6}$\"",
+        "property": "template/imageBackgroundColor"
+      }
+    ]
+  },
+  "buttons default action": null,
+  "buttons label 21": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "`label` must not be longer than 20 characters",
+        "property": "template/actions/0"
+      }
+    ]
+  },
+  "buttons label thai 20": null,
+  "buttons label none": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "`label` must be specified",
+        "property": "template/actions/0"
+      }
+    ]
+  },
+  "buttons uri js": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "invalid uri scheme",
+        "property": "template/actions/0/uri"
+      }
+    ]
+  },
+  "buttons uri thai": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "Invalid action URI"
+      }
+    ]
+  },
+  "buttons uri none": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must be specified",
+        "property": "template/actions/0/uri"
+      }
+    ]
+  },
+  "buttons uri tel": null,
+  "buttons uri mailto": null,
+  "buttons camera": null,
+  "buttons both texts": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "can not put `text` and `displayText` at same time.",
+        "property": "template/actions/0"
+      }
+    ]
+  },
+  "buttons displayText 301": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must not be longer than 300 characters",
+        "property": "template/actions/0/displayText"
+      }
+    ]
+  },
+  "buttons date": null,
+  "buttons date no mode": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must be specified",
+        "property": "template/actions/0/mode"
+      }
+    ]
+  },
+  "buttons date wrong mode": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "Invalid JSON structure"
+      }
+    ]
+  },
+  "buttons date initial": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "invalid datetime format for the specified mode",
+        "property": "template/actions/0/initial"
+      }
+    ]
+  },
+  "buttons inputOption": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "Invalid JSON structure"
+      }
+    ]
+  },
+  "confirm": null,
+  "confirm 1": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must be 2 items",
+        "property": "template/actions"
+      }
+    ]
+  },
+  "confirm 3": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must be 2 items",
+        "property": "template/actions"
+      }
+    ]
+  },
+  "confirm text 241": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must not be longer than 240 characters",
+        "property": "template/text"
+      }
+    ]
+  },
+  "carousel": null,
+  "carousel 0": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "The use of image, title and the number of actions should be consistent for all columns.",
+        "property": "template"
+      },
+      {
+        "message": "must be non-empty array",
+        "property": "template/columns"
+      }
+    ]
+  },
+  "carousel 11": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must not be more than 10 items",
+        "property": "template/columns"
+      }
+    ]
+  },
+  "carousel uneven actions": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "The use of image, title and the number of actions should be consistent for all columns.",
+        "property": "template"
+      }
+    ]
+  },
+  "carousel uneven titles": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "The use of image, title and the number of actions should be consistent for all columns.",
+        "property": "template"
+      }
+    ]
+  },
+  "carousel uneven images": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "The use of image, title and the number of actions should be consistent for all columns.",
+        "property": "template"
+      }
+    ]
+  },
+  "carousel 4 actions": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must not be more than 3 items",
+        "property": "template/columns/0/actions"
+      }
+    ]
+  },
+  "carousel text 121": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must not be longer than 120 characters",
+        "property": "template/columns/0/text"
+      }
+    ]
+  },
+  "carousel title text 61": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must not be longer than 60 characters",
+        "property": "template/columns/0/text"
+      }
+    ]
+  },
+  "carousel title 41": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must not be longer than 40 characters",
+        "property": "template/columns/0/title"
+      }
+    ]
+  },
+  "carousel label 21": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "`label` must not be longer than 20 characters",
+        "property": "template/columns/0/actions/0"
+      }
+    ]
+  },
+  "image carousel": null,
+  "image carousel label 13": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "`label` must not be longer than 12 characters",
+        "property": "template/columns/0/action"
+      }
+    ]
+  },
+  "image carousel 11": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must not be more than 10 items",
+        "property": "template/columns"
+      }
+    ]
+  },
+  "image carousel no url": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must be specified",
+        "property": "template/columns/0/imageUrl"
+      }
+    ]
+  },
+  "image carousel no action": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must be specified",
+        "property": "template/columns/0/action"
+      }
+    ]
+  },
+  "image carousel no label": null,
+  "flex": null,
+  "flex alt none": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].altText"
+      }
+    ]
+  },
+  "flex alt empty": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].altText"
+      }
+    ]
+  },
+  "flex alt 1501": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Length must be between 0 and 1500",
+        "property": "messages[0].altText"
+      }
+    ]
+  },
+  "flex contents none": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].contents"
+      }
+    ]
+  },
+  "flex type": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "invalid property",
+        "property": "/type"
+      }
+    ]
+  },
+  "flex text empty": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must be non-empty text",
+        "property": "/body/contents/0/text"
+      }
+    ]
+  },
+  "flex color": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "invalid property",
+        "property": "/body/contents/0/color"
+      }
+    ]
+  },
+  "flex unknown property": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "unknown field",
+        "property": "/body/contents/0/shade"
+      }
+    ]
+  },
+  "flex unknown component": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "invalid property",
+        "property": "/body/contents/0/type"
+      }
+    ]
+  },
+  "flex label 41": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "`label` must not be longer than 40 characters",
+        "property": "/body/contents/0/action"
+      }
+    ]
+  },
+  "flex no body": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "At least one block must be specified",
+        "property": "/"
+      }
+    ]
+  },
+  "flex 13": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must not be more than 12 items",
+        "property": "/contents"
+      }
+    ]
+  },
+  "flex two": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "invalid property",
+        "property": "/body/contents/1/size"
+      }
+    ]
+  },
+  "flex bubble 31 KB": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "Too large flex message. The maximum size of JSON data that defines a bubble is 30 KB."
+      }
+    ]
+  },
+  "flex bubble 29 KB": null,
+  "imagemap": null,
+  "imagemap none": {
+    "message": "The request body has 4 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].actions"
+      },
+      {
+        "message": "May not be empty",
+        "property": "messages[0].altText"
+      },
+      {
+        "message": "May not be empty",
+        "property": "messages[0].baseSize"
+      },
+      {
+        "message": "May not be empty",
+        "property": "messages[0].baseUrl"
+      }
+    ]
+  },
+  "coupon": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "Coupon not found; couponId=01JYNW8JMQVFBNWF1APF8Z3FS7",
+        "property": "couponId"
+      }
+    ]
+  },
+  "coupon none": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].couponId"
+      }
+    ]
+  },
+  "quick text 300 emoji": null,
+  "quick text 301 emoji": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "must not be longer than 300 characters",
+        "property": "messages[0].quickReply.items[0].action.text"
+      }
+    ]
+  },
+  "quick data 151 emoji": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Size must be between 0 and 300",
+        "property": "messages[0].quickReply.items[0].action.data"
+      }
+    ]
+  },
+  "quick displayText 300 emoji": null,
+  "quick displayText thai 300": null,
+  "buttons data 301": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "size must be between 0 and 300",
+        "property": "template/actions/0/data"
+      }
+    ]
+  },
+  "buttons data none": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must be specified",
+        "property": "template/actions/0/data"
+      }
+    ]
+  },
+  "buttons text action 301": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must not be longer than 300 characters",
+        "property": "template/actions/0/text"
+      }
+    ]
+  },
+  "buttons text action none": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must be specified",
+        "property": "template/actions/0/text"
+      }
+    ]
+  },
+  "buttons action unknown": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "unknown action type",
+        "property": "template/actions/0"
+      },
+      {
+        "message": "`label` must be specified",
+        "property": "template/actions/0"
+      }
+    ]
+  },
+  "buttons action null": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "cannot contain null elements",
+        "property": "template/actions"
+      },
+      {
+        "message": "`label` must be specified",
+        "property": "template/actions/0"
+      }
+    ]
+  },
+  "buttons title 40 emoji": null,
+  "buttons title 41 emoji": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must not be longer than 40 characters",
+        "property": "template/title"
+      }
+    ]
+  },
+  "buttons text blank": null,
+  "buttons label blank": null,
+  "buttons clipboard 1001": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "size must be between 0 and 1000",
+        "property": "template/actions/0/clipboardText"
+      }
+    ]
+  },
+  "buttons uri 1001": null,
+  "buttons uri 10001": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "size must be between 0 and 10000",
+        "property": "template/actions/0/uri"
+      }
+    ]
+  },
+  "quick uri 10001": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Size must be between 0 and 10000",
+        "property": "messages[0].quickReply.items[0].action.uri"
+      }
+    ]
+  },
+  "quick uri ftp": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "invalid uri scheme",
+        "property": "messages[0].quickReply.items[0].action.uri"
+      }
+    ]
+  },
+  "quick uri mailto": null,
+  "quick uri sms": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "invalid uri scheme",
+        "property": "messages[0].quickReply.items[0].action.uri"
+      }
+    ]
+  },
+  "quick uri none": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "must be specified",
+        "property": "messages[0].quickReply.items[0].action.uri"
+      }
+    ]
+  },
+  "quick uri space": {
+    "message": "The request body has 2 error(s)",
+    "details": [
+      {
+        "message": "invalid uri",
+        "property": "messages[0].quickReply.items[0].action.uri"
+      },
+      {
+        "message": "invalid uri scheme",
+        "property": "messages[0].quickReply.items[0].action.uri"
+      }
+    ]
+  },
+  "buttons image thai": null,
+  "buttons image empty": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must be non-empty text",
+        "property": "template/thumbnailImageUrl"
+      },
+      {
+        "message": "invalid uri scheme",
+        "property": "template/thumbnailImageUrl"
+      }
+    ]
+  },
+  "buttons two wrong": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "must be non-empty array",
+        "property": "template/actions"
+      },
+      {
+        "message": "must be non-empty text",
+        "property": "template/text"
+      }
+    ]
+  },
+  "template and text wrong": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "May not be empty",
+        "property": "messages[0].altText"
+      }
+    ]
+  },
+  "image upper": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Must be a valid HTTPS URL",
+        "property": "messages[0].originalContentUrl"
+      }
+    ]
+  },
+  "image no path": null,
+  "image port": null,
+  "image pipe": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Must be a valid HTTPS URL",
+        "property": "messages[0].originalContentUrl"
+      }
+    ]
+  },
+  "image localhost": null,
+  "image ip": null,
+  "imagemap http": {
+    "message": "The request body has 1 error(s)",
+    "details": [
+      {
+        "message": "Must be a valid HTTPS URL",
+        "property": "messages[0].baseUrl"
+      }
+    ]
+  },
+  "sender emoji": {
+    "message": "sender.name length is invalid"
+  },
+  "sender emoji 11": {
+    "message": "sender.name length is invalid"
+  },
+  "sender empty": null,
+  "quick null": null,
+  "flex label thai 40": null,
+  "flex 30000": null,
+  "flex 30001": null,
+  "flex 30720": null,
+  "flex 30721": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "Too large flex message. The maximum size of JSON data that defines a bubble is 30 KB."
+      }
+    ]
+  },
+  "flex thai 30720": null,
+  "flex thai 30723": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "Too large flex message. The maximum size of JSON data that defines a bubble is 30 KB."
+      }
+    ]
+  },
+  "flex thai 60000": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "Too large flex message. The maximum size of JSON data that defines a bubble is 30 KB."
+      }
+    ]
+  },
+  "carousel 50 KB": null,
+  "carousel 51000": null,
+  "carousel 52000": {
+    "message": "A message (messages[0]) in the request body is invalid",
+    "details": [
+      {
+        "message": "Too large flex message. The maximum size of JSON data that defines a carousel is 50 KB."
+      }
+    ]
+  },
+  "carousel 1x31": null
+}

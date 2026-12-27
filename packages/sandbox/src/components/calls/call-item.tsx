@@ -9,7 +9,7 @@ import {
   IconUser,
 } from '@tabler/icons-preact';
 
-import { type Call, isFailed, readReason } from '#utils/call';
+import { type Call, isFailed, readReasons } from '#utils/call';
 import { nameChat, type State } from '#utils/state';
 
 const kinds = {
@@ -62,7 +62,12 @@ export function CallItem({ call, state }: Readonly<{ call: Call; state: State }>
           <Data title="Answered" value={response} />
         </div>
       </details>
-      {failed && <p class="pb-2 text-note wrap-anywhere text-error">{readReason(call)}</p>}
+      {failed &&
+        readReasons(call).map((reason) => (
+          <p key={reason} class="pb-2 text-note wrap-anywhere text-error">
+            {reason}
+          </p>
+        ))}
     </li>
   );
 }

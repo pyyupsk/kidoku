@@ -183,3 +183,26 @@ it('refuses a message from another website', async () => {
 
   expect(response.status).toBe(415);
 });
+
+const reason = (index: number) => ({
+  message: 'The request body has 1 error(s)',
+  details: [{ property: `messages[${index}].text`, message: 'Length must be between 0 and 5000' }],
+});
+
+it('refuses a message as LINE does and shows nothing of it', async () => {
+  await say('long');
+
+  await vi.waitFor(async () => {
+    const { customer, calls } = await readStream();
+
+    expect(calls).toContainEqual(
+      expect.objectContaining({ kind: 'reply', chat: customer, status: 400, response: reason(1) }),
+    );
+    expect(calls).toContainEqual(
+      expect.objectContaining({ kind: 'push', chat: 'C-other', status: 400, response: reason(0) }),
+    );
+  }, 5000);
+
+  const { messages } = await readStream();
+  expect(messages.some(({ text }) => text === 'fine' || text.length > 5000)).toBe(false);
+});
