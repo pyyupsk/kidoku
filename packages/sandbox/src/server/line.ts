@@ -17,7 +17,7 @@ const DOWN = { status: 500, response: { message: 'Internal server error' } };
 
 type SendRequest = { replyToken?: string; to?: string; messages: LineMessage[] };
 
-type Answer = Pick<Call, 'kind' | 'chat' | 'response'> & { status: number };
+type Answer = Pick<Call, 'kind' | 'chat' | 'arrived' | 'response'> & { status: number };
 
 function takeMessages(
   chats: Chats,
@@ -68,7 +68,7 @@ function takeMessages(
     chats.add({ chat, from: 'bot', ...readMessage(message) });
   }
 
-  return { kind, chat, status: 200, response: {} };
+  return { kind, chat, status: 200, arrived: true, response: {} };
 }
 
 function answer(chats: Chats, path: string, request: unknown, retryKey?: string): Answer {

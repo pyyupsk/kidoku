@@ -99,15 +99,13 @@ it('lists what happened and shows the data of a call', async () => {
   await say('late');
   await message('LINE answered 400').waitFor();
   const log = page.getByRole('region', { name: 'What happened' });
-  const rows = log.getByRole('listitem');
+  const turn = log.getByRole('listitem').first();
+  const rows = turn.getByRole('listitem');
 
-  expect(await rows.nth(0).innerText()).toMatch(/Reply to Customer\s+200/);
-  expect(await rows.nth(1).innerText()).toMatch(/400\s+late\s[^]*Invalid reply token/);
-  expect(await rows.nth(2).innerText()).toMatch(/Text from Customer\s+200/);
-
-  // Each row shows what it carries before it opens.
-  expect(await rows.nth(0).locator('summary').innerText()).toContain('LINE answered 400');
-  expect(await rows.nth(2).locator('summary').innerText()).toContain('late');
+  expect(await turn.getByRole('heading').innerText()).toMatch(/^late\s+Answered in \d+ ms$/);
+  expect(await rows.nth(0).innerText()).toMatch(/Webhook\s+message\s[^]*200/);
+  expect(await rows.nth(1).innerText()).toMatch(/Reply\s+late\s[^]*400\s+Invalid reply token/);
+  expect(await rows.nth(2).innerText()).toMatch(/Reply\s+LINE answered 400\s[^]*200/);
 
   await rows.nth(1).locator('summary').click();
   await rows.nth(1).getByText('"replyToken": "used"').waitFor();
@@ -116,11 +114,15 @@ it('lists what happened and shows the data of a call', async () => {
 it('says which part of a message LINE refuses', async () => {
   await say('long');
 
-  const refused = page.getByRole('listitem').filter({ hasText: 'Reply to Customer400' }).first();
+  const log = page.getByRole('region', { name: 'What happened' });
+  const turn = log.getByRole('listitem').first();
+  await turn.getByText('messages[1].text: Length must be between 0 and 5000').waitFor();
+  expect(await turn.getByRole('heading').innerText()).toMatch(/^long\s+Not answered$/);
 
-  expect(await refused.innerText()).toContain(
-    'messages[1].text: Length must be between 0 and 5000',
-  );
+  await say('ping');
+  await turn.getByRole('heading', { name: /^ping.*Answered in/ }).waitFor();
+  await log.getByRole('button', { name: /^Failed \d/ }).click();
+  await turn.getByRole('heading', { name: /^long/ }).waitFor();
 });
 
 it('shows in the chat why LINE refused the answer, until the next answer', async () => {
@@ -153,7 +155,7 @@ it('simulates a problem and says so until it ends', async () => {
   await page.getByRole('status').getByText('LINE is down').waitFor();
 
   await say('ping');
-  await page.getByRole('listitem').filter({ hasText: 'Reply to Customer500' }).first().waitFor();
+  await chat().getByText('Internal server error').waitFor();
   await page.reload();
   await page.getByRole('status').getByText('LINE is down').waitFor();
 

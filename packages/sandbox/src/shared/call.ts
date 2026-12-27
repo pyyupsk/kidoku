@@ -9,6 +9,8 @@ export type Call = {
   time: number;
   // Missing when nothing answered.
   status?: number;
+  // LINE took the messages, also when the bot did not wait for the answer.
+  arrived?: true;
   request?: unknown;
   response?: unknown;
 };
