@@ -1,4 +1,4 @@
-# <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/wordmark-dark.svg"><img alt="kidoku" src=".github/assets/wordmark.svg" width="300"></picture>
+# <picture><source media="(prefers-color-scheme: dark)" srcset="brand/motion-dark.svg"><img alt="kidoku" src="brand/motion.svg" width="300"></picture>
 
 [![NPM version](https://img.shields.io/npm/v/kidoku?label=npm&logo=npm&logoColor=white)](https://www.npmjs.com/package/kidoku)
 [![Check](https://github.com/pyyupsk/kidoku/actions/workflows/check.yml/badge.svg)](https://github.com/pyyupsk/kidoku/actions/workflows/check.yml)
