@@ -32,7 +32,7 @@ function createAnswer<R extends { id: string }>(
   };
 }
 
-// Models ask again while the work waits, or when the customer only asks about a no of the staff.
+// Models ask again while the work waits, or when the customer only asks about a decision.
 export async function skipRepeated<B>(
   context: Omit<TextContext<B>, 'pushNow'>,
   result: Result,
@@ -50,22 +50,25 @@ export async function skipRepeated<B>(
     step: <T>(name: string, work: () => T | Promise<T>) => context.step(`again:${name}`, work),
   };
 
-  if (reasons.every(({ isDenied }) => isDenied)) {
+  const answers = reasons.flatMap(({ answer }) => answer ?? []);
+
+  if (answers.length === reasons.length) {
     // The other tools of that step ran, and must not run twice.
     if (result.messages.at(-1)?.role === 'tool') {
       return result;
     }
 
+    const answer = [...new Set(answers)].join(' ');
     const next = await ask(again, [
       { role: 'user', content: reasons.map(({ text }) => text).join(' ') },
-      { role: 'assistant', content: says.notDone },
+      { role: 'assistant', content: answer },
       // Without the older messages, because models repeat what they did there.
       ...result.messages.slice(result.messages.findLastIndex(isFromUser), -1),
     ]);
 
     return next.requests.some(({ tool }) => repeated.has(tool))
       ? result
-      : { ...next, text: next.text || says.notDone };
+      : { ...next, text: next.text || answer };
   }
 
   const next = await ask(again, [
@@ -79,7 +82,7 @@ export async function skipRepeated<B>(
   ]);
   const left = await findRepeated(context, next.requests, limits);
 
-  return [...left.values()].some(({ isDenied }) => !isDenied)
+  return [...left.values()].some(({ answer }) => answer === undefined)
     ? { ...next, requests: [], text: says.wait }
     : { ...next, text: next.text || says.wait };
 }

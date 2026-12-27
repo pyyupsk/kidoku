@@ -11,8 +11,11 @@ export type Pending<B> = {
   approvals: string[];
 };
 
+// What a person decided, and the answer that the customer got.
+type Outcome = { note: string; answer: string };
+
 // The last request of a member for one tool. `end` is the time when its decision was carried out.
-type Open = { id: string; end?: number; denied?: string };
+type Open = { id: string; end?: number; outcome?: Outcome };
 
 const openKey = (event: { source?: { userId?: string } }, tool: string) =>
   `ai:open:${event.source?.userId}:${tool}`;
@@ -30,16 +33,16 @@ const DECIDED =
   'Not sent, because a person just decided about the first request, and the customer gets that answer. Do not use this tool now. Answer the last message of the customer.';
 
 // Says why a new request cannot go to a person now, or returns null.
-function findReason({ end, denied }: Open, since: number, isForStaff: boolean) {
+function findReason({ end, outcome }: Open, since: number, isForStaff: boolean) {
   if (!end) {
-    return { isDenied: false, text: isForStaff ? STAFF_WAITS : WAITS };
+    return { text: isForStaff ? STAFF_WAITS : WAITS };
   }
 
   if (end > since) {
-    return { isDenied: false, text: DECIDED };
+    return { text: DECIDED };
   }
 
-  return denied ? { isDenied: true, text: `(${denied})` } : null;
+  return outcome ? { text: `(${outcome.note})`, answer: outcome.answer } : null;
 }
 
 export function findHeld({

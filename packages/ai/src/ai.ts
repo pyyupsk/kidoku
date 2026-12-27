@@ -185,19 +185,21 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
   async function endRequest(
     chat: Context<B>['chat'],
     pending: Pending<B>,
-    { id, approved }: { id: string; approved: boolean },
+    { id, approved, answer }: { id: string; approved: boolean; answer: string },
   ) {
-    const denied =
-      staff && !approved
-        ? `The staff did not allow ${showWork(findHeld(pending))}. It was not done.`
-        : undefined;
-    await setOpen(chat, pending, { id, end: Date.now(), denied });
+    const work = showWork(findHeld(pending));
+    const note = approved
+      ? `A person allowed ${work}.`
+      : `The staff did not allow ${work}. It was not done.`;
+    // After their own no, a customer can ask again at once.
+    const outcome = approved || staff ? { note, answer } : undefined;
+    await setOpen(chat, pending, { id, end: Date.now(), outcome });
 
-    if (denied) {
+    if (staff && !approved) {
       // Only the model reads this. Without it, many models ask again when the customer writes.
       await turns.add(chat, {
         role: 'assistant',
-        content: `(Note for me: ${denied} I ask again only if the customer gives a new reason.)`,
+        content: `(Note for me: ${note} I ask again only if the customer gives a new reason.)`,
       });
     }
   }
@@ -343,7 +345,10 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
         since: event.timestamp,
         own: [tap.id, event.webhookEventId],
       });
-      await endRequest(customer, pending, tap);
+      await endRequest(customer, pending, {
+        ...tap,
+        answer: tap.approved ? result.text || says.empty : says.notDone,
+      });
 
       const card =
         !result.needsPerson && result.requests.length > 0

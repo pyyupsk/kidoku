@@ -184,6 +184,32 @@ it.each([
   expect(readAnswers(line).at(-1)).toEqual([answer]);
 });
 
+it.each([
+  { next: 'Yes, you have it.', cards: 1, answer: 'Yes, you have it.' },
+  { next: '', cards: 1, answer: 'You get 500 baht.' },
+  { next: ask, cards: 2, answer: 'I asked a person. Please wait for the answer.' },
+])('lets the model think again after allowed work: $next', async ({ next, cards, answer }) => {
+  const line = mockLine();
+  const { model, bot } = createBot([ask, 'You get 500 baht.', ask, next], {
+    staff: () => 'C-staff',
+  });
+
+  await openChat(bot, ({ say }) => say('refund please'));
+  await openChat(bot, ({ tap }) => tap(readButtons(line)[0], group), 'C-staff');
+  await openChat(bot, async ({ say }) => {
+    vi.setSystemTime(Date.now() + 60_000);
+    await say('was it paid back?');
+  });
+
+  const checked = JSON.stringify(model.doGenerateCalls[3]?.prompt);
+  expect(checked).toContain('A person allowed refund');
+  expect(checked).toContain('You get 500 baht.');
+  expect(checked).not.toContain('refund please');
+  expect(refund).toHaveBeenCalledOnce();
+  expect(readSent(line).flatMap(({ messages }) => messages.filter(isCard))).toHaveLength(cards);
+  expect(readAnswers(line).at(-1)).toEqual([answer]);
+});
+
 it('does not run another tool twice to let the model think again', async () => {
   const line = mockLine();
   const { bot } = createBot([ask, 'Sorry, no.', { tools: { find: {}, refund: { amount: 500 } } }], {
@@ -323,9 +349,12 @@ function readCards(line: ReturnType<typeof mockLine>) {
 
 it('asks the staff once while the work waits, and again after the decision', async () => {
   const line = mockLine();
-  const { model, bot } = createBot([ask, again, 'Hello Somchai. The refund waits.', 'Paid.', ask], {
-    staff: () => 'C-staff',
-  });
+  const { model, bot } = createBot(
+    [ask, again, 'Hello Somchai. The refund waits.', 'Paid.', ask, ask],
+    {
+      staff: () => 'C-staff',
+    },
+  );
 
   await openChat(bot, async ({ say }) => {
     await say('refund please');
