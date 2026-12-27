@@ -11,6 +11,8 @@
   --color-focus: light-dark(#1746a8, #7fabff);
   --color-error: light-dark(#a3261b, #ff9d92);
   --color-good: light-dark(#0b6b34, #62cf90);
+  --color-key: light-dark(#1746a8, #8fb7ff);
+  --color-wrong: light-dark(#fbe3e0, #4a2521);
   --color-black: #000000;
 
   /* The chat looks like LINE in its light theme. */
@@ -36,6 +38,11 @@
 @layer base {
   :root {
     color-scheme: light dark;
+  }
+
+  mark {
+    color: inherit;
+    background: var(--color-wrong);
   }
 
   button {

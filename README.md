@@ -20,7 +20,7 @@ bun create kidoku my-bot
 
 The command creates a bot. Run `bun run dev` in its folder and chat with it in your browser, without a LINE account. The command also shows the steps to put it online.
 
-![The sandbox: a chat with the bot, and the list of each webhook and each call to LINE](.github/assets/sandbox.png)
+![The sandbox: the calls that the bot made for each message, next to a chat with the bot](.github/assets/sandbox.png)
 
 A bot looks like this:
 

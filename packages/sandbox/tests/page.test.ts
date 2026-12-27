@@ -119,6 +119,9 @@ it('says which part of a message LINE refuses', async () => {
   await turn.getByText('messages[1].text: Length must be between 0 and 5000').waitFor();
   expect(await turn.getByRole('heading').innerText()).toMatch(/^long\s+Not answered$/);
 
+  await turn.getByText('400', { exact: true }).last().click();
+  expect(await turn.locator('mark').innerText()).toMatch(/^\s*"text": "a{5001}"$/);
+
   await say('ping');
   await turn.getByRole('heading', { name: /^ping.*Answered in/ }).waitFor();
   await log.getByRole('button', { name: /^Failed \d/ }).click();

@@ -17,7 +17,7 @@ export type Call = {
 
 export const isFailed = ({ status }: Call) => status === undefined || status >= 400;
 
-type Refusal = { message?: string; details?: { message: string; property?: string }[] };
+export type Refusal = { message?: string; details?: { message: string; property?: string }[] };
 
 // The reasons that LINE gives, or the first line of any other answer.
 export function readReasons({ response }: Call) {
