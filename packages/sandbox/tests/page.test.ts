@@ -34,6 +34,14 @@ async function say(text: string) {
   await page.getByRole('button', { name: 'Send' }).click();
 }
 
+// The page moves the focus to the input one frame after a click on a person.
+const waitForFocus = () =>
+  vi.waitFor(async () =>
+    expect(
+      await page.getByRole('textbox').evaluate((input) => input === document.activeElement),
+    ).toBe(true),
+  );
+
 // This test is first, because the others share its customer.
 it('asks for a first message, then shows the answer', async () => {
   await chat().getByText('Say something to your bot.').waitFor();
@@ -66,6 +74,7 @@ it('sends a quick reply once and then hides it', async () => {
 it('counts the new messages of the staff and answers their card with the keyboard', async () => {
   await say('person');
   await person(/Staff.*1 new/).click();
+  await waitForFocus();
 
   await page.getByRole('button', { name: 'Start the bot' }).press('Enter');
 
@@ -141,11 +150,7 @@ it('goes back to the end of the chat from the list on a phone', async () => {
 
   await person(/Customer/).click();
 
-  await vi.waitFor(async () =>
-    expect(
-      await page.getByRole('textbox').evaluate((input) => input === document.activeElement),
-    ).toBe(true),
-  );
+  await waitForFocus();
   expect(
     await chat().evaluate((list) => list.scrollHeight - list.scrollTop - list.clientHeight),
   ).toBeLessThan(2);
