@@ -28,6 +28,7 @@
       },
       "devDependencies": {
         "@cloudflare/vite-plugin": "^2.2.3",
+        "@kidoku/sandbox": "*",
         "cf": "^1.4.0",
         "typescript": "^7.1.2",
         "vite": "^8.4.6",
@@ -41,6 +42,7 @@
       },
       "devDependencies": {
         "@cloudflare/vite-plugin": "^2.2.3",
+        "@kidoku/sandbox": "*",
         "cf": "^1.4.0",
         "typescript": "^7.1.2",
         "vite": "^8.4.6",
@@ -87,6 +89,7 @@
       },
       "devDependencies": {
         "@cloudflare/vite-plugin": "^2.2.3",
+        "@kidoku/sandbox": "workspace:*",
         "cf": "^1.4.0",
         "typescript": "^7.1.2",
         "vite": "^8.4.6",

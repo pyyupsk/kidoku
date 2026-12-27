@@ -18,7 +18,11 @@ Never leave a customer on read. kidoku is a TypeScript framework for LINE bots o
 bun create kidoku my-bot
 ```
 
-The command creates a bot and shows the steps to put it online. A bot looks like this:
+The command creates a bot. Run `bun run dev` in its folder and chat with it in your browser, without a LINE account. The command also shows the steps to put it online.
+
+![The sandbox: a chat with the bot, and the list of each webhook and each call to LINE](.github/assets/sandbox.png)
+
+A bot looks like this:
 
 ```ts
 import { Bot } from 'kidoku';
@@ -33,11 +37,12 @@ const bot = new Bot<Env>()
 
 ## Packages
 
-| Package                                   | What it does                                                   |
-| ----------------------------------------- | -------------------------------------------------------------- |
-| [`kidoku`](packages/kidoku#readme)        | The bot: receives, stores and answers messages                 |
-| [`@kidoku/ai`](packages/ai#readme)        | Answers with an AI agent, which can use tools and ask a person |
-| [`create-kidoku`](packages/create-kidoku) | Creates a new bot with one command                             |
+| Package                                      | What it does                                                                |
+| -------------------------------------------- | --------------------------------------------------------------------------- |
+| [`kidoku`](packages/kidoku#readme)           | The bot: receives, stores and answers messages                              |
+| [`@kidoku/ai`](packages/ai#readme)           | Answers with an AI agent, which can use tools and ask a person              |
+| [`@kidoku/sandbox`](packages/sandbox#readme) | Acts as LINE on your computer, so you can chat with your bot in the browser |
+| [`create-kidoku`](packages/create-kidoku)    | Creates a new bot with one command                                          |
 
 ## Examples
 

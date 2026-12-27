@@ -179,7 +179,7 @@ const assistant = ai<Env>({
 
 `request` also gets `tool`, so it can use other words for each tool. To design the card yourself, return a box of a [Flex Message](https://developers.line.biz/en/docs/messaging-api/using-flex-messages/) in place of the title and the rows. kidoku puts the two buttons under it.
 
-If you write your own `request`, show all of `input`. The tool gets exactly that input, and the person must see what they allow. If LINE refuses a card that you design, kidoku logs the reason and sends the default one. Try your card in the [Flex Message Simulator](https://developers.line.biz/flex-simulator/) first.
+If you write your own `request`, show all of `input`. The tool gets exactly that input, and the person must see what they allow. If LINE refuses a card that you design, kidoku logs the reason and sends the default one. Try your card in the [sandbox](https://github.com/pyyupsk/kidoku/tree/main/packages/sandbox#readme) first.
 
 ## Call a person
 

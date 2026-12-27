@@ -14,32 +14,35 @@ A LINE bot without AI, with [kidoku](https://github.com/pyyupsk/kidoku/tree/main
 
 ## Start
 
+```sh
+bunx giget gh:pyyupsk/kidoku/examples/basic basic
+cd basic
+bun install
+cp .dev.vars.example .dev.vars
+bun run dev
+```
+
+Open the URL after "Sandbox" and write as the customer from the table above. The [sandbox](https://github.com/pyyupsk/kidoku/tree/main/packages/sandbox#readme) acts as LINE on your computer. Select "Staff" there to see the cards that your staff get.
+
+## Put it online
+
 You need a Cloudflare account and a LINE Official Account with the [Messaging API](https://developers.line.biz/en/docs/messaging-api/getting-started/) turned on.
 
-1. Copy this folder and install the packages:
+1. Fill in `LINE_CHANNEL_ACCESS_TOKEN` and `LINE_CHANNEL_SECRET` in `.dev.vars` from the [LINE Developers Console](https://developers.line.biz/console/).
 
-   ```sh
-   bunx giget gh:pyyupsk/kidoku/examples/basic basic
-   cd basic
-   bun install
-   cp .dev.vars.example .dev.vars
-   ```
-
-2. Fill in `LINE_CHANNEL_ACCESS_TOKEN` and `LINE_CHANNEL_SECRET` in `.dev.vars` from the [LINE Developers Console](https://developers.line.biz/console/). For now, write `none` for `STAFF_GROUP`.
-
-3. Put the bot online:
+2. Put the bot online:
 
    ```sh
    bun run login
    bun run deploy
    ```
 
-4. In the LINE Developers Console, set the webhook URL to `https://<your-worker>/webhook`. Turn on "Use webhook", "Webhook redelivery" and "Allow bot to join group chats".
+3. In the LINE Developers Console, set the webhook URL to `https://<your-worker>/webhook`. Turn on "Use webhook", "Webhook redelivery" and "Allow bot to join group chats".
 
-5. Add the bot to the group of your staff, and write `chat id` there. Put the answer in `STAFF_GROUP`, and deploy again:
+4. Add the bot to the group of your staff, and write `chat id` there. Put the answer in `STAFF_GROUP`, and deploy again:
 
    ```sh
    bun run deploy --durable-objects-code-update-mode immediate
    ```
 
-Then write to your account from the table above.
+Then write to your account.

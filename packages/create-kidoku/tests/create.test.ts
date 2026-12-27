@@ -1,12 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import {
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -41,6 +34,7 @@ it('creates a bot that is ready to deploy', { timeout: 60_000 }, () => {
   const read = (name: string) => readFileSync(path.join(bot, name), 'utf8');
 
   expect(status).toBe(0);
+  expect(stdout).toContain('bun run dev');
   expect(stdout).toContain('bun run deploy');
   expect(readdirSync(bot).toSorted()).toEqual([
     '.dev.vars',
@@ -54,15 +48,12 @@ it('creates a bot that is ready to deploy', { timeout: 60_000 }, () => {
   expect(JSON.parse(read('package.json'))).toMatchObject({
     name: 'shop-bot',
     dependencies: { kidoku: `^${version}` },
+    devDependencies: { '@kidoku/sandbox': `^${version}` },
   });
   expect(read('cloudflare.config.ts')).toContain("name: 'shop-bot'");
   expect(read('.gitignore')).toContain('.dev.vars');
 
   symlinkSync(path.join(home, 'template/node_modules'), path.join(bot, 'node_modules'));
-  writeFileSync(
-    path.join(bot, '.dev.vars'),
-    'LINE_CHANNEL_ACCESS_TOKEN=token\nLINE_CHANNEL_SECRET=secret\n',
-  );
 
   for (const script of [['typecheck'], ['deploy', '--dry-run']]) {
     const run = spawnSync('bun', ['run', ...script], { cwd: bot, encoding: 'utf8' });

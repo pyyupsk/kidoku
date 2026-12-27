@@ -76,7 +76,7 @@ for (const file of ['gitignore', 'dev.vars']) {
 
 rewrite(path.join(folder, 'cloudflare.config.ts'), (content) => content.replace('my-bot', name));
 rewrite(path.join(folder, 'package.json'), (content) =>
-  content.replace('my-bot', name).replace('workspace:*', `^${version}`),
+  content.replace('my-bot', name).replaceAll('workspace:*', `^${version}`),
 );
 
 const manager = process.env.npm_config_user_agent?.split('/')[0] ?? 'npm';
@@ -95,14 +95,18 @@ note(
     run(`cd ${target}`),
     run(`${manager} install`),
     '',
-    step(2, `Fill in ${styleText('bold', '.dev.vars')} with the secret and the access token from`),
+    step(2, 'Chat with the bot in your browser, without a LINE account'),
+    run(`${manager} run dev`),
+    '   and open the URL after "Sandbox"',
+    '',
+    step(3, `Fill in ${styleText('bold', '.dev.vars')} with the secret and the access token from`),
     `   ${styleText('underline', 'https://developers.line.biz/console/')}`,
     '',
-    step(3, 'Put the bot online'),
+    step(4, 'Put the bot online'),
     run(`${manager} run login`),
     run(`${manager} run deploy`),
     '',
-    step(4, 'In the LINE console, set the webhook URL to'),
+    step(5, 'In the LINE console, set the webhook URL to'),
     `   ${styleText('underline', 'https://<your-worker>/webhook')}`,
     '   and turn on "Use webhook" and "Webhook redelivery"',
   ].join('\n'),
@@ -110,4 +114,4 @@ note(
   { format: (line) => line },
 );
 
-outro('Then send "ping" to your bot. It answers "pong".');
+outro('Send "ping" to your bot. It answers "pong".');

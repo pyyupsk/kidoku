@@ -25,19 +25,32 @@ Never leave a customer on read. kidoku is a TypeScript framework for LINE bots o
 - 🤖 Answers with an AI agent, through [`@kidoku/ai`](#answer-with-ai)
 - 🙋 Hands a chat over to a person, and stays silent until they are done
 - 🧹 Deletes a message from storage once the answer is out
+- 🧪 Runs in a [sandbox](https://github.com/pyyupsk/kidoku/tree/main/packages/sandbox#readme) in your browser, without a LINE account
 - 🪶 No `nodejs_compat`
 
 ## Start a bot
 
-You need a Cloudflare account and a LINE Official Account with the [Messaging API](https://developers.line.biz/en/docs/messaging-api/getting-started/) turned on.
-
 ```sh
 bun create kidoku my-bot
+cd my-bot
+bun install
+bun run dev
 ```
 
-The command creates the project and shows the steps to put it online. `npm create kidoku my-bot` works too.
+Open the URL after "Sandbox" and send `ping`. The bot answers `pong`. `npm create kidoku my-bot` works too.
 
-In the [LINE Developers Console](https://developers.line.biz/console/), set the webhook URL to `https://<your-worker>/webhook`, and turn on "Use webhook" and "Webhook redelivery". With redelivery, LINE sends a message again if your Worker could not store it. Then send `ping` to your account. The bot answers `pong`.
+The [sandbox](https://github.com/pyyupsk/kidoku/tree/main/packages/sandbox#readme) acts as LINE on your computer. It shows each call to LINE, refuses a message that LINE refuses, and can simulate a problem, for example that LINE is down.
+
+## Put the bot online
+
+You need a Cloudflare account and a LINE Official Account with the [Messaging API](https://developers.line.biz/en/docs/messaging-api/getting-started/) turned on. Write the access token and the secret of your account in `.dev.vars`, and then run:
+
+```sh
+bun run login
+bun run deploy
+```
+
+In the [LINE Developers Console](https://developers.line.biz/console/), set the webhook URL to `https://<your-worker>/webhook`, and turn on "Use webhook" and "Webhook redelivery". With redelivery, LINE sends a message again if your Worker could not store it. Then send `ping` to your account.
 
 In Thailand, an account that uses the Reply API must [register with LINE](https://lineforbusiness.com/th/news/20261221) from February 1, 2027.
 
@@ -68,7 +81,7 @@ export const Inbox = bot.inbox; // the name must be Inbox
 export default app;
 ```
 
-To add kidoku to an app that you have, run `bun add kidoku` and copy the `Inbox` export and the settings in `cloudflare.config.ts` from the [template](https://github.com/pyyupsk/kidoku/tree/main/packages/create-kidoku/template). If "Verify" in the console shows an error, read the log of the Worker: kidoku says there when `Inbox` is missing.
+To add kidoku to an app that you have, run `bun add kidoku` and copy the `Inbox` export and the settings in `cloudflare.config.ts` from the [template](https://github.com/pyyupsk/kidoku/tree/main/packages/create-kidoku/template). To chat with it in the browser, also [add the sandbox](https://github.com/pyyupsk/kidoku/tree/main/packages/sandbox#set-up). If "Verify" in the console shows an error, read the log of the Worker: kidoku says there when `Inbox` is missing.
 
 ## Routes
 
@@ -240,7 +253,7 @@ const person = handoff<Env>({
 });
 ```
 
-LINE refuses a card with an empty text, and `text` is empty when the customer sent a sticker or an image. If LINE refuses your card, kidoku logs the reason and sends the default one. Try your card in the [Flex Message Simulator](https://developers.line.biz/flex-simulator/) first.
+LINE refuses a card with an empty text, and `text` is empty when the customer sent a sticker or an image. If LINE refuses your card, kidoku logs the reason and sends the default one. Try your card in the [sandbox](https://github.com/pyyupsk/kidoku/tree/main/packages/sandbox#readme) first.
 
 LINE gives the name of a friend or a group member. If it does not give one, `name` is the end of the chat id, such as `…2345`.
 
@@ -320,7 +333,7 @@ Your handler can run twice if it throws, if it takes too long, or if the Worker 
 
 ## Limits
 
-- LINE takes 300 characters in the data of a button and 5,000 in a text. kidoku does not check these, or the parts of your own message objects, so read the log if an answer does not arrive
+- LINE takes 300 characters in the data of a button and 5,000 in a text. kidoku does not check these, or the parts of your own message objects, so try your messages in the sandbox, which refuses them as LINE does
 - JavaScript sorts keys that are whole numbers, so the labels `{ 40: ..., 38: ... }` show as 38, 40
 - A new message does not wait for an older one that failed, so answers can arrive out of order after LINE was down
 - A customer can get the same answer twice if the Worker stops just after LINE took a reply, and the next try comes more than a minute later
