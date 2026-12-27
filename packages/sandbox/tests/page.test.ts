@@ -48,13 +48,21 @@ const readRest = () =>
 
 // This test is first, because the others share its customer.
 it('asks for a first message, then shows the answer', async () => {
-  await chat().getByText('Say something to your bot.').waitFor();
+  await chat().getByText('Add your bot as a friend, or say something.').waitFor();
 
   await say('ping');
 
   await message('pong').waitFor();
-  expect(await chat().getByText('Say something to your bot.').count()).toBe(0);
+  expect(await chat().getByText('Add your bot as a friend, or say something.').count()).toBe(0);
   expect(await page.getByRole('textbox', { name: 'Message' }).inputValue()).toBe('');
+});
+
+it('adds the bot as a friend', async () => {
+  await page.getByRole('button', { name: 'Add as friend' }).click();
+
+  await message('Thanks for adding us!').waitFor();
+  const title = page.getByRole('heading', { name: /^New friend/ });
+  await vi.waitFor(async () => expect(await title.innerText()).toContain('Answered in'));
 });
 
 it('says that a message waits for an answer', async () => {

@@ -8,6 +8,7 @@ import {
   IconMessage,
   IconSend,
   IconUser,
+  IconUserPlus,
 } from '@tabler/icons-preact';
 import { useState } from 'preact/hooks';
 
@@ -21,6 +22,7 @@ type Kind = { Icon: typeof IconApi; name: (who: string) => string; about?: strin
 const kinds: Record<Call['kind'], Kind> = {
   text: { Icon: IconMessage, name: () => 'Webhook', about: 'message' },
   tap: { Icon: IconClick, name: () => 'Webhook', about: 'postback' },
+  follow: { Icon: IconUserPlus, name: () => 'Webhook', about: 'follow' },
   reply: { Icon: IconArrowBackUp, name: () => 'Reply' },
   push: { Icon: IconSend, name: (who: string) => `Push to ${who}` },
   name: { Icon: IconUser, name: () => 'Read a name' },

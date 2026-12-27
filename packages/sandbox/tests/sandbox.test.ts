@@ -69,6 +69,14 @@ async function readChat(chat?: string) {
   return messages.filter((message) => message.chat === (chat ?? customer));
 }
 
+function follow() {
+  return fetch(bot.findUrl('/sandbox/follow'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{}',
+  });
+}
+
 async function say(text: string) {
   const { customer } = await readStream();
 
@@ -98,6 +106,17 @@ it('shows the page', async () => {
 it('sends a message to the bot and shows the answer', async () => {
   expect((await say('ping')).status).toBe(204);
   await waitForChat(['user: ping', 'bot: pong']);
+});
+
+it('adds the bot as a friend, and says when it is not the first time', async () => {
+  expect((await follow()).status).toBe(204);
+  await waitForChat(['bot: Thanks for adding us!']);
+  await follow();
+
+  const { calls } = await readStream();
+  expect(calls.filter(({ kind }) => kind === 'follow').map(({ request }) => request)).toMatchObject(
+    [false, true].map((isUnblocked) => ({ events: [{ type: 'follow', follow: { isUnblocked } }] })),
+  );
 });
 
 it('shows each message of an answer', async () => {

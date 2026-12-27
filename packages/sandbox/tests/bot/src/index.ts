@@ -15,6 +15,7 @@ const pushAgain = () =>
   });
 
 const bot = new Bot<Env>({ plugins: [person] })
+  .follow('Thanks for adding us!')
   .text('ping', 'pong')
   .text('menu', ['Today:', image('https://example.com/menu.jpg')])
   .text('push', ({ chat, push }) => {

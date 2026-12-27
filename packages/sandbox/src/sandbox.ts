@@ -9,10 +9,12 @@ import { createChats } from '#server/chats';
 import { readJson, sendJson } from '#server/http';
 import { createHook, startLine } from '#server/line';
 import { createEvent, readSecret, sendWebhook } from '#server/webhook';
-import { type Action, readTap } from '#shared/message';
+import { type Action, type Content, readTap } from '#shared/message';
 import { isProblem } from '#shared/problem';
 
 type Body = { chat: string; text?: string; action?: Action; problem: string };
+
+const KINDS = { message: 'text', postback: 'tap', follow: 'follow' } as const;
 
 const HOOK = 'virtual:kidoku-sandbox';
 
@@ -53,12 +55,13 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
   const customer = `U${randomBytes(16).toString('hex')}`;
   let address = '';
 
+  const fail = (chat: string, reason: string) => chats.add({ chat, from: 'error', text: reason });
+
   async function send(server: ViteDevServer, chat: string, action: Action) {
-    const fail = (reason: string) => chats.add({ chat, from: 'error', text: reason });
     const tap = readTap(action);
 
     if (!tap) {
-      fail(`The sandbox cannot do the action "${action.type}" yet.`);
+      fail(chat, `The sandbox cannot do the action "${action.type}" yet.`);
 
       return;
     }
@@ -67,16 +70,32 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
       chats.add({ chat, from: 'user', text: tap.shown });
     }
 
+    await sendContent(server, chat, tap.content);
+  }
+
+  // LINE also says when a person who blocked the bot comes back.
+  function follow(server: ViteDevServer) {
+    const isUnblocked = chats
+      .list()
+      .some(({ name, data }) => name === 'call' && data.kind === 'follow');
+
+    return sendContent(server, customer, { type: 'follow', isUnblocked });
+  }
+
+  async function sendContent(server: ViteDevServer, chat: string, content: Content) {
     const secret = await readSecret(server.config);
 
     if (!secret) {
-      fail('LINE_CHANNEL_SECRET is empty. Write any text for it in .dev.vars and start again.');
+      fail(
+        chat,
+        'LINE_CHANNEL_SECRET is empty. Write any text for it in .dev.vars and start again.',
+      );
 
       return;
     }
 
     const url = new URL(webhook, server.resolvedUrls?.local[0]);
-    const event = createEvent(chat, tap.content, chats.createToken(chat));
+    const event = createEvent(chat, content, chats.createToken(chat));
     const events = [event];
 
     if (chats.readProblem() === 'twice') {
@@ -86,7 +105,7 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
     for (const sent of events) {
       const request = { destination: 'U-sandbox', events: [sent] };
       const call = {
-        kind: action.type === 'message' ? ('text' as const) : ('tap' as const),
+        kind: KINDS[content.type],
         chat,
         path: `POST ${webhook}`,
         time: Date.now(),
@@ -102,12 +121,13 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
 
         if (status !== 200) {
           fail(
+            chat,
             `${webhook} answered ${status}. LINE needs 200. Read the log of your Worker, or set the path in sandbox().`,
           );
         }
       } catch (error) {
         chats.addCall({ ...call, response: String(error) });
-        fail(`${webhook} did not answer. ${String(error)}`);
+        fail(chat, `${webhook} did not answer. ${String(error)}`);
       }
     }
   }
@@ -131,7 +151,7 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
       response.writeHead(200, { 'content-type': `${type}; charset=utf-8` }).end(content);
     } else if (request.method === 'GET' && path === '/events') {
       openEvents(request, response);
-    } else if (request.method === 'POST' && ['/messages', '/problem'].includes(path)) {
+    } else if (request.method === 'POST' && ['/messages', '/follow', '/problem'].includes(path)) {
       // Another website can only send JSON when Vite allows it.
       if (request.headers['content-type'] !== 'application/json') {
         sendJson(response, 415, { message: 'Send JSON' });
@@ -143,6 +163,8 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
 
       if (path === '/messages') {
         await send(server, body.chat, body.action ?? { type: 'message', text: body.text });
+      } else if (path === '/follow') {
+        await follow(server);
       } else if (isProblem(body.problem)) {
         chats.setProblem(body.problem);
       } else {

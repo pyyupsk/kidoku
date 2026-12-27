@@ -1,7 +1,7 @@
 import { BotFace } from '#components/chat/bot-face';
 import { nameChat, type State } from '#page/state';
 import { isWebhook, readTurn, type Turn } from '#page/turns';
-import { readPreview } from '#shared/call';
+import { type Call, readPreview } from '#shared/call';
 
 import { CallItem } from './call-item';
 
@@ -20,6 +20,14 @@ function readStatus(turn: Turn) {
   }
 }
 
+function readTitle(first: Call) {
+  if (!isWebhook(first)) {
+    return 'Before the first message';
+  }
+
+  return first.kind === 'follow' ? 'New friend' : readPreview(first) || 'A message';
+}
+
 export function TurnItem({ turn, state }: Readonly<{ turn: Turn; state: State }>) {
   const [first] = turn;
   const hasWebhook = isWebhook(first);
@@ -36,9 +44,7 @@ export function TurnItem({ turn, state }: Readonly<{ turn: Turn; state: State }>
       <BotFace size="size-7.5 shrink-0" isWaiting={hasWebhook && result !== 'answered'} />
       <div class="min-w-0 flex-1">
         <h3 class="flex min-h-7.5 items-center gap-2.5">
-          <span class="truncate text-base font-semibold">
-            {hasWebhook ? readPreview(first) || 'A message' : 'Before the first message'}
-          </span>
+          <span class="truncate text-base font-semibold">{readTitle(first)}</span>
           {hasWebhook && (
             <span
               class={`shrink-0 text-note ${result === 'failed' ? 'font-semibold text-error' : 'text-muted'}`}

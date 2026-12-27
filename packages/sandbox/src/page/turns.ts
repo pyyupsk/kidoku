@@ -5,7 +5,7 @@ export type Turn = [first: Call, ...rest: Call[]];
 
 type Sent = { replyToken?: string; events?: { replyToken?: string }[] };
 
-export const isWebhook = ({ kind }: Call) => kind === 'text' || kind === 'tap';
+export const isWebhook = ({ kind }: Call) => ['text', 'tap', 'follow'].includes(kind);
 
 function readToken({ request }: Call) {
   const { replyToken, events } = (request ?? {}) as Sent;

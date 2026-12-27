@@ -30,9 +30,11 @@ The page has two people. Select one to write as that person:
 - Customer: the person who talks to your bot. Each start of `cf dev` makes a new one
 - Staff: a group for the bot and your staff, for example for the cards of `handoff()`. Every chat that your bot pushes to shows here. If your bot reads the id of the group from `.dev.vars`, you can write any id there, such as `STAFF_GROUP=C-staff`
 
+Select "Add as friend" to send the event of a new friend to your bot, so you can see the answer of `.follow()`. If you select it again, the event says that the person unblocked your bot.
+
 Text, buttons, quick replies and Flex Messages show as in LINE. A tap on a button sends its message or postback to your bot, and a link opens in a new tab.
 
-The list "What happened" shows each message to your bot, with the newest first, and the calls that your bot made to LINE for it. Select a call to read the data that was sent and the answer. A failed call shows its reason in red and marks the wrong line of the data, and "Failed" shows only the messages with such a call that still have no answer. A push does not say which message it is for, so the list puts it with the last message before it. On a narrow screen, the button "What happened" shows the list in place of the chat, and the menu has the people and the problems.
+The list "What happened" shows each message and new friend that your bot got, with the newest first, and the calls that your bot made to LINE for it. Select a call to read the data that was sent and the answer. A failed call shows its reason in red and marks the wrong line of the data, and "Failed" shows only the messages with such a call that still have no answer. A push does not say which message it is for, so the list puts it with the last message before it. On a narrow screen, the button "What happened" shows the list in place of the chat, and the menu has the people and the problems.
 
 The sandbox refuses a message that LINE refuses, for example a text that is too long, a link that is not encoded or a wrong Flex Message. The rules and the reasons are the ones of LINE, except that a Flex Message has reasons of [line-flex-message-preview](https://github.com/linyiru/line-flex-message-preview).
 

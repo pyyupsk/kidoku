@@ -99,4 +99,6 @@ export function readTap({ type, text, data, displayText }: Action) {
   }
 }
 
-export type Content = NonNullable<ReturnType<typeof readTap>>['content'];
+export type Content =
+  | NonNullable<ReturnType<typeof readTap>>['content']
+  | { type: 'follow'; isUnblocked: boolean };

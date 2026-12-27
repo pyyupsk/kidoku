@@ -2,7 +2,7 @@ import { IconArrowUp } from '@tabler/icons-preact';
 import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 
-import { send, tap } from '#page/send';
+import { follow, send, tap } from '#page/send';
 import { findFailure, nameChat, type State } from '#page/state';
 import { readReasons } from '#shared/call';
 import type { Action } from '#shared/message';
@@ -64,6 +64,15 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
         <output class="ms-auto text-xs text-on-sky">
           {isWaiting && !failure && 'Waiting for an answer'}
         </output>
+        {isCustomer && (
+          <button
+            type="button"
+            class="min-h-9 shrink-0 rounded-full bg-theirs px-3 text-note font-medium lg:min-h-8"
+            onClick={() => void follow()}
+          >
+            Add as friend
+          </button>
+        )}
       </div>
       <div
         ref={list}
@@ -79,7 +88,7 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
           ) : (
             <li class="max-w-80 self-center rounded-lg bg-pill px-3 py-2 text-xs/normal wrap-anywhere text-theirs">
               {isCustomer
-                ? 'Say something to your bot.'
+                ? 'Add your bot as a friend, or say something.'
                 : `Your bot wrote nothing here yet. The id of this group is ${current}. Give it to your bot as the group of your staff.`}
             </li>
           )}

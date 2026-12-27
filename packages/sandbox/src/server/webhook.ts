@@ -41,6 +41,25 @@ function createSource(chat: string) {
     : { type: 'group', groupId: chat, userId: STAFF };
 }
 
+function createBody(content: Content) {
+  switch (content.type) {
+    case 'follow':
+      return { type: 'follow', follow: { isUnblocked: content.isUnblocked } };
+    case 'postback':
+      return { type: 'postback', postback: { data: content.data } };
+    case 'message':
+      return {
+        type: 'message',
+        message: {
+          type: 'text',
+          id: String(randomInt(2 ** 47)),
+          quoteToken: createId(),
+          text: content.text,
+        },
+      };
+  }
+}
+
 export function createEvent(chat: string, content: Content, replyToken: string) {
   return {
     mode: 'active',
@@ -49,17 +68,7 @@ export function createEvent(chat: string, content: Content, replyToken: string) 
     deliveryContext: { isRedelivery: false },
     source: createSource(chat),
     replyToken,
-    ...(content.type === 'postback'
-      ? { type: 'postback', postback: { data: content.data } }
-      : {
-          type: 'message',
-          message: {
-            type: 'text',
-            id: String(randomInt(2 ** 47)),
-            quoteToken: createId(),
-            text: content.text,
-          },
-        }),
+    ...createBody(content),
   };
 }
 

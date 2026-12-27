@@ -2,7 +2,7 @@ import { type LineMessage, readText } from './message';
 
 export type Call = {
   id: number;
-  kind: 'text' | 'tap' | 'reply' | 'push' | 'name' | 'check' | 'loading' | 'other';
+  kind: 'text' | 'tap' | 'follow' | 'reply' | 'push' | 'name' | 'check' | 'loading' | 'other';
   // The chat that the call is about.
   chat?: string;
   path: string;

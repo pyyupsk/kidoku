@@ -12,6 +12,8 @@ async function post(path: string, body: object) {
 export const send = (chat: string, body: { text: string } | { action: Action }) =>
   post('messages', { chat, ...body });
 
+export const follow = () => post('follow', {});
+
 export const simulate = (problem: Problem) => post('problem', { problem });
 
 export async function tap(chat: string, action: Action) {
