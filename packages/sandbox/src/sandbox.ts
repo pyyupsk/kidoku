@@ -5,12 +5,12 @@ import { createRequire } from 'node:module';
 
 import type { Plugin, ViteDevServer } from 'vite';
 
-import { createChats } from '#lib/chats';
-import { readJson, sendJson } from '#lib/http';
-import { createHook, startLine } from '#lib/line';
-import { createEvent, readSecret, sendWebhook } from '#lib/webhook';
-import { type Action, readTap } from '#utils/message';
-import { isProblem } from '#utils/problem';
+import { createChats } from '#server/chats';
+import { readJson, sendJson } from '#server/http';
+import { createHook, startLine } from '#server/line';
+import { createEvent, readSecret, sendWebhook } from '#server/webhook';
+import { type Action, readTap } from '#shared/message';
+import { isProblem } from '#shared/problem';
 
 type Body = { chat: string; text?: string; action?: Action; problem: string };
 

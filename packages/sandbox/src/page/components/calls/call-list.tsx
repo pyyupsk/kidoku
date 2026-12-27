@@ -1,4 +1,4 @@
-import type { State } from '#utils/state';
+import type { State } from '#page/state';
 
 import { CallItem } from './call-item';
 import { ProblemPicker } from './problem-picker';

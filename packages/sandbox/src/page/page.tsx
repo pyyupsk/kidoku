@@ -5,8 +5,8 @@ import { useRef, useState } from 'preact/hooks';
 import { CallList } from '#components/calls/call-list';
 import { ChatRoom } from '#components/chat/chat-room';
 import { PeopleList } from '#components/people/people-list';
-import { useChats } from '#hooks/useChats';
-import { PROBLEMS } from '#utils/problem';
+import { useChats } from '#page/hooks/useChats';
+import { PROBLEMS } from '#shared/problem';
 
 function App() {
   const { state, change, status } = useChats();

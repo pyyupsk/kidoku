@@ -1,6 +1,6 @@
-import type { Call } from './call';
-import type { ChatMessage } from './message';
-import type { Problem } from './problem';
+import type { Call } from '#shared/call';
+import type { ChatMessage } from '#shared/message';
+import type { Problem } from '#shared/problem';
 
 export type People = { customer: string; group: string };
 

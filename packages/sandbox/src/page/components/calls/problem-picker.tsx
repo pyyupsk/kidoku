@@ -1,5 +1,5 @@
-import { simulate } from '#lib/send';
-import { isProblem, type Problem, PROBLEMS } from '#utils/problem';
+import { simulate } from '#page/send';
+import { isProblem, type Problem, PROBLEMS } from '#shared/problem';
 
 export function ProblemPicker({ problem }: Readonly<{ problem: Problem }>) {
   return (

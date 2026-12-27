@@ -31,7 +31,7 @@
   ],
   "type": "module",
   "imports": {
-    "#components/*": "./src/components/*.tsx",
+    "#components/*": "./src/page/components/*.tsx",
     "#*": "./src/*.ts"
   },
   "exports": {
@@ -47,7 +47,7 @@
     "build": "bun run bundle && publint --strict",
     "bundle": "tsdown && vite build",
     "test": "bun run bundle && vitest run",
-    "typecheck": "tsc"
+    "typecheck": "tsc && tsc -p src/page && tsc -p tests"
   },
   "dependencies": {
     "line-flex-message-preview": "0.2.0"

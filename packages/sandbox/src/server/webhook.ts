@@ -5,7 +5,7 @@ import { parseEnv } from 'node:util';
 
 import { loadEnv, type ResolvedConfig } from 'vite';
 
-import type { Content } from '#utils/message';
+import type { Content } from '#shared/message';
 
 const STAFF = `U${'0'.repeat(31)}1`;
 

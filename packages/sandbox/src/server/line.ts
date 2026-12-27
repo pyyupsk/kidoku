@@ -3,8 +3,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import { setTimeout } from 'node:timers/promises';
 
-import type { Call } from '#utils/call';
-import { type LineMessage, readMessage } from '#utils/message';
+import type { Call } from '#shared/call';
+import { type LineMessage, readMessage } from '#shared/message';
 
 import type { Chats } from './chats';
 import { checkMessages } from './check';

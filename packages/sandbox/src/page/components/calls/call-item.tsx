@@ -9,8 +9,8 @@ import {
   IconUser,
 } from '@tabler/icons-preact';
 
-import { type Call, isFailed, readReasons } from '#utils/call';
-import { nameChat, type State } from '#utils/state';
+import { nameChat, type State } from '#page/state';
+import { type Call, isFailed, readReasons } from '#shared/call';
 
 const kinds = {
   text: { Icon: IconMessage, name: (who: string) => `Text from ${who}` },

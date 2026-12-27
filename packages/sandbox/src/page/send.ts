@@ -1,5 +1,5 @@
-import type { Action } from '#utils/message';
-import type { Problem } from '#utils/problem';
+import type { Action } from '#shared/message';
+import type { Problem } from '#shared/problem';
 
 async function post(path: string, body: object) {
   await fetch(`/sandbox/${path}`, {

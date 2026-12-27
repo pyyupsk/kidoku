@@ -2,9 +2,9 @@ import { IconArrowUp } from '@tabler/icons-preact';
 import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 
-import { send, tap } from '#lib/send';
-import type { Action } from '#utils/message';
-import { nameChat, type State } from '#utils/state';
+import { send, tap } from '#page/send';
+import { nameChat, type State } from '#page/state';
+import type { Action } from '#shared/message';
 
 import { BotFace } from './bot-face';
 import { MessageItem } from './message-item';

@@ -1,4 +1,4 @@
-import { listChats, nameChat, type State } from '#utils/state';
+import { listChats, nameChat, type State } from '#page/state';
 
 type Props = { state: State; onOpen: (chat: string) => void };
 

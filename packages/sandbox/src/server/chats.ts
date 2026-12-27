@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
-import type { Call } from '#utils/call';
-import type { ChatMessage } from '#utils/message';
-import type { Problem } from '#utils/problem';
+import type { Call } from '#shared/call';
+import type { ChatMessage } from '#shared/message';
+import type { Problem } from '#shared/problem';
 
 type Entry =
   | { name: 'message'; data: ChatMessage }

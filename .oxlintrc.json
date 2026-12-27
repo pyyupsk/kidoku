@@ -124,7 +124,7 @@
       }
     },
     {
-      "files": ["packages/{ai,kidoku,sandbox}/src/lib/**"],
+      "files": ["packages/{ai,kidoku}/src/lib/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -144,7 +144,7 @@
       }
     },
     {
-      "files": ["packages/{ai,kidoku,sandbox}/src/utils/**"],
+      "files": ["packages/{ai,kidoku}/src/utils/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -164,7 +164,67 @@
       }
     },
     {
-      "files": ["packages/sandbox/src/hooks/**"],
+      "files": ["packages/sandbox/src/server/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../*", "../**"],
+                "message": "Use ./name for the same folder or #name for a file in src/."
+              },
+              {
+                "group": ["#sandbox", "#page/**", "#components/**", "preact", "preact/**"],
+                "message": "src/server runs on Node and must not use the page."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/sandbox/src/page/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../*", "../**"],
+                "message": "Use ./name for the same folder or #name for a file in src/."
+              },
+              {
+                "group": ["#sandbox", "#server/**", "node:*", "vite"],
+                "message": "src/page runs in the browser and must not use the server."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/sandbox/src/shared/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../*", "../**"],
+                "message": "Use ./name for the same folder or #name for a file in src/."
+              },
+              {
+                "group": ["#*", "#*/**", "node:*", "vite", "preact", "preact/**"],
+                "message": "src/shared runs on both sides, so it uses only its own files."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/sandbox/src/page/hooks/**"],
       "rules": {
         "filename/single-dash": "off"
       }

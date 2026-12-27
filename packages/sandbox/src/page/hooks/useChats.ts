@@ -1,9 +1,9 @@
 import { useEffect, useReducer, useState } from 'preact/hooks';
 
-import type { Call } from '#utils/call';
-import type { ChatMessage } from '#utils/message';
-import type { Problem } from '#utils/problem';
-import { empty, type People, reduce } from '#utils/state';
+import { empty, type People, reduce } from '#page/state';
+import type { Call } from '#shared/call';
+import type { ChatMessage } from '#shared/message';
+import type { Problem } from '#shared/problem';
 
 export function useChats() {
   const [state, change] = useReducer(reduce, empty);

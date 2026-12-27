@@ -1,7 +1,7 @@
 import type { FlexMessageElement } from 'line-flex-message-preview/element';
 import type { HTMLAttributes, TargetedEvent } from 'preact';
 
-import type { Action } from '#utils/message';
+import type { Action } from '#shared/message';
 
 type Props = {
   card: object;

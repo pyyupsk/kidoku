@@ -1,4 +1,4 @@
-import type { Action, ChatMessage } from '#utils/message';
+import type { Action, ChatMessage } from '#shared/message';
 
 import { BotFace } from './bot-face';
 import { FlexCard } from './flex-card';
