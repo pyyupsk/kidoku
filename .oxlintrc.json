@@ -91,7 +91,7 @@
       }
     },
     {
-      "files": ["packages/{ai,kidoku}/src/*.ts"],
+      "files": ["packages/{ai,kidoku,sandbox}/src/*.ts"],
       "rules": {
         "conventions/single-line-comment": [
           "error",
@@ -124,7 +124,7 @@
       }
     },
     {
-      "files": ["packages/{ai,kidoku}/src/lib/**"],
+      "files": ["packages/{ai,kidoku,sandbox}/src/lib/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -144,7 +144,7 @@
       }
     },
     {
-      "files": ["packages/{ai,kidoku}/src/utils/**"],
+      "files": ["packages/{ai,kidoku,sandbox}/src/utils/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -181,6 +181,7 @@
         "packages/ai/tests/worker.ts",
         "examples/*/src/index.ts",
         "packages/create-kidoku/template/src/index.ts",
+        "packages/sandbox/tests/bot/src/index.ts",
         "tools/**"
       ],
       "rules": {

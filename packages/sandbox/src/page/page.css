@@ -1,0 +1,150 @@
+:root {
+  color-scheme: light dark;
+  --canvas: light-dark(#e9edeb, #0f1412);
+  --surface: light-dark(#ffffff, #1a211e);
+  --text: light-dark(#14201a, #e8efeb);
+  --muted: light-dark(#56645d, #9aaaa2);
+  --line: light-dark(#cfd8d3, #2e3934);
+  --accent: light-dark(#0b7a3b, #0b7a3b);
+  --focus: light-dark(#0b7a3b, #4cc983);
+  --error: light-dark(#a3261b, #ff9d92);
+
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  color: var(--text);
+  background: var(--canvas);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+main {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  max-width: 480px;
+  height: 100dvh;
+  margin-inline: auto;
+  border-inline: 1px solid var(--line);
+}
+
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+h1 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+#status {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+#messages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+/* Keeps a short chat next to the input. */
+#messages::before {
+  margin-top: auto;
+  content: '';
+}
+
+li {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+li p {
+  max-width: 78%;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+li time {
+  flex: none;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.customer {
+  flex-direction: row-reverse;
+}
+
+.customer p {
+  color: #ffffff;
+  background: var(--accent);
+}
+
+.error p {
+  color: var(--error);
+}
+
+form {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+input,
+button {
+  height: 44px;
+  border-radius: 10px;
+  font: inherit;
+}
+
+/* 16px stops the zoom of iOS. */
+input {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 12px;
+  border: 1px solid var(--muted);
+  font-size: 16px;
+  color: inherit;
+  background: transparent;
+}
+
+input::placeholder {
+  color: var(--muted);
+}
+
+button {
+  padding-inline: 20px;
+  border: 0;
+  font-weight: 600;
+  color: #ffffff;
+  background: var(--accent);
+  cursor: pointer;
+}
+
+button:active {
+  scale: 0.96;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

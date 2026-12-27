@@ -110,6 +110,24 @@
         "hono": "^5.0.0",
       },
     },
+    "packages/sandbox": {
+      "name": "@kidoku/sandbox",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@cloudflare/vite-plugin": "^2.2.3",
+        "@types/node": "26.6.12",
+        "cf": "1.4.0",
+        "hono": "5.0.6",
+        "kidoku": "workspace:*",
+        "publint": "0.3.25",
+        "tsdown": "0.23.12",
+        "vite": "^8.4.6",
+        "vitest": "5.1.2",
+      },
+      "peerDependencies": {
+        "vite": "^8.0.0",
+      },
+    },
   },
   "packages": {
     "@ai-sdk/gateway": ["@ai-sdk/gateway@4.0.180", "", { "dependencies": { "@ai-sdk/provider": "4.0.43", "@ai-sdk/provider-utils": "5.0.99", "@vercel/oidc": "6.0.4" }, "peerDependencies": { "zod": "^3.25.76 || ^4.1.8" } }, "sha512-JPgnzUlyiu9Olu2Fie4eHbJ+8V2azMpWZ++jA5HQzRelQVno3qBfkymlj59DkpF20ObgX3uZ/bW5l7cNOTAsCg=="],
@@ -361,6 +379,8 @@
     "@keyv/serialize": ["@keyv/serialize@1.1.1", "", {}, "sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA=="],
 
     "@kidoku/ai": ["@kidoku/ai@workspace:packages/ai"],
+
+    "@kidoku/sandbox": ["@kidoku/sandbox@workspace:packages/sandbox"],
 
     "@line/bot-sdk": ["@line/bot-sdk@11.5.0", "", { "dependencies": { "@types/node": "^26.0.0" } }, "sha512-YgLhQ8X0RJums4Dbrg4T1e54LIyoVNxExbKXDFATsrLfKu7kjrgkHtWMRGR7w8EMBFiwLCTq0zprTUUAJeX93Q=="],
 

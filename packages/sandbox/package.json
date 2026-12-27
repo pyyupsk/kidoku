@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@kidoku/sandbox",
+  "version": "0.0.0",
+  "description": "Chat with your LINE bot in the browser while you develop it. A Vite plugin that acts as LINE on your computer, without a LINE account.",
+  "keywords": [
+    "chatbot",
+    "cloudflare-workers",
+    "emulator",
+    "kidoku",
+    "line",
+    "line-bot",
+    "line-messaging-api",
+    "linebot",
+    "mock",
+    "sandbox",
+    "simulator",
+    "vite-plugin",
+    "webhook"
+  ],
+  "homepage": "https://github.com/pyyupsk/kidoku/tree/main/packages/sandbox#readme",
+  "bugs": "https://github.com/pyyupsk/kidoku/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pyyupsk/kidoku.git",
+    "directory": "packages/sandbox"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "imports": {
+    "#*": "./src/*.ts"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/sandbox.d.ts",
+      "default": "./dist/sandbox.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown && publint --strict",
+    "test": "vitest run",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "@types/node": "26.6.12",
+    "cf": "1.4.0",
+    "hono": "5.0.6",
+    "kidoku": "workspace:*",
+    "publint": "0.3.25",
+    "tsdown": "0.23.12",
+    "vite": "^8.4.6",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "vite": "^8.0.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

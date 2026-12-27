@@ -41,7 +41,8 @@ jobs:
       - run: npm publish ./packages/kidoku --dry-run
       - run: npm publish ./packages/ai --dry-run
       - run: npm publish ./packages/create-kidoku --dry-run
-      - run: mkdir release && npm pack ./packages/kidoku ./packages/ai ./packages/create-kidoku --pack-destination release
+      - run: npm publish ./packages/sandbox --dry-run
+      - run: mkdir release && npm pack ./packages/kidoku ./packages/ai ./packages/create-kidoku ./packages/sandbox --pack-destination release
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -57,7 +58,7 @@ jobs:
     strategy:
       max-parallel: 1 # the others need kidoku on npm first
       matrix:
-        package: [kidoku, kidoku-ai, create-kidoku] # npm packs @kidoku/ai as kidoku-ai
+        package: [kidoku, kidoku-ai, kidoku-sandbox, create-kidoku] # npm packs @kidoku/ai as kidoku-ai
     permissions:
       id-token: write # npm trusted publishing (OIDC), no NPM_TOKEN
     steps:

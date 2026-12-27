@@ -1,0 +1,145 @@
+import { randomBytes } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+
+import type { Plugin, ViteDevServer } from 'vite';
+
+import { type ChatMessage, createChats } from '#lib/chats';
+import { readJson, sendJson } from '#lib/http';
+import { createHook, startLine } from '#lib/line';
+import { createTextEvent, readSecret, sendEvent } from '#lib/webhook';
+
+const HOOK = 'virtual:kidoku-sandbox';
+
+const FILES: Record<string, [name: string, type: string]> = {
+  '/': ['index.html', 'text/html'],
+  '/page.js': ['page.js', 'text/javascript'],
+  '/page.css': ['page.css', 'text/css'],
+};
+
+const toEvent = (message: ChatMessage) => `data: ${JSON.stringify(message)}\n\n`;
+
+/**
+ * A Vite plugin that acts as LINE while you develop. Run `cf dev` and open `/sandbox` to chat with
+ * your bot in the browser. It catches each call to LINE, so nothing goes to your real account, and
+ * it adds nothing to the code that you deploy.
+ *
+ * @example
+ * ```ts
+ * export default defineConfig({ plugins: [cloudflare(), sandbox()] });
+ * ```
+ *
+ * @param options - The settings of the sandbox.
+ * @param options.webhook - The path of the webhook in your app. The default is `/webhook`.
+ */
+export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Plugin {
+  const chats = createChats();
+  // New for each start, so the bot does not remember a chat that the page no longer shows.
+  const customer = `U${randomBytes(16).toString('hex')}`;
+  let address = '';
+
+  async function say(server: ViteDevServer, text: string) {
+    chats.add({ chat: customer, from: 'customer', text });
+
+    const fail = (reason: string) => chats.add({ chat: customer, from: 'error', text: reason });
+    const secret = await readSecret(server.config);
+
+    if (!secret) {
+      fail('LINE_CHANNEL_SECRET is empty. Write any text for it in .dev.vars and start again.');
+
+      return;
+    }
+
+    const url = new URL(webhook, server.resolvedUrls?.local[0]);
+
+    try {
+      const event = createTextEvent(customer, text, chats.createToken(customer));
+      const { status } = await sendEvent(url, secret, event);
+
+      if (status !== 200) {
+        fail(
+          `${webhook} answered ${status}. LINE needs 200. Read the log of your Worker, or set the path in sandbox().`,
+        );
+      }
+    } catch (error) {
+      fail(`${webhook} did not answer. ${String(error)}`);
+    }
+  }
+
+  function openEvents(request: IncomingMessage, response: ServerResponse) {
+    response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
+    response.write(`: the chat until now\n\n${chats.list(customer).map(toEvent).join('')}`);
+
+    const stop = chats.watch((message) => {
+      if (message.chat === customer) {
+        response.write(toEvent(message));
+      }
+    });
+    request.on('close', stop);
+  }
+
+  async function answer(server: ViteDevServer, request: IncomingMessage, response: ServerResponse) {
+    const path = request.url?.split('?')[0] ?? '/';
+    const file = FILES[path];
+
+    if (request.method === 'GET' && file) {
+      const [name, type] = file;
+      const content = await readFile(new URL(`page/${name}`, import.meta.url));
+      response.writeHead(200, { 'content-type': `${type}; charset=utf-8` }).end(content);
+    } else if (request.method === 'GET' && path === '/events') {
+      openEvents(request, response);
+    } else if (request.method === 'POST' && path === '/messages') {
+      // Another website can only send JSON when Vite allows it.
+      if (request.headers['content-type'] !== 'application/json') {
+        sendJson(response, 415, { message: 'Send JSON' });
+
+        return;
+      }
+
+      const { text } = await readJson<{ text: string }>(request);
+      await say(server, text);
+      response.writeHead(204).end();
+    } else {
+      sendJson(response, 404, { message: 'Not found' });
+    }
+  }
+
+  async function handle(
+    ...[server, request, response, next]: [...Parameters<typeof answer>, (error: unknown) => void]
+  ) {
+    try {
+      await answer(server, request, response);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  return {
+    name: 'kidoku-sandbox',
+    apply: 'serve',
+    async config() {
+      address = await startLine(chats);
+    },
+    resolveId: (id) => (id === HOOK ? `\0${HOOK}` : undefined),
+    load: (id) => (id === `\0${HOOK}` ? createHook(address) : undefined),
+    transform(code, id) {
+      const isWorker = this.environment.name !== 'client';
+
+      return isWorker && /\.[jt]sx?$/.test(id) && !id.includes('/node_modules/')
+        ? { code: `import '${HOOK}';${code}`, map: null }
+        : undefined;
+    },
+    configureServer(server) {
+      const printUrls = server.printUrls.bind(server);
+      server.printUrls = () => {
+        printUrls();
+        server.config.logger.info(
+          `  ➜  Sandbox: ${new URL('/sandbox', server.resolvedUrls?.local[0]).href}`,
+        );
+      };
+      server.middlewares.use('/sandbox', (request, response, next) => {
+        void handle(server, request, response, next);
+      });
+    },
+  };
+}
