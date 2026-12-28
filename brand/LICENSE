@@ -1,0 +1,25 @@
+Copyright (c) 2026 Pongsakorn Thipayanate. All rights reserved.
+
+The MIT License of this repository does not cover the kidoku logo. The logo is
+the daruma and the wordmark, in every file of this folder and in every other
+place where they appear, such as the page of the sandbox.
+
+You can do these things without asking:
+
+- Show the logo, without changes, to talk about kidoku or to link to it.
+- Say that your project uses kidoku or works with it.
+- Keep the logo in a copy or a fork of this repository, and in the packages of
+  kidoku that you install or share without changes.
+
+Ask first if you want to do one of these things:
+
+- Use the logo, or a logo that looks like it, for your own product, company or
+  package.
+- Change the logo.
+- Use the logo in a way that says that kidoku made or supports your work.
+
+If you publish a changed version of kidoku under your own name, replace the logo
+with your own.
+
+The font in `fonts/` is not a part of the logo. It has its own license, in
+`fonts/OFL.txt`.

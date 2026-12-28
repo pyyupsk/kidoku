@@ -58,3 +58,5 @@ kidoku is not affiliated with LINE or Cloudflare.
 ## License
 
 [MIT](LICENSE) License © 2026 [Pongsakorn Thipayanate](https://github.com/pyyupsk)
+
+The MIT License does not cover the logo. See [what you can do with it](brand/LICENSE).

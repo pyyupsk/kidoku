@@ -55,3 +55,9 @@ Select a problem in the sidebar to see what your bot does. It stays until you se
 - The colors and sizes are close to LINE on a phone, but not equal. Look at an important card on a real phone too
 
 The sandbox is not a product of LINE. kidoku is not affiliated with LINE or Cloudflare.
+
+## License
+
+[MIT](https://github.com/pyyupsk/kidoku/blob/main/LICENSE) License © 2026 [Pongsakorn Thipayanate](https://github.com/pyyupsk)
+
+The page shows the logo of kidoku, and the MIT License does not cover the logo. See [what you can do with it](https://github.com/pyyupsk/kidoku/blob/main/brand/LICENSE).

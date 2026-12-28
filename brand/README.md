@@ -32,3 +32,7 @@ Do not use the red for text or buttons. It is hard to read as small text, and it
 ## Change the overview
 
 Change `docs/overview.html` and open it in a browser that is 1600 px wide. Then save a screenshot of the full page as `docs/overview.png`.
+
+## License
+
+The MIT License of kidoku does not cover the logo. See [what you can do with it](LICENSE).
