@@ -285,6 +285,8 @@ const bot = new Bot<Env>({ plugins: [timer] }).text('ping', 'pong');
 
 `onEvent` gets the same tools as a handler, without `params`. Return an answer, or call `next()` to continue. The first plugin in the list runs first. Put the plugins on the bot that has the webhook, because `.route()` does not copy them.
 
+Do not import from `kidoku/card`. It is for `@kidoku/ai`, and it can change in any version.
+
 ## Split a bot
 
 `.route()` adds the routes of another bot, and `.use()` adds middleware:
