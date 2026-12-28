@@ -279,7 +279,11 @@ export function createInbox<B extends Keys>(
         }
       } catch (error) {
         const work = to ? 'push for' : 'answer';
-        console.error(`kidoku: try ${tries} to ${work} ${event.webhookEventId} failed.`, error);
+        // Cloudflare shows only the stack of an error, so the text has the reason.
+        console.error(
+          `kidoku: try ${tries} to ${work} ${event.webhookEventId} failed. ${String(error)}`,
+          error,
+        );
 
         const isFinal = isRefused(error) || error instanceof UnsavedStepError;
 

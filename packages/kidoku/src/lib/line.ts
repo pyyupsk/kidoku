@@ -70,7 +70,7 @@ export async function tryPush(...args: Parameters<typeof push>) {
       throw error;
     }
 
-    console.error('kidoku: LINE refused a push.', error);
+    console.error(`kidoku: LINE refused a push. ${String(error)}`, error);
 
     return false;
   }
@@ -86,7 +86,10 @@ export async function isCardValid(token: string, card: messagingApi.Message) {
       throw error;
     }
 
-    console.error('kidoku: LINE refuses your own card, so the staff get the default one.', error);
+    console.error(
+      `kidoku: LINE refuses your own card, so the staff get the default one. ${String(error)}`,
+      error,
+    );
 
     return false;
   }

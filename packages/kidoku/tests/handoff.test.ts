@@ -238,6 +238,7 @@ it('sends the default card when LINE refuses your own', async () => {
 
   expect(readTexts(card)).toContain('help');
   expect(logs).toHaveBeenCalledOnce();
+  expect(logs.mock.calls[0]?.[0]).toContain('LINE answered 400');
 });
 
 it.each([
@@ -247,7 +248,7 @@ it.each([
     () => Response.json({ message: 'You have reached your monthly limit.' }, { status: 429 }),
   ],
 ])('tells the customer, and keeps the bot on, when %s', async (_, response) => {
-  mockLogs();
+  const logs = mockLogs();
   const line = mockLine(async (url) =>
     new Request(url).url.endsWith('/message/push') ? response() : Response.json({}),
   );
@@ -266,4 +267,5 @@ it.each([
       .filter(({ to }) => !to)
       .map(({ messages }) => messages[0].text),
   ).toEqual(['Sorry, I cannot reach our staff right now. Please try again later.', 'bot']);
+  expect(logs.mock.calls[0]?.[0]).toMatch(/^kidoku: LINE refused a push\. Error: LINE answered 4/);
 });

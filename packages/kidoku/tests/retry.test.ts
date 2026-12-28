@@ -20,6 +20,24 @@ it('sends the same answer again without asking the handler again', async () => {
   expect(readSent(line).map(({ messages }) => messages[0].text)).toEqual(['answer 1', 'answer 1']);
 });
 
+it('says in the first text of the log why an answer failed', async () => {
+  const log = mockLogs();
+  mockLine();
+  const bot = new Bot<Env>().text(() => {
+    throw new Error('no quota left');
+  });
+
+  await openInbox(bot, async (inbox) => {
+    await inbox.receive(textEvent('hi'));
+    await inbox.alarm();
+  });
+
+  // Cloudflare shows only the stack of an error, without its message.
+  expect(log.mock.calls[0]?.[0]).toBe(
+    'kidoku: try 1 to answer event-hi failed. Error: no quota left',
+  );
+});
+
 it('waits twice as long after each failed try', async () => {
   mockLogs();
   mockLine(async () => new Response('down', { status: 500 }));
