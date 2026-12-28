@@ -53,6 +53,8 @@ const bot = new Bot<Env>()
 
 In LINE, 既読 (_kidoku_) is the mark that shows that a message was read. Many bots tell LINE "got it" first and do the work after that. If the work then fails, the customer sees 既読 and no answer. kidoku stores the message first.
 
+The name is that word, and you say it "kee-doh-koo". The logo is a daruma, a Japanese doll. When a wish comes true, people paint its second eye. Here, the wish is an answer for the customer.
+
 kidoku is not affiliated with LINE or Cloudflare.
 
 ## License
