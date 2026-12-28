@@ -1,5 +1,5 @@
-# `bun run release` pushes a v* tag, which publishes all packages with that version.
-# On npmjs.com, the trusted publisher of each package must name this file.
+# `bun run release` pushes a v* tag, which publishes all packages with that version after you approve it.
+# On npmjs.com, the trusted publisher of each package must name this file and the environment `npm`.
 name: Release
 
 on:
@@ -57,10 +57,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest # trusted publishing needs a GitHub-hosted runner
     timeout-minutes: 10
-    strategy:
-      max-parallel: 1 # the others need kidoku on npm first
-      matrix:
-        package: [kidoku, kidoku-ai, kidoku-sandbox, create-kidoku] # npm packs @kidoku/ai as kidoku-ai
+    environment: npm # waits until a person approves
     permissions:
       id-token: write # npm trusted publishing (OIDC), no NPM_TOKEN
     steps:
@@ -75,7 +72,17 @@ jobs:
           name: packages
           path: release
 
-      - run: npm publish "./release/${{ matrix.package }}-${GITHUB_REF_NAME#v}.tgz"
+      # The others need kidoku on npm first. A second run skips what is already there.
+      - run: |
+          version="${GITHUB_REF_NAME#v}"
+          for name in kidoku @kidoku/ai @kidoku/sandbox create-kidoku; do
+            if [ -n "$(npm view "$name@$version" version 2>/dev/null)" ]; then
+              echo "$name@$version is already on npm."
+              continue
+            fi
+            file="${name#@}" # npm packs @kidoku/ai as kidoku-ai
+            npm publish "./release/${file/\//-}-$version.tgz"
+          done
 
   notes:
     needs: publish
