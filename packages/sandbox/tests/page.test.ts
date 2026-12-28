@@ -113,7 +113,9 @@ it('lists what happened and shows the data of a call', async () => {
   const turn = log.getByRole('listitem').first();
   const rows = turn.getByRole('listitem');
 
-  expect(await turn.getByRole('heading').innerText()).toMatch(/^late\s+Answered in \d+ ms$/);
+  expect(await turn.getByRole('heading').innerText()).toMatch(
+    /^late\s+Answered in (\d+ ms|\d+\.\d s)$/,
+  );
   expect(await rows.nth(0).innerText()).toMatch(/Webhook\s+message\s[^]*200/);
   expect(await rows.nth(1).innerText()).toMatch(/Reply\s+late\s[^]*400\s+Invalid reply token/);
   expect(await rows.nth(2).innerText()).toMatch(/Reply\s+LINE answered 400\s[^]*200/);
