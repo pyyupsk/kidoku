@@ -62,7 +62,15 @@ The card of `order tea` is in `cards/order.ts`. Select "Cards" in the sandbox, o
 
 ## Write the bot with an AI agent
 
-An AI model can answer better when it reads these docs first. Each page has two buttons at the top:
+If your agent works in your project, such as Claude Code, Codex or Cursor, install the skill of kidoku:
+
+```sh
+npx skills add pyyupsk/kidoku
+```
+
+The agent then knows which page to read for a task, and the mistakes that are easy to make.
+
+In a chat, an AI model can answer better when it reads these docs first. Each page has two buttons at the top:
 
 - "Copy page for AI" copies the page as Markdown, so you can paste it in any chat
 - "Use with AI" opens ChatGPT, Claude, Claude Code, Codex or Cursor with the address of the page

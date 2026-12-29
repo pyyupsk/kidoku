@@ -28,9 +28,14 @@ const GIVEN = {
 
 const FOLDER = 'src/content/docs';
 
-const samples = readdirSync(FOLDER).flatMap(
+const FILES = [
+  ...readdirSync(FOLDER).map((file) => `${FOLDER}/${file}`),
+  '../skills/kidoku/SKILL.md',
+];
+
+const samples = FILES.flatMap(
   (file) =>
-    [...readFileSync(`${FOLDER}/${file}`, 'utf8').matchAll(/```ts([^\n]*)\n(.*?)```/gs)]
+    [...readFileSync(file, 'utf8').matchAll(/```ts([^\n]*)\n(.*?)```/gs)]
       .map(([, meta = '', code = '']) => ({ file, meta, code }))
       .filter(({ meta }) => !meta.includes('config.ts')), // it needs `cf` or Vite
 );

@@ -30,6 +30,42 @@ customer: M
 bot: One shirt, size M.
 ```
 
+## Take any text as the answer
+
+In the bot above, a route before the last one still answers first. To take every text as the answer, also one such as `ping`, ask the memory in `.use()` before the routes:
+
+```ts
+const bot = new Bot<Env>()
+  .use(async ({ chat, event }, next) => {
+    const isText =
+      event.type === 'message' && event.message.type === 'text';
+
+    if (!isText || !(await chat.get('asked'))) {
+      return next();
+    }
+
+    await chat.delete('asked');
+
+    return 'We got your note.';
+  })
+  .text('note', async ({ chat }) => {
+    await chat.set('asked', true, { minutes: 10 });
+
+    return 'What is your note?';
+  })
+  .text('ping', 'pong')
+  .text(() => 'Write "note" to leave a note.');
+```
+
+```text chat
+customer: note
+bot: What is your note?
+customer: ping
+bot: We got your note.
+```
+
+`.use()` runs only when a route after it matches, so end with a route that takes every text.
+
 ## Save, read and forget
 
 | Call                                 | What it does                                           |

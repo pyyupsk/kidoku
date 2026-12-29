@@ -37,6 +37,12 @@ const bot = new Bot<Env>()
   .text('order :item', ({ params }) => `One ${params.item}, got it.`);
 ```
 
+If you write it with an AI agent, install the skill first. It tells the agent which page to read, and the mistakes that are easy to make:
+
+```sh
+npx skills add pyyupsk/kidoku
+```
+
 [📖 Read the guide](packages/kidoku#readme) for routes, buttons, memory, staff handoff and plugins.
 
 ## Packages

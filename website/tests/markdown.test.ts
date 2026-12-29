@@ -58,3 +58,13 @@ it('has each page in llms.txt, and each link goes to a file', () => {
   );
   expect(pages.filter((page) => page.includes('text chat'))).toEqual([]);
 });
+
+it('has each page in the skill for AI agents', () => {
+  const skill = readFileSync('../skills/kidoku/SKILL.md', 'utf8');
+  const pages = [...skill.matchAll(/^\| .+ \| `(\w+)` +\|$/gm)].map(
+    ([, page = '']) => `${page}.md`,
+  );
+
+  expect(pages.toSorted()).toEqual(readdirSync('src/content/docs').toSorted());
+  expect(skill).toContain('kidoku/main/website/src/content/docs/<page>.md');
+});
