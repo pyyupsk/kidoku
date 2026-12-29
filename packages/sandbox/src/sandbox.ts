@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 
 import type { Plugin, ViteDevServer } from 'vite';
 
+import { isCode, loadCards } from '#server/cards';
 import { createChats } from '#server/chats';
 import { readJson, sendJson } from '#server/http';
 import { createHook, startLine } from '#server/line';
@@ -15,6 +16,9 @@ import { isProblem } from '#shared/problem';
 type Body = { chat: string; text?: string; action?: Action; problem: string };
 
 const KINDS = { message: 'text', postback: 'tap', follow: 'follow' } as const;
+
+// An editor can still write the file, or save more files, after the first change.
+const SAVE_TIME = 100;
 
 const HOOK = 'virtual:kidoku-sandbox';
 
@@ -132,13 +136,40 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
     }
   }
 
-  function openEvents(request: IncomingMessage, response: ServerResponse) {
+  function openEvents(server: ViteDevServer, request: IncomingMessage, response: ServerResponse) {
     response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
     const people = { name: 'people', data: { customer, group: GROUP } };
     response.write([people, ...chats.list()].map(toEvent).join(''));
 
     const stop = chats.watch((entry) => response.write(toEvent(entry)));
-    request.on('close', stop);
+    let latest = 0;
+    let timer: NodeJS.Timeout | undefined;
+
+    async function sendCards() {
+      latest += 1;
+      const turn = latest;
+      const data = await loadCards(server.config);
+
+      // An older run can end after a newer one.
+      if (turn === latest) {
+        response.write(toEvent({ name: 'cards', data }));
+      }
+    }
+
+    const handleFile = (_: string, file: string) => {
+      if (isCode(file)) {
+        clearTimeout(timer);
+        timer = setTimeout(() => void sendCards(), SAVE_TIME);
+      }
+    };
+
+    server.watcher.on('all', handleFile);
+    void sendCards();
+    request.on('close', () => {
+      stop();
+      clearTimeout(timer);
+      server.watcher.off('all', handleFile);
+    });
   }
 
   async function answer(server: ViteDevServer, request: IncomingMessage, response: ServerResponse) {
@@ -150,7 +181,7 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
       const content = await readFile(source);
       response.writeHead(200, { 'content-type': `${type}; charset=utf-8` }).end(content);
     } else if (request.method === 'GET' && path === '/events') {
-      openEvents(request, response);
+      openEvents(server, request, response);
     } else if (request.method === 'POST' && ['/messages', '/follow', '/problem'].includes(path)) {
       // Another website can only send JSON when Vite allows it.
       if (request.headers['content-type'] !== 'application/json') {
@@ -200,7 +231,7 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
     transform(code, id) {
       const isWorker = this.environment.name !== 'client';
 
-      return isWorker && /\.[jt]sx?$/.test(id) && !id.includes('/node_modules/')
+      return isWorker && isCode(id) && !id.includes('/node_modules/')
         ? { code: `import '${HOOK}';${code}`, map: null }
         : undefined;
     },

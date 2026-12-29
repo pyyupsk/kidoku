@@ -6,8 +6,8 @@ import type { Action } from '#shared/message';
 type Props = {
   card: object;
   label: string;
-  onRender: () => void;
-  onTap: (action: Action) => void;
+  onRender?: () => void;
+  onTap?: (action: Action) => void;
 };
 
 declare module 'preact' {
@@ -46,10 +46,13 @@ export function FlexCard({ card, label, onRender, onTap }: Readonly<Props>) {
       message={card}
       aria-label={label}
       onKeyDown={clickWithEnter}
-      onflex-message-action={({ detail }) => onTap(detail.action)}
+      onflex-message-action={({ detail }) => onTap?.(detail.action)}
       onflex-message-render={({ currentTarget }) => {
-        addKeyboard(currentTarget);
-        onRender();
+        if (onTap) {
+          addKeyboard(currentTarget);
+        }
+
+        onRender?.();
       }}
     />
   );

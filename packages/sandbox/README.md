@@ -38,6 +38,32 @@ The list "What happened" shows each message and new friend that your bot got, wi
 
 The sandbox refuses a message that LINE refuses, for example a text that is too long, a link that is not encoded or a wrong Flex Message. The rules and the reasons are the ones of LINE, except that a Flex Message has reasons of [line-flex-message-preview](https://github.com/linyiru/line-flex-message-preview).
 
+## See your cards
+
+Save each Flex Message as a TypeScript file in the folder `cards/`, next to your `vite.config.ts`. Select "Cards" in the sidebar to see all of them, and import the same file in your bot.
+
+```ts
+// cards/order.ts
+import type { FlexMessage } from 'kidoku';
+
+export const orderCard = ({ number }: { number: string }): FlexMessage => ({
+  type: 'flex',
+  altText: `Order ${number}`,
+  contents: {
+    type: 'bubble',
+    body: {
+      type: 'box',
+      layout: 'vertical',
+      contents: [{ type: 'text', text: `Order ${number}` }],
+    },
+  },
+});
+```
+
+The page shows each value as its name, here `Order {{number}}`, and draws the card again when you save a file. A card shows an error if it needs more than text, for example if it calls `items.map()`. The page runs the files on your computer and not in the Worker, so a card cannot use `env` or a binding.
+
+The sandbox does not look in the folders inside `cards/`, so you can keep shared parts there.
+
 ## Simulate a problem
 
 Select a problem in the sidebar to see what your bot does. It stays until you select "No problem" or start `cf dev` again.

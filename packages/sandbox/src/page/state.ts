@@ -1,4 +1,5 @@
 import { type Call, isFailed } from '#shared/call';
+import type { Card } from '#shared/card';
 import type { ChatMessage } from '#shared/message';
 import type { Problem } from '#shared/problem';
 
@@ -10,6 +11,7 @@ export type State = People & {
   calls: Call[];
   problem: Problem;
   unread: Record<string, number>;
+  cards?: Card[];
 };
 
 export type Change =
@@ -17,6 +19,7 @@ export type Change =
   | { type: 'message'; message: ChatMessage }
   | { type: 'call'; call: Call }
   | { type: 'problem'; problem: Problem }
+  | { type: 'cards'; cards: Card[] }
   | { type: 'open'; chat: string }
   | { type: 'hideQuickReply' };
 
@@ -82,7 +85,7 @@ export function reduce(state: State, change: Change): State {
       const { customer, group } = change;
       const current = customer === state.customer ? state.current : customer;
 
-      return { ...empty, customer, group, current };
+      return { ...empty, customer, group, current, cards: state.cards };
     }
     case 'message':
       return addMessage(state, change.message);
@@ -94,6 +97,8 @@ export function reduce(state: State, change: Change): State {
       };
     case 'problem':
       return { ...state, problem: change.problem };
+    case 'cards':
+      return { ...state, cards: change.cards };
     case 'open':
       return open(state, change.chat);
     case 'hideQuickReply':

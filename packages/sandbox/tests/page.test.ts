@@ -1,3 +1,6 @@
+import { rm, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+
 import { type Browser, chromium, type Page, webkit } from 'playwright';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 
@@ -212,6 +215,46 @@ it('keeps the focus on a person when a message arrives', async () => {
   await person(/ther.*new/).waitFor();
 
   expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('Customer');
+});
+
+it('shows the cards of the project, and goes back to the chat', async () => {
+  await page.getByRole('button', { name: 'Cards' }).click();
+  const cards = page.getByRole('region', { name: 'Cards' });
+
+  await cards.getByRole('figure', { name: 'orderCard' }).getByText('Total {{total}}').waitFor();
+  await cards.getByText('items.map is not a function').waitFor();
+  expect(await chat().isVisible()).toBe(false);
+  expect(await person(/Customer/).getAttribute('aria-current')).toBeNull();
+
+  await person(/Customer/).click();
+  await waitForFocus();
+  expect(await cards.count()).toBe(0);
+});
+
+it('shows a card again when its file changes', async () => {
+  const file = fileURLToPath(new URL('bot/cards/new.ts', import.meta.url));
+  const write = (text: string) =>
+    writeFile(
+      file,
+      `export const newCard = { type: 'flex', altText: 'New', contents: { type: 'bubble', body: { type: 'box', layout: 'vertical', contents: [{ type: 'text', text: '${text}' }] } } };`,
+    );
+  await page.getByRole('button', { name: 'Cards' }).click();
+  const card = page.getByRole('figure', { name: 'newCard' });
+
+  try {
+    await write('first');
+    await card.getByText('first').waitFor();
+    await write('second');
+    await card.getByText('second').waitFor();
+    await writeFile(file, 'export const newCard = {');
+    await page.getByRole('figure', { name: 'new.ts' }).getByText('Expected').waitFor();
+  } finally {
+    await rm(file);
+  }
+
+  await vi.waitFor(async () =>
+    expect(await page.getByRole('figure', { name: 'new.ts' }).count()).toBe(0),
+  );
 });
 
 it('says when the server is gone', async () => {

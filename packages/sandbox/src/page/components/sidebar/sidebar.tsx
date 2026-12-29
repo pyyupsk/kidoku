@@ -1,10 +1,11 @@
-import { IconMenu2 } from '@tabler/icons-preact';
+import { IconLayoutCards, IconMenu2 } from '@tabler/icons-preact';
 import { useRef } from 'preact/hooks';
 
 import { Segments } from '#components/segments';
 import type { State } from '#page/state';
 import { PROBLEMS } from '#shared/problem';
 
+import { NavItem } from './nav-item';
 import { PeopleList } from './people-list';
 import { ProblemPicker } from './problem-picker';
 
@@ -12,8 +13,10 @@ type Props = {
   state: State;
   status: string;
   isListOpen: boolean;
+  isCardsOpen: boolean;
   onOpen: (chat: string) => void;
   onView: (isListOpen: boolean) => void;
+  onCards: () => void;
 };
 
 const views = [
@@ -22,7 +25,8 @@ const views = [
 ];
 
 // A narrow screen has room for a bar only, so the choices open over the page.
-export function Sidebar({ state, status, isListOpen, onOpen, onView }: Readonly<Props>) {
+export function Sidebar({ state, status, ...props }: Readonly<Props>) {
+  const { isListOpen, isCardsOpen, onOpen, onView, onCards } = props;
   const menu = useRef<HTMLDivElement>(null);
   const isConnected = status === 'Connected';
   const isTrouble = isConnected && state.problem !== 'none';
@@ -44,22 +48,37 @@ export function Sidebar({ state, status, isListOpen, onOpen, onView }: Readonly<
           <use href="#wordmark" />
         </svg>
       </h1>
-      <div class="my-2 lg:hidden">
-        <Segments options={views} value={isListOpen} onChange={onView} />
-      </div>
+      {!isCardsOpen && (
+        <div class="my-2 lg:hidden">
+          <Segments options={views} value={isListOpen} onChange={onView} />
+        </div>
+      )}
       <div
         ref={menu}
         id="menu"
         popover="auto"
         class="inset-y-0 h-dvh w-72 flex-col gap-6 overflow-y-auto overscroll-contain bg-panel px-3 py-5 text-ink transition transition-discrete duration-200 ease-out backdrop:bg-black/50 backdrop:opacity-0 backdrop:transition backdrop:transition-discrete backdrop:duration-200 open:flex open:backdrop:opacity-100 motion-reduce:transition-none motion-reduce:backdrop:transition-none max-lg:-translate-x-full max-lg:open:translate-x-0 lg:static lg:flex lg:h-auto lg:w-auto lg:bg-transparent lg:p-0 starting:open:backdrop:opacity-0 max-lg:starting:open:-translate-x-full"
       >
-        <PeopleList
-          state={state}
-          onOpen={(chat) => {
-            menu.current?.hidePopover();
-            onOpen(chat);
-          }}
-        />
+        <nav class="grid gap-6" aria-label="Pages">
+          <PeopleList
+            state={state}
+            isShown={!isCardsOpen}
+            onOpen={(chat) => {
+              menu.current?.hidePopover();
+              onOpen(chat);
+            }}
+          />
+          <NavItem
+            icon={IconLayoutCards}
+            isCurrent={isCardsOpen}
+            onClick={() => {
+              menu.current?.hidePopover();
+              onCards();
+            }}
+          >
+            Cards
+          </NavItem>
+        </nav>
         <ProblemPicker problem={state.problem} />
       </div>
       <output
