@@ -285,3 +285,29 @@ it('takes a click in the small card editor', async () => {
   await expect.poll(() => part.getAttribute('aria-current')).toBe('true');
   await page.close();
 });
+
+it('keeps the sandbox still while it loads', async () => {
+  const { page } = await open();
+  const box = page.locator('iframe[title="The sandbox with a sample bot"]');
+
+  await page.context().addInitScript(() => {
+    const shifts: PerformanceEntry[] = [];
+
+    Object.assign(window, { shifts });
+    new PerformanceObserver((list) => shifts.push(...list.getEntries())).observe({
+      type: 'layout-shift',
+      buffered: true,
+    });
+  });
+  await page.reload();
+  await box.scrollIntoViewIfNeeded();
+  await box.contentFrame().locator('main[data-ready]').waitFor();
+  await page.waitForTimeout(300);
+  expect(
+    await box
+      .contentFrame()
+      .locator('html')
+      .evaluate(() => (window as unknown as { shifts: PerformanceEntry[] }).shifts.length),
+  ).toBe(0);
+  await page.close();
+});

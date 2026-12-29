@@ -22,6 +22,11 @@ export function CardsPage({ cards, opened, drafts, onOpen }: Readonly<Props>) {
     last.current = opened || last.current;
   }, [opened]);
 
+  // The list would show for a moment before the card.
+  if (!cards && opened) {
+    return <div class="flex-1 bg-panel lg:rounded-2xl" />;
+  }
+
   if (!card?.message) {
     return <CardList last={last.current} cards={cards} drafts={drafts.drafts} onOpen={onOpen} />;
   }

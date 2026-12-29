@@ -32,6 +32,11 @@ function App() {
     }
   }, [wanted, isListed, isCardsOpen]);
 
+  // Everything shows at once, so nothing moves while the earlier messages come.
+  if (!state.isReady && ['Connecting', 'Connected'].includes(status)) {
+    return null;
+  }
+
   return (
     <>
       <Sidebar

@@ -1047,3 +1047,35 @@ it('fades between the cards, a card and the chat', async () => {
     await remove();
   }
 });
+
+const RELOADS = [1440, 390].flatMap((width) =>
+  ['chat', 'calls', 'cards', 'cards/order.ts/orderCard'].map((route) => ({ width, route })),
+);
+
+// Safari does not measure this. The tests above leave failed messages and more than two chats.
+it.skipIf(engine === webkit).each(RELOADS)(
+  'keeps $route in its place at $width while it loads again',
+  async ({ width, route }) => {
+    await say('order');
+    await message('Which size?').waitFor();
+    await page.addInitScript(() => {
+      const shifts: string[] = [];
+
+      Object.assign(window, { shifts });
+      new PerformanceObserver((list) => {
+        const entries = list.getEntries() as unknown as { sources: { node?: Element }[] }[];
+        const nodes = entries.flatMap(({ sources }) => sources.map(({ node }) => node));
+        shifts.push(...nodes.map((node) => node?.outerHTML?.slice(0, 80) ?? 'gone'));
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(bot.findUrl(`/sandbox#/${route}`));
+    await page.reload();
+    await page.locator('main[data-ready]').waitFor();
+    await page.waitForTimeout(300);
+
+    expect(await page.evaluate(() => (window as unknown as { shifts: string[] }).shifts)).toEqual(
+      [],
+    );
+  },
+);
