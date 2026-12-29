@@ -434,6 +434,82 @@ it('shows a whole carousel, or has buttons to the other cards', async () => {
   }
 });
 
+it('edits a card with the mouse and the keyboard only', async () => {
+  const { card, field, click, read, editor, remove } = await openCard(EDIT_CARD);
+  const readPicked = () => editor.locator('[aria-current]').innerText();
+
+  try {
+    await card.getByText('first').dblclick();
+    await page.keyboard.type('ready');
+    await card.getByText('ready').waitFor();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Alt+ArrowDown');
+    expect(await readPicked()).toMatch(/ready/);
+    await page.keyboard.press('ArrowUp');
+    expect(await readPicked()).toMatch(/Total/);
+    await page.keyboard.press('Delete');
+    await vi.waitFor(async () => expect(await card.getByText('Total').count()).toBe(0));
+
+    await page.keyboard.press('Control+z');
+    await card.getByText('Total').waitFor();
+    await page.keyboard.press('Control+Shift+z');
+    await vi.waitFor(async () => expect(await card.getByText('Total').count()).toBe(0));
+    await click('Undo');
+    // A Thai keyboard gives another letter for the same key.
+    await page.evaluate(() =>
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ห', code: 'KeyS', ctrlKey: true })),
+    );
+    await editor.getByText('Saved in').waitFor();
+    expect((await read()).indexOf('Total')).toBeLessThan((await read()).indexOf('ready'));
+
+    await card.getByText('ready').click();
+    await page.keyboard.press('Escape');
+    expect(await readPicked()).toBe('Body');
+    await editor.locator('[role="presentation"]').click({ position: { x: 5, y: 5 } });
+    expect(await readPicked()).toBe('Bubble');
+    expect(await field('Size').count()).toBe(1);
+  } finally {
+    await remove();
+  }
+});
+
+it('says where a new part goes, and checks a color before it saves', async () => {
+  const { card, click, editor, remove } = await openCard(EDIT_CARD);
+
+  try {
+    await card.getByText('first').click();
+    await click('Add box');
+    await card.getByText('Right').click();
+    await click('Add button');
+    const box = await card.getByText('Right').boundingBox();
+    const button = await card.getByText('Button').boundingBox();
+    expect(button?.y).toBeGreaterThan(box?.y ?? Infinity);
+
+    await card.getByText('Right').click();
+    await click('Beside it');
+    await click('Add text');
+    const added = await card.getByText('Text', { exact: true }).boundingBox();
+    expect(Math.abs((added?.y ?? 0) - (box?.y ?? 0))).toBeLessThan(3);
+
+    await editor.getByLabel('Color', { exact: true }).fill('red');
+    await editor.getByLabel('Color', { exact: true }).blur();
+    await editor.getByText('LINE takes a color such as #0B7A3B.').waitFor();
+    await click('Green');
+    const color = editor.getByLabel('Color', { exact: true });
+    expect(await color.inputValue()).toBe('#0B7A3B');
+
+    await editor.getByLabel('Another color for Color').click();
+    const saturation = editor.getByLabel('Saturation');
+    await saturation.fill('0');
+    expect(await color.inputValue()).toBe('#424242');
+    await saturation.fill('84');
+    // The hue is still green.
+    expect(await color.inputValue()).toBe('#0B7A3B');
+  } finally {
+    await remove();
+  }
+});
+
 it('keeps the edits of a card while the page shows a chat', async () => {
   const { card, field, remove } = await openCard(EDIT_CARD);
 

@@ -1,7 +1,7 @@
 import { IconArrowDown, IconArrowUp, IconTrash } from '@tabler/icons-preact';
 
-import { findTwin, listFields, nameRow } from '#page/parts';
-import { type Card, type CardMessage, type Edit, readPart, splitPath } from '#shared/card';
+import { type Change, findTwin, listFields, movePart, nameRow, removePart } from '#page/parts';
+import { type Card, type CardMessage, type Edit, readPart } from '#shared/card';
 
 import { AddPart, SMALL_BUTTON } from './add-part';
 import { PartField } from './part-field';
@@ -11,20 +11,15 @@ type Props = {
   message: CardMessage;
   path: string;
   onEdit: (edit: Edit) => void;
-  onPick: (path: string) => void;
+  onChange: (change: Change) => void;
 };
 
-export function PartForm({ card, message, path, onEdit, onPick }: Readonly<Props>) {
+export function PartForm({ card, message, path, onEdit, onChange }: Readonly<Props>) {
   const fields = listFields(message, path);
-  const { parent, key } = splitPath(path);
-  const siblings = readPart(message, parent);
-  const index = Number(key);
+  const up = movePart(message, path, -1);
+  const down = movePart(message, path, 1);
+  const removed = removePart(message, path);
   const given = card.values?.map((value) => `{{${value}}}`).join(', ');
-
-  const move = (by: 1 | -1) => {
-    onEdit({ type: 'move', path, by });
-    onPick(`${parent}/${index + by}`);
-  };
 
   return (
     <form
@@ -59,13 +54,14 @@ export function PartForm({ card, message, path, onEdit, onPick }: Readonly<Props
             {given && ` This card already gets ${given}.`}
           </p>
         )}
-        {Array.isArray(siblings) && (
+        {removed && (
           <div class="flex flex-wrap gap-2 pt-1">
             <button
               type="button"
               class={SMALL_BUTTON}
-              disabled={index === 0}
-              onClick={() => move(-1)}
+              disabled={!up}
+              aria-keyshortcuts="Alt+ArrowUp"
+              onClick={() => up && onChange(up)}
             >
               <IconArrowUp size={16} aria-hidden="true" />
               Move up
@@ -73,8 +69,9 @@ export function PartForm({ card, message, path, onEdit, onPick }: Readonly<Props
             <button
               type="button"
               class={SMALL_BUTTON}
-              disabled={index === siblings.length - 1}
-              onClick={() => move(1)}
+              disabled={!down}
+              aria-keyshortcuts="Alt+ArrowDown"
+              onClick={() => down && onChange(down)}
             >
               <IconArrowDown size={16} aria-hidden="true" />
               Move down
@@ -82,10 +79,8 @@ export function PartForm({ card, message, path, onEdit, onPick }: Readonly<Props
             <button
               type="button"
               class={SMALL_BUTTON}
-              onClick={() => {
-                onEdit({ type: 'remove', path });
-                onPick(splitPath(parent).parent);
-              }}
+              aria-keyshortcuts="Delete"
+              onClick={() => onChange(removed)}
             >
               <IconTrash size={16} aria-hidden="true" />
               Delete
@@ -93,12 +88,12 @@ export function PartForm({ card, message, path, onEdit, onPick }: Readonly<Props
           </div>
         )}
         <AddPart
+          key={path}
           message={message}
           path={path}
-          onAdd={(place, kind) => {
-            onEdit({ type: 'add', path: place, kind });
-            onPick(place);
-          }}
+          onAdd={(place, kind) =>
+            onChange({ edit: { type: 'add', path: place, kind }, path: place })
+          }
         />
       </fieldset>
     </form>

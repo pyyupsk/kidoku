@@ -58,7 +58,7 @@ function readStatus({ card, message, draft, isOld }: Props): Status {
 
   return draft?.isSaved
     ? { text: `Saved in cards/${file}.`, tone: 'saved' }
-    : { text: 'Select a part of the card to change it.' };
+    : { text: 'Select a part to change it, or double-click a text to write.' };
 }
 
 export function CardStatus(props: Readonly<Props>) {

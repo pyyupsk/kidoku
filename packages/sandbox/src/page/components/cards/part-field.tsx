@@ -2,6 +2,8 @@ import { IconCheck, IconChevronDown } from '@tabler/icons-preact';
 
 import type { Field } from '#page/parts';
 
+import { ColorField } from './color-field';
+
 type Props = {
   field: Field;
   value: unknown;
@@ -39,6 +41,18 @@ export function PartField({ field, value, isLocked, onChange }: Readonly<Props>)
         {label}
         {hint}
       </label>
+    );
+  }
+
+  if (kind === 'color') {
+    return (
+      <ColorField
+        label={`${label}${hint}`}
+        value={text}
+        isLocked={isLocked}
+        boxClass={box}
+        onChange={change}
+      />
     );
   }
 

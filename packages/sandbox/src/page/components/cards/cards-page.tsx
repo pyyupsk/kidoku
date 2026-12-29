@@ -23,7 +23,7 @@ export function CardsPage({ cards, opened, drafts, onOpen }: Readonly<Props>) {
       key={opened}
       card={{ ...card, message: card.message }}
       draft={drafts.drafts[nameCard(card)]}
-      onEdit={(edits) => drafts.edit(card, edits)}
+      onEdit={(edits, undone) => drafts.edit(card, edits, undone)}
       onSave={(edits) => drafts.save(card, edits)}
       onClose={() => onOpen()}
     />

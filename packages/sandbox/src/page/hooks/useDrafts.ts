@@ -3,7 +3,14 @@ import { useEffect, useState } from 'preact/hooks';
 import { saveCard } from '#page/send';
 import { applyEdits, type Card, type CardMessage, type Edit } from '#shared/card';
 
-export type Draft = { version?: string; edits: Edit[]; error?: string; isSaved?: boolean };
+export type Draft = {
+  version?: string;
+  edits: Edit[];
+  // The edits that Undo took away, for Redo. The last one comes back first.
+  undone?: Edit[];
+  error?: string;
+  isSaved?: boolean;
+};
 
 export const nameCard = ({ file, name }: Card) => `${file}/${name}`;
 
@@ -20,8 +27,8 @@ export function useDrafts(onSave: (card: Card) => void) {
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const isUnsaved = Object.values(drafts).some(({ edits }) => edits.length > 0);
 
-  const edit = (card: Card, edits: Edit[]) =>
-    setDrafts((all) => ({ ...all, [nameCard(card)]: { version: card.version, edits } }));
+  const edit = (card: Card, edits: Edit[], undone: Edit[] = []) =>
+    setDrafts((all) => ({ ...all, [nameCard(card)]: { version: card.version, edits, undone } }));
 
   useEffect(() => {
     if (!isUnsaved) {

@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'preact/hooks';
+
 import { listRows } from '#page/parts';
 import type { CardMessage } from '#shared/card';
 
@@ -7,12 +9,21 @@ type Props = { message: CardMessage; path: string; onPick: (path: string) => voi
 const INDENTS = ['ps-2', 'ps-5', 'ps-8', 'ps-11', 'ps-14'];
 
 export function PartList({ message, path, onPick }: Readonly<Props>) {
+  const list = useRef<HTMLUListElement>(null);
+
+  // The focus follows the arrow keys.
+  useEffect(() => {
+    if (list.current?.contains(document.activeElement)) {
+      list.current.querySelector<HTMLElement>('[aria-current]')?.focus();
+    }
+  }, [path]);
+
   return (
     <section class="lg:order-first lg:w-48 lg:shrink-0 lg:overflow-y-auto" aria-labelledby="parts">
       <h3 id="parts" class="px-2 pb-1.5 text-xs font-medium text-muted">
         Parts
       </h3>
-      <ul class="grid gap-0.5">
+      <ul ref={list} class="grid gap-0.5">
         {listRows(message).map((row) => (
           <li key={row.path} class="min-w-0">
             <button

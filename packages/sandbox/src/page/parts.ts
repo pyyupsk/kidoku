@@ -5,7 +5,6 @@ type Part = {
   text?: string;
   altText?: string;
   layout?: string;
-  body?: unknown;
   action?: { type?: string; label?: string };
   contents?: unknown;
 };
@@ -15,7 +14,7 @@ type Row = { path: string; title: string; text?: string; depth: number };
 export type Field = {
   key: string;
   label: string;
-  kind?: 'long' | 'switch';
+  kind?: 'long' | 'switch' | 'color';
   options?: string[];
   // LINE refuses the part without it, so an empty value stays.
   isNeeded?: true;
@@ -43,7 +42,7 @@ const SIZES = ['xxs', 'xs', 'sm', 'md', 'lg', 'xl', 'xxl', '3xl', '4xl', '5xl'];
 const text: Field = { key: 'text', label: 'Text', kind: 'long', isNeeded: true };
 const size: Field = { key: 'size', label: 'Size', options: SIZES };
 const weight: Field = { key: 'weight', label: 'Weight', options: ['regular', 'bold'] };
-const color: Field = { key: 'color', label: 'Color' };
+const color: Field = { key: 'color', label: 'Color', kind: 'color' };
 const margin: Field = { key: 'margin', label: 'Space before', options: SPACES };
 const url: Field = { key: 'url', label: 'Link to the picture', isNeeded: true };
 
@@ -65,7 +64,7 @@ const FIELDS: Record<string, Field[]> = {
     },
     { key: 'spacing', label: 'Space between', options: SPACES },
     { key: 'paddingAll', label: 'Padding', options: SPACES },
-    { key: 'backgroundColor', label: 'Background' },
+    { key: 'backgroundColor', label: 'Background', kind: 'color' },
     { key: 'cornerRadius', label: 'Corners', options: SPACES },
     margin,
   ],
@@ -120,23 +119,53 @@ export function listFields(message: CardMessage, path: string) {
   ];
 }
 
-// Where a new part goes: at the end of the picked box, or after another picked part.
-export function findPlace(message: CardMessage, path: string): string | undefined {
+type Place = { path: string; label: string; isRow?: boolean };
+
+const isRow = (part?: Part) => part?.type === 'box' && part.layout !== 'vertical';
+
+function findInside(message: CardMessage, path: string): Place[] {
   const part = readType(message, path);
 
-  if (part?.type === 'bubble') {
-    return part.body ? findPlace(message, `${path}/body`) : undefined;
+  if (part?.type !== 'box' || !Array.isArray(part.contents)) {
+    return [];
   }
 
-  if (part?.type === 'box') {
-    return Array.isArray(part.contents) ? `${path}/contents/${part.contents.length}` : undefined;
-  }
+  const label = isRow(part) ? 'In this row' : 'Inside this box';
 
+  return [{ path: `${path}/contents/${part.contents.length}`, label, isRow: isRow(part) }];
+}
+
+function findAfter(message: CardMessage, path: string): Place[] {
   const { parent, key } = splitPath(path);
+  const around = splitPath(parent).parent;
+  const box = readType(message, around);
 
-  return readType(message, splitPath(parent).parent)?.type === 'box'
-    ? `${parent}/${Number(key) + 1}`
-    : undefined;
+  if (box?.type !== 'box' || !parent.endsWith('/contents')) {
+    return [];
+  }
+
+  const next = `${parent}/${Number(key) + 1}`;
+
+  if (isRow(box)) {
+    return [...findAfter(message, around), { path: next, label: 'Beside it', isRow: true }];
+  }
+
+  const label = isRow(readType(message, path)) ? 'Below this row' : 'Below this part';
+
+  return [{ path: next, label }];
+}
+
+// Where a new part can go. A place in a row comes last, because a row has little room.
+export function listPlaces(message: CardMessage, path: string): Place[] {
+  if (readType(message, path)?.type === 'bubble') {
+    const [end] = findInside(message, `${path}/body`);
+
+    return end ? [{ path: end.path, label: 'At the end of the card' }] : [];
+  }
+
+  return [...findInside(message, path), ...findAfter(message, path)].toSorted(
+    (a, b) => Number(a.isRow ?? false) - Number(b.isRow ?? false),
+  );
 }
 
 // LINE takes only words and icons in a baseline box.
@@ -205,3 +234,25 @@ export function addEdit(edits: Edit[], edit: Edit) {
 
   return [...(isSame ? edits.slice(0, -1) : edits), { ...edit, ...also }];
 }
+
+// Moves a part one place, and says where it is then.
+export function movePart(message: CardMessage, path: string, by: 1 | -1) {
+  const { parent, key } = splitPath(path);
+  const siblings = readPart(message, parent);
+  const index = Number(key) + by;
+
+  return Array.isArray(siblings) && index >= 0 && index < siblings.length
+    ? { edit: { type: 'move', path, by } as const, path: `${parent}/${index}` }
+    : undefined;
+}
+
+// Removes a part, and says which part is around it.
+export function removePart(message: CardMessage, path: string) {
+  const { parent } = splitPath(path);
+
+  return Array.isArray(readPart(message, parent))
+    ? { edit: { type: 'remove', path } as const, path: splitPath(parent).parent }
+    : undefined;
+}
+
+export type Change = { edit: Edit; path: string };

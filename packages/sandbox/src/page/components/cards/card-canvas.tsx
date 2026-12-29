@@ -5,7 +5,12 @@ import { FlexCard, isCarousel } from '#components/chat/flex-card';
 import { type Frame, measureFrame } from '#page/frame';
 import type { CardMessage } from '#shared/card';
 
-type Props = { message: CardMessage; path: string; onPick: (path: string) => void };
+type Props = {
+  message: CardMessage;
+  path: string;
+  onPick: (path: string) => void;
+  onWrite: () => void;
+};
 
 const ROOT = '/contents';
 
@@ -23,7 +28,7 @@ function readPath(event: Event) {
 }
 
 // The card with a line around the picked part. A click picks another part.
-export function CardCanvas({ message, path, onPick }: Readonly<Props>) {
+export function CardCanvas({ message, path, onPick, onWrite }: Readonly<Props>) {
   const box = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<string>();
   const [frames, setFrames] = useState<{ hovered?: Frame; picked?: Frame }>({});
@@ -88,6 +93,12 @@ export function CardCanvas({ message, path, onPick }: Readonly<Props>) {
   return (
     <div
       ref={box}
+      role="presentation"
+      onClick={({ target, currentTarget }) => {
+        if (target === currentTarget) {
+          onPick(ROOT);
+        }
+      }}
       class={`${isCarousel(message.contents) ? '' : 'px-4'} flex max-h-2/5 shrink-0 overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl bg-sky py-4 scheme-light lg:max-h-none lg:flex-1 lg:shrink lg:py-8`}
     >
       <div
@@ -102,13 +113,8 @@ export function CardCanvas({ message, path, onPick }: Readonly<Props>) {
             setHovered(event.pointerType === 'mouse' ? readPath(event) : undefined)
           }
           onPointerLeave={() => setHovered(undefined)}
-          onClick={(event) => {
-            const part = readPath(event);
-
-            if (part) {
-              onPick(part);
-            }
-          }}
+          onClick={(event) => onPick(readPath(event) ?? ROOT)}
+          onDblClick={onWrite}
         />
         {(['hovered', 'picked'] as const).map(
           (name) =>

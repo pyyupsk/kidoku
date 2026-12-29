@@ -70,8 +70,11 @@ Write a name, such as `order`, and select "New card". The page makes the file `c
 
 ### Edit a card
 
-Select "Edit" to change a card in the page. Select a part in the card or in the list of parts, then change its text, its colors or its sizes, or move and delete it. "Add" puts a text, a button, a box or a line inside the picked box, or after another picked part. "Save" writes the edits into the file of the card. It changes only what you edited, so your comments and your format stay, and your bot uses the new card at once.
+Select "Edit" to change a card in the page. Select a part in the card or in the list of parts, then change its text, its colors or its sizes, or move and delete it. "Add a part" puts a text, a button, a box or a line below the picked part, beside it or inside it. "Save" writes the edits into the file of the card. It changes only what you edited, so your comments and your format stay, and your bot uses the new card at once.
 
+- Double-click a text to write in it. A click beside the card picks the whole card
+- Ctrl+S saves, Ctrl+Z undoes and Ctrl+Shift+Z does it again. On a Mac, use Cmd
+- The up and down keys pick another part, and with Alt they move it. Delete removes it, and Esc picks the box around it
 - Write `{{number}}` in a text to use a value that the card already gets. The file then has `${number}`
 - Write a new name, such as `{{person}}`, to give the card one more value. "Save" adds it to the function as a `string`, and your bot must then give it. If the values of the card have a type with its own name, such as `Props`, or the card is not a function, add the value in the file first
 - "Use it in your bot" has the import and the call of the card. "Copy" takes both. The import is for a file in `src/`, next to `cards/`
