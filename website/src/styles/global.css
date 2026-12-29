@@ -32,6 +32,7 @@
   --text-kanji: clamp(7rem, 4rem + 16vw, 18rem);
   --text-kanji--line-height: 1;
   --shadow-tip: 0 12px 32px rgb(0 0 0 / 45%);
+  --shadow-menu: 0 12px 32px rgb(26 22 19 / 14%);
   --radius-bubble: 1.375rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --spacing-hero: calc(100svh - 5rem);

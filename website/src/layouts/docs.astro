@@ -4,21 +4,25 @@ import type { MarkdownHeading } from 'astro';
 
 import Contents from '#components/docs/contents.astro';
 import Menu from '#components/docs/menu.astro';
+import PageTools from '#components/docs/page-tools.astro';
 import Pager from '#components/docs/pager.astro';
 import SearchButton from '#components/docs/search-button.astro';
 import Search from '#components/docs/search.astro';
 import Page from '#layouts/page.astro';
 
 interface Props {
+  id: string;
+  markdown: string;
   title: string;
   description: string;
   headings: MarkdownHeading[];
 }
 
-const { title, description, headings } = Astro.props;
+const { id, markdown, title, description, headings } = Astro.props;
 ---
 
 <Page title={`${title} | kidoku`} description={description}>
+  <link slot="head" rel="alternate" type="text/markdown" href={`/docs/${id}.md`} />
   <script is:inline slot="head">
     // Before the first paint, so the commands do not change in front of the reader.
     try {
@@ -69,6 +73,7 @@ const { title, description, headings } = Astro.props;
       <article data-pagefind-body>
         <h1 class="text-title font-bold tracking-tight text-balance">{title}</h1>
         <p class="mt-4 text-xl text-pretty text-muted">{description}</p>
+        <PageTools id={id} markdown={markdown} />
         <div class="prose mt-10">
           <slot />
         </div>

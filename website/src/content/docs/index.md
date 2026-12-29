@@ -60,6 +60,20 @@ Save the file and write `hours` in the sandbox. The bot gives your new answer.
 
 The card of `order tea` is in `cards/order.ts`. Select "Cards" in the sandbox, open the card and select a part of it. When you select "Save", the sandbox writes your edits into the file. [Cards](/docs/cards/) shows what else you can change.
 
+## Write the bot with an AI agent
+
+An AI model can answer better when it reads these docs first. Each page has two buttons at the top:
+
+- "Copy page for AI" copies the page as Markdown, so you can paste it in any chat
+- "Use with AI" opens ChatGPT, Claude, Claude Code, Codex or Cursor with the address of the page
+
+For an agent that reads links itself, use one of these files. You can also add `.md` to the address of a page, as in `/docs/routes.md`.
+
+| File                            | What it has           |
+| ------------------------------- | --------------------- |
+| [llms.txt](/llms.txt)           | A list of all pages   |
+| [llms-full.txt](/llms-full.txt) | All pages in one file |
+
 ## What is in the project
 
 | File                   | What it does                                                        |

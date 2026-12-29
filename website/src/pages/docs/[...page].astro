@@ -4,6 +4,7 @@ import { render } from 'astro:content';
 
 import Docs from '#layouts/docs.astro';
 import { readMenu } from '#lib/docs.ts';
+import { writePage } from '#utils/markdown.ts';
 
 export async function getStaticPaths() {
   const pages = (await readMenu()).flatMap((group) => group.pages);
@@ -20,6 +21,11 @@ const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
 ---
 
-<Docs {...entry.data} headings={headings}>
+<Docs
+  id={entry.id}
+  markdown={writePage({ ...entry.data, body: entry.body ?? '' })}
+  {...entry.data}
+  headings={headings}
+>
   <Content />
 </Docs>

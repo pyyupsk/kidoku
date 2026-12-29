@@ -1,0 +1,95 @@
+---
+import Check from '@tabler/icons/outline/check.svg';
+import Down from '@tabler/icons/outline/chevron-down.svg';
+import Copy from '@tabler/icons/outline/copy.svg';
+
+import { LINKS } from '#lib/links.ts';
+import type { Agent } from '#utils/agent.ts';
+
+interface Props {
+  id: string;
+  markdown: string;
+}
+
+const { id, markdown } = Astro.props;
+
+const CHATS: Record<string, Agent> = { ChatGPT: 'chatgpt', Claude: 'claude' };
+const AGENTS: Record<string, Agent> = {
+  'Claude Code': 'claude-code',
+  Codex: 'codex',
+  Cursor: 'cursor',
+};
+const ASK = [
+  { title: 'Ask about this page in', agents: CHATS },
+  { title: 'Start a coding agent on your computer', agents: AGENTS },
+];
+const FILES = [
+  { name: 'This page as Markdown', href: `/docs/${id}.md` },
+  { name: 'List of all pages, llms.txt', href: LINKS.llms },
+  { name: 'All pages in one file, llms-full.txt', href: LINKS.llmsFull },
+];
+
+const TOOL =
+  'inline-flex min-h-11 items-center gap-2 rounded-full bg-paper px-4 font-medium text-ink transition-colors hover:bg-line';
+const TITLE = 'px-3 text-sm text-muted';
+const LINK =
+  'flex min-h-11 items-center rounded-xl px-3 font-medium outline-offset-[-3px] transition-colors hover:bg-paper';
+---
+
+<div data-pagefind-ignore class="mt-6 flex flex-wrap gap-2">
+  <button type="button" data-copy={markdown} class:list={[TOOL, 'group noscript:hidden']}>
+    <Copy class="size-5 group-data-copied:hidden" aria-hidden="true" />
+    <Check class="hidden size-5 group-data-copied:block" aria-hidden="true" />
+    Copy page for AI
+  </button>
+  <output class="sr-only"></output>
+  <button type="button" popovertarget="page-menu" class={TOOL}>
+    Use with AI
+    <Down class="size-5" aria-hidden="true" />
+  </button>
+  <div id="page-menu" popover data-page={id} class="page-menu">
+    {ASK.map(({ title, agents }) => (
+      <div class="mb-3 noscript:hidden">
+        <h2 class={TITLE}>{title}</h2>
+        <ul>
+          {Object.entries(agents).map(([name, agent]) => (
+            <li>
+              <a data-agent={agent} target="_blank" rel="noopener" class={LINK}>
+                {name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+    <h2 class={TITLE}>Read as text</h2>
+    <ul>
+      {FILES.map(({ name, href }) => (
+        <li>
+          <a href={href} class={LINK}>
+            {name}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</div>
+
+<script>
+  import { type Agent, writeLink } from '#utils/agent.ts';
+
+  const menu = document.querySelector<HTMLElement>('#page-menu');
+
+  // An AI needs the whole address, and only the browser knows where this page is.
+  menu?.querySelectorAll<HTMLAnchorElement>('[data-agent]').forEach((link) => {
+    link.href = writeLink(link.dataset['agent'] as Agent, {
+      origin: location.origin,
+      id: menu.dataset['page'] ?? 'index',
+    });
+  });
+  menu?.addEventListener('click', (event) => {
+    if ((event.target as Element).closest('a')) {
+      menu.hidePopover();
+    }
+  });
+</script>

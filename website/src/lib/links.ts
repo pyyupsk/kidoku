@@ -2,6 +2,8 @@ const REPO = 'https://github.com/pyyupsk/kidoku';
 
 export const LINKS = {
   docs: '/docs/',
+  llms: '/llms.txt',
+  llmsFull: '/llms-full.txt',
   repo: REPO,
   routes: '/docs/routes/',
   ai: '/docs/ai/',

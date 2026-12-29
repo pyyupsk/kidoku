@@ -77,10 +77,45 @@ it('copies the code of a block', async () => {
   const page = await open('/docs/', { permissions: ['clipboard-read', 'clipboard-write'] });
 
   await page.getByRole('button', { name: 'Copy: commands for bun' }).click();
-  await expect.poll(() => page.getByRole('status').first().textContent()).toBe('Copied');
+  await expect
+    .poll(() => page.locator('[data-manager="bun"] output').first().textContent())
+    .toBe('Copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
     'bun create kidoku my-bot\ncd my-bot',
   );
+  await page.close();
+});
+
+it('copies the whole page for an AI agent', async () => {
+  const page = await open('/docs/limits/', { permissions: ['clipboard-read', 'clipboard-write'] });
+
+  await page.getByRole('button', { name: 'Copy page for AI' }).click();
+  await expect.poll(() => page.getByRole('status').first().textContent()).toBe('Copied');
+
+  const file = await fetch(`http://localhost:${server.port}/docs/limits.md`);
+
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await file.text());
+  await page.close();
+});
+
+it('opens an AI with the address of the page', async () => {
+  const page = await open('/docs/limits/');
+  const origin = `http://localhost:${server.port}`;
+  const readText = async (name: string, key: string) => {
+    const href = await page.getByRole('link', { name, exact: true }).getAttribute('href');
+
+    return new URL(href ?? '').searchParams.get(key);
+  };
+
+  await page.getByRole('button', { name: 'Use with AI' }).click();
+  expect(await readText('ChatGPT', 'q')).toContain(`Read ${origin}/docs/limits/ and`);
+  expect(await readText('Claude', 'q')).toContain(`Read ${origin}/docs/limits/ and`);
+  expect(await readText('Claude Code', 'q')).toContain(`Read ${origin}/docs/limits.md and`);
+  expect(await readText('Codex', 'prompt')).toContain(`Read ${origin}/docs/limits.md and`);
+  expect(await readText('Cursor', 'text')).toContain(`${origin}/llms.txt lists all pages.`);
+
+  await page.keyboard.press('Escape');
+  expect(await page.getByRole('link', { name: 'ChatGPT' }).isVisible()).toBe(false);
   await page.close();
 });
 
@@ -217,7 +252,7 @@ it('opens the menu on a phone', async () => {
   const link = menu.getByRole('link', { name: 'Put it online' });
 
   expect(await menu.isVisible()).toBe(false);
-  await page.getByText('All pages').click();
+  await page.getByText('All pages', { exact: true }).click();
   await link.click();
   await page.waitForURL('**/docs/online/');
   await page.close();
