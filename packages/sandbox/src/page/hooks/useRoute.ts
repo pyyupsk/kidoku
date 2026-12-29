@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 
+// A phone shows the chat or the calls. A wide screen shows both.
+const PAGES = ['chat', 'calls', 'cards'] as const;
+
 function decode(text: string) {
   try {
     return decodeURIComponent(text);
@@ -10,7 +13,8 @@ function decode(text: string) {
 
 // `name` is the open card, such as order.ts/orderCard, or the id of the open chat.
 export function readRoute(hash: string) {
-  const [, page = '', ...rest] = hash.split('/');
+  const [, first, ...rest] = hash.split('/');
+  const page = PAGES.find((known) => known === first) ?? 'chat';
 
   return { page, name: decode(rest.join('/')) };
 }
@@ -26,7 +30,7 @@ export function useRoute() {
     return () => window.removeEventListener('hashchange', handleChange);
   }, []);
 
-  function go(page: string, name = '') {
+  function go(page: (typeof PAGES)[number], name = '') {
     location.hash = ['', page, ...name.split('/').filter(Boolean).map(encodeURIComponent)].join(
       '/',
     );

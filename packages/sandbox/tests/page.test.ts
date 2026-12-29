@@ -196,6 +196,27 @@ it('shows the list in place of the chat on a phone', async () => {
   expect(await chat().isVisible()).toBe(false);
 });
 
+it('keeps the open view of a phone in the address', async () => {
+  await say('later');
+  await person(/ther|^Staff ?\d/).click();
+  await message('for another group').waitFor();
+  await page.setViewportSize({ width: 390, height: 800 });
+  const log = page.getByRole('region', { name: 'What happened' });
+
+  await page.getByRole('button', { name: 'What happened' }).click();
+  await log.waitFor();
+  await page.reload();
+  await log.waitFor();
+  expect(await chat().isVisible()).toBe(false);
+
+  await page.goBack();
+  await log.waitFor({ state: 'hidden' });
+  // The chat is still the one of the other person.
+  await message('for another group').waitFor();
+  await page.getByRole('textbox', { name: 'Message' }).waitFor();
+  expect(await page.getByPlaceholder('Write as the staff').count()).toBe(1);
+});
+
 it('goes back to the end of the chat from the list on a phone', async () => {
   await page.setViewportSize({ width: 390, height: 300 });
   await say('later');

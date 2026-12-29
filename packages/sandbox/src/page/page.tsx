@@ -1,5 +1,5 @@
 import { render } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 
 import { CallList } from '#components/calls/call-list';
 import { CardsPage } from '#components/cards/cards-page';
@@ -13,14 +13,17 @@ import { listChats } from '#page/utils/state';
 
 function App() {
   const { state, change, status } = useChats();
-  const [isListOpen, setIsListOpen] = useState(false);
   const { route, go } = useRoute();
   const isCardsOpen = route.page === 'cards';
-  const wanted = (route.page === 'chat' && route.name) || state.customer;
+  const isListOpen = route.page === 'calls';
+  const wanted = (!isCardsOpen && route.name) || state.customer;
   const isListed = listChats(state).includes(wanted);
   const drafts = useDrafts((card) => change({ type: 'card', card }));
   const isReady = useLive(state.isReady ? 'page' : undefined);
   const input = useRef<HTMLInputElement>(null);
+
+  // The customer has a new id after each start, so the address does not keep it.
+  const nameRoute = (chat: string) => (chat === state.customer ? '' : chat);
 
   // A chat can come after the page opens, because the server sends the messages again.
   useEffect(() => {
@@ -36,12 +39,11 @@ function App() {
         status={status}
         isListOpen={isListOpen}
         isCardsOpen={isCardsOpen}
-        onView={setIsListOpen}
+        onView={(isOpen) => go(isOpen ? 'calls' : 'chat', nameRoute(state.current))}
         onCards={() => go('cards')}
         onOpen={(chat) => {
           change({ type: 'open', chat });
-          setIsListOpen(false);
-          go(chat === state.customer ? '' : 'chat', chat === state.customer ? '' : chat);
+          go('chat', nameRoute(chat));
           // The list can hide the input until the next frame.
           requestAnimationFrame(() => input.current?.focus());
         }}
