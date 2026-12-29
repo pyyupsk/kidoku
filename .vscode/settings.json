@@ -1,3 +1,16 @@
 {
-  "js/ts.tsdk.path": "node_modules/typescript"
+  "js/ts.tsdk.path": "node_modules/typescript",
+  "npm.packageManager": "bun",
+  "npm.scriptRunner": "bun",
+  "oxc.requireConfig": true,
+  "editor.formatOnSave": true,
+  "[astro][css][html][javascript][json][jsonc][markdown][typescript][typescriptreact][yaml]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
+  "editor.codeActionsOnSave": {
+    "source.fixAll.oxc": "explicit"
+  },
+  "css.lint.unknownAtRules": "ignore", // Tailwind adds @theme and @source.
+  "tailwindCSS.classFunctions": ["cn"],
+  "bun.test.enable": false // The tests need Vitest, and `bun test` cannot run them.
 }

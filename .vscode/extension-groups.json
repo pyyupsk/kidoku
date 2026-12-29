@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "groups": {
+    "tooling": [
+      "oxc.oxc-vscode",
+      "typescriptteam.native-preview",
+      "davidanson.vscode-markdownlint"
+    ],
+    "pages": ["astro-build.astro-vscode", "bradlc.vscode-tailwindcss"],
+    "tests": ["vitest.explorer"],
+    "ci": ["github.vscode-github-actions"]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "recommendations": [
+    "oxc.oxc-vscode",
+    "typescriptteam.native-preview",
+    "davidanson.vscode-markdownlint",
+    "astro-build.astro-vscode",
+    "bradlc.vscode-tailwindcss",
+    "vitest.explorer",
+    "github.vscode-github-actions",
+    "pyyupsk.code-loadout"
+  ],
+  "unwantedRecommendations": ["biomejs.biome", "dbaeumer.vscode-eslint", "esbenp.prettier-vscode"]
+}
