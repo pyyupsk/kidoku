@@ -5,10 +5,11 @@ import type { ChatMessage } from '#shared/message';
 
 type Props = {
   picture: NonNullable<ChatMessage['picture']>;
+  isMine: boolean;
   onRender: () => void;
 };
 
-export function Picture({ picture, onRender }: Readonly<Props>) {
+export function Picture({ picture, isMine, onRender }: Readonly<Props>) {
   const { url, link } = picture;
   const [state, setState] = useState<'loading' | 'shown' | 'broken'>('loading');
   const name = link ? 'image' : 'sticker';
@@ -28,7 +29,7 @@ export function Picture({ picture, onRender }: Readonly<Props>) {
         state === 'loading' && 'size-37 bg-pill/20',
       )}
       src={url}
-      alt={link ? 'Image from your bot' : 'Sticker from your bot'}
+      alt={`${link ? 'Image' : 'Sticker'} from ${isMine ? 'you' : 'your bot'}`}
       onLoad={() => {
         setState('shown');
         requestAnimationFrame(onRender);

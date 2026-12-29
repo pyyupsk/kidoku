@@ -35,6 +35,10 @@ export type LineMessage = {
   previewImageUrl?: string;
   originalContentUrl?: string;
   stickerId?: string;
+  title?: string;
+  address?: string;
+  latitude?: number;
+  longitude?: number;
   quickReply?: { items: { action: Action }[] };
 };
 
@@ -133,7 +137,14 @@ function readPicture({ type, previewImageUrl, originalContentUrl, stickerId }: L
     : undefined;
 }
 
-export const readText = ({ type, text, altText }: LineMessage) => text ?? altText ?? `[${type}]`;
+export function readText({ type, text, altText, title, address, ...rest }: LineMessage) {
+  const place =
+    type === 'location'
+      ? [title, address].filter(Boolean).join('\n') || `${rest.latitude}, ${rest.longitude}`
+      : '';
+
+  return text ?? altText ?? (place || `[${type}]`);
+}
 
 export function readMessage(message: LineMessage) {
   const { type, contents, template, quickReply } = message;
@@ -170,6 +181,22 @@ export function readTap({ type, text, data, displayText }: Action) {
   }
 }
 
+// The types that a browser shows and that cannot run code, such as an SVG.
+export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+
+export type Sticker = { type: 'sticker'; packageId: string; stickerId: string };
+
+export type Place = {
+  type: 'location';
+  title?: string;
+  address?: string;
+  latitude: number;
+  longitude: number;
+};
+
 export type Content =
   | NonNullable<ReturnType<typeof readTap>>['content']
+  | Sticker
+  | Place
+  | { type: 'image'; id: string }
   | { type: 'follow'; isUnblocked: boolean };

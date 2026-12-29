@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createRequire } from 'node:module';
+import { buffer } from 'node:stream/consumers';
 
 import type { Plugin, ViteDevServer } from 'vite';
 
@@ -9,15 +10,36 @@ import { createCard } from '#server/cards/create';
 import { isCode, loadCards } from '#server/cards/load';
 import { saveCard, type SaveRequest } from '#server/cards/save';
 import { createChats } from '#server/chats';
-import { readJson, sendJson } from '#server/http';
+import { readJson, sendFile, sendJson } from '#server/http';
 import { createHook, startLine } from '#server/line';
 import { createEvent, readCrash, readSecret, sendWebhook } from '#server/webhook';
-import { type Action, type Content, readTap } from '#shared/message';
+import {
+  type Action,
+  type Content,
+  IMAGE_TYPES,
+  type Place,
+  readMessage,
+  readTap,
+  type Sticker,
+} from '#shared/message';
 import { isProblem } from '#shared/problem';
 
-type Body = { chat: string; text?: string; action?: Action; problem: string } & SaveRequest;
+type Body = {
+  chat: string;
+  text?: string;
+  action?: Action;
+  message?: Sticker | Place;
+  problem: string;
+} & SaveRequest;
 
-const KINDS = { message: 'text', postback: 'tap', follow: 'follow' } as const;
+const KINDS = {
+  message: 'text',
+  sticker: 'text',
+  location: 'text',
+  image: 'text',
+  postback: 'tap',
+  follow: 'follow',
+} as const;
 
 // An editor can still write the file, or save more files, after the first change.
 const SAVE_TIME = 100;
@@ -87,6 +109,32 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
     }
 
     await sendContent(server, chat, tap.content);
+  }
+
+  async function sendMessage(server: ViteDevServer, chat: string, message: Sticker | Place) {
+    chats.add({ chat, from: 'user', ...readMessage(message) });
+    await sendContent(server, chat, message);
+  }
+
+  async function sendImage(
+    ...[server, request, response]: [ViteDevServer, IncomingMessage, ServerResponse]
+  ) {
+    const type = request.headers['content-type'] ?? '';
+
+    // Another website cannot send these types either, unless Vite allows it.
+    if (!IMAGE_TYPES.includes(type)) {
+      sendJson(response, 415, { message: `Send one of ${IMAGE_TYPES.join(', ')}` });
+
+      return;
+    }
+
+    const chat = new URL(request.url ?? '', 'http://localhost').searchParams.get('chat') ?? '';
+    const id = chats.addFile({ type, data: await buffer(request) });
+    const url = `/sandbox/images/${id}`;
+    const message = { type: 'image', previewImageUrl: url, originalContentUrl: url };
+    chats.add({ chat, from: 'user', ...readMessage(message) });
+    await sendContent(server, chat, { type: 'image', id });
+    response.writeHead(204).end();
   }
 
   // LINE also says when a person who blocked the bot comes back.
@@ -205,7 +253,15 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
       return;
     }
 
-    if (path === '/messages') {
+    if (path === '/messages' && body.message) {
+      if (!['sticker', 'location'].includes(body.message.type)) {
+        sendJson(response, 400, { message: 'A customer cannot send this message' });
+
+        return;
+      }
+
+      await sendMessage(server, body.chat, body.message);
+    } else if (path === '/messages') {
       await send(server, body.chat, body.action ?? { type: 'message', text: body.text });
     } else if (path === '/follow') {
       await follow(server);
@@ -223,11 +279,16 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
   async function answer(server: ViteDevServer, request: IncomingMessage, response: ServerResponse) {
     const path = request.url?.split('?')[0] ?? '/';
     const file = FILES[path];
+    const image = path.startsWith('/images/') && chats.readFile(path.slice('/images/'.length));
 
     if (request.method === 'GET' && file) {
       const [source, type] = file;
       const content = await readFile(source);
       response.writeHead(200, { 'content-type': `${type}; charset=utf-8` }).end(content);
+    } else if (request.method === 'GET' && image) {
+      sendFile(response, image);
+    } else if (request.method === 'POST' && path === '/images') {
+      await sendImage(server, request, response);
     } else if (request.method === 'GET' && path === '/events') {
       openEvents(server, request, response);
     } else if (request.method === 'POST' && POSTS.has(path)) {

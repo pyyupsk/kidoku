@@ -1,6 +1,6 @@
 import { safe } from '#page/utils/safe';
 import type { Card, Edit } from '#shared/card';
-import type { Action } from '#shared/message';
+import { type Action, IMAGE_TYPES, type Place, type Sticker } from '#shared/message';
 import type { Problem } from '#shared/problem';
 
 function post(path: string, body: object) {
@@ -11,8 +11,26 @@ function post(path: string, body: object) {
   });
 }
 
-export const send = (chat: string, body: { text: string } | { action: Action }) =>
-  post('messages', { chat, ...body });
+type Sent = { text: string } | { action: Action } | { message: Sticker | Place };
+
+export const send = (chat: string, body: Sent) => post('messages', { chat, ...body });
+
+// Returns what is wrong with the file.
+export async function sendImage(chat: string, file: File) {
+  if (!IMAGE_TYPES.includes(file.type)) {
+    return 'Pick a JPEG, PNG, GIF or WebP image.';
+  }
+
+  const [error] = await safe(
+    fetch(`/sandbox/images?chat=${encodeURIComponent(chat)}`, {
+      method: 'POST',
+      headers: { 'content-type': file.type },
+      body: file,
+    }),
+  );
+
+  return error ? 'The image was not sent. Is `cf dev` still running?' : '';
+}
 
 async function postCard(path: string, body: object): ReturnType<typeof safe<Card>> {
   const [lost, response] = await safe(post(path, body));

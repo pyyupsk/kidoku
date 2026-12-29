@@ -2,7 +2,17 @@ import { type LineMessage, readText } from './message';
 
 export type Call = {
   id: number;
-  kind: 'text' | 'tap' | 'follow' | 'reply' | 'push' | 'name' | 'check' | 'loading' | 'other';
+  kind:
+    | 'text'
+    | 'tap'
+    | 'follow'
+    | 'reply'
+    | 'push'
+    | 'name'
+    | 'content'
+    | 'check'
+    | 'loading'
+    | 'other';
   // The chat that the call is about.
   chat?: string;
   path: string;
@@ -35,7 +45,7 @@ export function readReasons({ response }: Call) {
 }
 
 type Sent = {
-  events?: { message?: { text?: string }; postback?: { data?: string } }[];
+  events?: { message?: LineMessage; postback?: { data?: string } }[];
   messages?: unknown;
 };
 
@@ -45,7 +55,7 @@ export function readPreview({ request }: Call) {
   const sent = Array.isArray(messages) ? (messages as (LineMessage | null)[]) : [];
 
   return [
-    ...events.map(({ message, postback }) => message?.text ?? postback?.data),
+    ...events.map(({ message, postback }) => (message ? readText(message) : postback?.data)),
     ...sent.map((message) => message && readText(message)),
   ]
     .filter(Boolean)

@@ -4,7 +4,7 @@ import type { ComponentProps } from 'preact';
 import { cn } from '#page/utils/cn';
 
 const BOX =
-  'w-full min-w-0 rounded-lg border border-muted bg-panel px-2.5 text-base placeholder:text-muted disabled:border-line disabled:text-muted lg:text-note';
+  'w-full min-w-0 rounded-lg border border-muted bg-panel px-2.5 text-base text-ink placeholder:text-muted disabled:border-line disabled:text-muted lg:text-note';
 
 const HEIGHTS = { normal: 'h-11 lg:h-9', small: 'h-11 lg:h-8' };
 

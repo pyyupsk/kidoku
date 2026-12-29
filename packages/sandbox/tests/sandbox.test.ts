@@ -16,6 +16,7 @@ type Message = {
   chat: string;
   from: string;
   text: string;
+  picture?: { url: string };
   card?: { footer: { contents: { action: object }[] } };
   quickReply?: { items: { action: object }[] };
 };
@@ -118,6 +119,69 @@ it('adds the bot as a friend, and says when it is not the first time', async () 
   expect(calls.filter(({ kind }) => kind === 'follow').map(({ request }) => request)).toMatchObject(
     [false, true].map((isUnblocked) => ({ events: [{ type: 'follow', follow: { isUnblocked } }] })),
   );
+});
+
+it('sends a sticker and a location to the bot', async () => {
+  const { customer } = await readStream();
+  await post({
+    chat: customer,
+    message: { type: 'sticker', packageId: '446', stickerId: '1988' },
+  });
+  await waitForChat(['user: [sticker]', 'bot: Got 446/1988']);
+
+  await post({
+    chat: customer,
+    message: {
+      type: 'location',
+      title: 'Shop',
+      address: '1 Sample Road',
+      latitude: 1.5,
+      longitude: 2,
+    },
+  });
+  await waitForChat(['user: Shop\n1 Sample Road', 'bot: Got 1.5, 2']);
+
+  const { calls } = await readStream();
+  expect(calls.findLast(({ kind }) => kind === 'text')?.request).toMatchObject({
+    events: [{ type: 'message', message: { type: 'location', address: '1 Sample Road' } }],
+  });
+});
+
+it('refuses a message that a customer cannot send', async () => {
+  const { customer, messages } = await readStream();
+
+  expect((await post({ chat: customer, message: { type: 'flex' } })).status).toBe(400);
+  expect((await readStream()).messages).toHaveLength(messages.length);
+});
+
+async function sendImage(type: string, body: string) {
+  const { customer } = await readStream();
+
+  return fetch(bot.findUrl(`/sandbox/images?chat=${customer}`), {
+    method: 'POST',
+    headers: { 'content-type': type },
+    body,
+  });
+}
+
+it('sends an image, which the bot and the page can read', async () => {
+  expect((await sendImage('image/png', 'pixels')).status).toBe(204);
+  await waitForChat(['user: [image]', 'bot: Got image/png of 6 bytes']);
+
+  const { messages, calls } = await readStream();
+  const { url = '' } = messages.findLast(({ picture }) => picture)?.picture ?? {};
+  const response = await fetch(bot.findUrl(url));
+  expect(response.headers.get('content-type')).toBe('image/png');
+  expect(await response.text()).toBe('pixels');
+  expect(calls.findLast(({ kind }) => kind === 'content')).toMatchObject({
+    status: 200,
+    response: 'image/png, 6 bytes',
+  });
+});
+
+// An SVG can run code in the page.
+it.each(['image/svg+xml', 'text/plain'])('refuses a file of the type %s', async (type) => {
+  expect((await sendImage(type, '<svg/>')).status).toBe(415);
 });
 
 it('shows each message of an answer', async () => {

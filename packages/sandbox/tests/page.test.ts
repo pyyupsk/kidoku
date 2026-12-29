@@ -14,6 +14,11 @@ const PATIENCE = 4000;
 
 const waitFor = (check: () => Promise<void>) => vi.waitFor(check, PATIENCE);
 
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
+
 const PICTURE = {
   contentType: 'image/svg+xml',
   body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120"><rect width="200" height="120" fill="tomato"/></svg>',
@@ -47,14 +52,16 @@ const person = (name: RegExp) => page.getByRole('navigation').getByRole('button'
 
 async function say(text: string) {
   await page.getByRole('textbox', { name: 'Message' }).fill(text);
-  await page.getByRole('button', { name: 'Send' }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
 }
 
 // The page moves the focus to the input one frame after a click on a person.
 const waitForFocus = () =>
   waitFor(async () =>
     expect(
-      await page.getByRole('textbox').evaluate((input) => input === document.activeElement),
+      await page
+        .getByRole('textbox', { name: 'Message' })
+        .evaluate((input) => input === document.activeElement),
     ).toBe(true),
   );
 
@@ -117,6 +124,74 @@ it('shows a sticker', async () => {
 
   const sticker = chat().getByRole('img', { name: 'Sticker from your bot' });
   await waitFor(async () => expect(await sticker.count()).toBe(1));
+});
+
+const more = () => page.getByRole('button', { name: 'Send more' });
+
+it('sends an image, and says which files it takes', async () => {
+  const picker = page.getByLabel('Image to send');
+  await picker.setInputFiles({ name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('a') });
+  await page.getByText('Pick a JPEG, PNG, GIF or WebP image.').waitFor();
+
+  await picker.setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: PIXEL });
+  await message(`Got image/png of ${PIXEL.length} bytes`).waitFor();
+  const image = chat().getByRole('img', { name: 'Image from you' });
+  await waitFor(async () => expect(await image.isVisible()).toBe(true));
+  await waitFor(async () => expect(await more().getAttribute('aria-expanded')).toBe('false'));
+});
+
+it('sends a sticker, and keeps the end of the chat in view', async () => {
+  await page.route('https://stickershop.line-scdn.net/**', (route) => route.fulfill(PICTURE));
+  await say('ping');
+  await more().click();
+  await page.getByRole('button', { name: 'Sticker', exact: true }).click();
+  const sticker = page.getByRole('button', { name: 'Sticker 1988' });
+  await sticker.waitFor();
+  await waitFor(async () => expect(await readRest()).toBeLessThan(2));
+  await sticker.click();
+
+  await message('Got 446/1988').waitFor();
+  await sticker.waitFor({ state: 'hidden' });
+  await waitForFocus();
+});
+
+it('asks the browser for the location after a quick reply, and checks it', async () => {
+  await page.context().grantPermissions(['geolocation']);
+  await page.context().setGeolocation({ latitude: 10, longitude: 20 });
+  await say('where');
+  const reply = page.getByRole('button', { name: 'Send a location' });
+  await reply.click();
+  const latitude = page.getByRole('textbox', { name: 'Latitude' });
+  const button = page.getByRole('button', { name: 'Send the location' });
+  await waitFor(async () => expect(await latitude.inputValue()).toBe('10.00000'));
+
+  await latitude.fill('91');
+  await waitFor(async () => expect(await button.isDisabled()).toBe(true));
+  expect(await reply.isVisible()).toBe(true);
+
+  await latitude.fill('10.5');
+  await button.click();
+  await message('10.5, 20').waitFor();
+  await message('Got 10.5, 20').waitFor();
+  await waitFor(async () => expect(await reply.count()).toBe(0));
+});
+
+it('lets someone write a location when the browser gives none', async () => {
+  await page.evaluate(() => {
+    navigator.geolocation.getCurrentPosition = (_, fail) =>
+      fail?.({ code: 1, message: 'denied' } as GeolocationPositionError);
+  });
+  await more().click();
+  await page.getByRole('button', { name: 'Location', exact: true }).click();
+  await page.getByText('Your browser gave no location. Write one here.').waitFor();
+  const button = page.getByRole('button', { name: 'Send the location' });
+  expect(await button.isDisabled()).toBe(true);
+
+  await page.getByRole('textbox', { name: 'Name' }).fill('Shop');
+  await page.getByRole('textbox', { name: 'Latitude' }).fill('1.5');
+  await page.getByRole('textbox', { name: 'Longitude' }).fill('-2');
+  await button.click();
+  await waitFor(async () => expect(await message('Got 1.5, -2').isVisible()).toBe(true));
 });
 
 it('answers a tap on a card of a carousel', async () => {

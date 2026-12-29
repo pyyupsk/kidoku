@@ -50,7 +50,7 @@ export function MessageItem({ message, isRead, isFirst, onRender, onTap }: Reado
   if (card) {
     content = <FlexCard card={card} label={text} onRender={onRender} onTap={onTap} />;
   } else if (picture) {
-    content = <Picture picture={picture} onRender={onRender} />;
+    content = <Picture picture={picture} isMine={from === 'user'} onRender={onRender} />;
   }
 
   return (

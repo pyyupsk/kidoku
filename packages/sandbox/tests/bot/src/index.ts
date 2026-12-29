@@ -51,6 +51,25 @@ const bot = new Bot<Env>({ plugins: [person] })
       })),
     },
   })
+  .on('image', async ({ event }) => {
+    const url = `https://api-data.line.me/v2/bot/message/${event.message.id}/content`;
+    const response = await fetch(url);
+    const { byteLength } = await response.arrayBuffer();
+
+    return `Got ${response.headers.get('content-type')} of ${byteLength} bytes`;
+  })
+  .on('sticker', ({ event: { message } }) => `Got ${message.packageId}/${message.stickerId}`)
+  .on('location', ({ event: { message } }) => `Got ${message.latitude}, ${message.longitude}`)
+  .text('where', {
+    type: 'text',
+    text: 'Where are you?',
+    quickReply: {
+      items: [
+        { type: 'action', action: { type: 'location', label: 'Send a location' } },
+        { type: 'action', action: { type: 'cameraRoll', label: 'Send a photo' } },
+      ],
+    },
+  })
   .text('silent', null)
   .text('later', ({ push }) => {
     push('C-other', 'for another group');

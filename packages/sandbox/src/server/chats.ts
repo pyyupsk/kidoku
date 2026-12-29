@@ -4,6 +4,10 @@ import type { Call } from '#shared/call';
 import type { ChatMessage } from '#shared/message';
 import type { Problem } from '#shared/problem';
 
+import { createMessageId } from './webhook';
+
+export type StoredFile = { type: string; data: Buffer };
+
 type Entry =
   | { name: 'message'; data: ChatMessage }
   | { name: 'call'; data: Call }
@@ -20,6 +24,8 @@ export function createChats() {
   const entries: Entry[] = [];
   const listeners = new Set<Listener>();
   const retryKeys = new Set<string>();
+  // shortcut: the files stay in memory until `cf dev` stops, move them to a folder if people send many.
+  const files = new Map<string, StoredFile>();
   let problem: Problem = 'none';
   const tokens = new Map<string, { chat: string; until: number }>();
 
@@ -42,6 +48,13 @@ export function createChats() {
       addEntry({ name: 'problem', data: { problem } });
     },
     retryKeys,
+    addFile(file: StoredFile) {
+      const id = createMessageId();
+      files.set(id, file);
+
+      return id;
+    },
+    readFile: (id: string) => files.get(id),
     list: () => entries,
     watch(listener: Listener) {
       listeners.add(listener);

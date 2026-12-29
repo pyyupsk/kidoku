@@ -6,9 +6,9 @@ import { setTimeout } from 'node:timers/promises';
 import type { Call } from '#shared/call';
 import { type LineMessage, readMessage } from '#shared/message';
 
-import type { Chats } from './chats';
+import type { Chats, StoredFile } from './chats';
 import { checkMessages } from './check/messages';
-import { readJson, sendJson } from './http';
+import { readJson, sendFile, sendJson } from './http';
 
 // kidoku waits 10 seconds for LINE.
 const SLOW = 12_000;
@@ -17,7 +17,10 @@ const DOWN = { status: 500, response: { message: 'Internal server error' } };
 
 type SendRequest = { replyToken?: string; to?: string; messages: LineMessage[] };
 
-type Answer = Pick<Call, 'kind' | 'chat' | 'arrived' | 'response'> & { status: number };
+type Answer = Pick<Call, 'kind' | 'chat' | 'arrived' | 'response'> & {
+  status: number;
+  file?: StoredFile;
+};
 
 function takeMessages(
   chats: Chats,
@@ -105,6 +108,18 @@ function answer(chats: Chats, path: string, request: unknown, retryKey?: string)
         status: 200,
         response: { userId: id, displayName: 'Staff' },
       };
+    case /^GET \/v2\/bot\/message\/[^/]+\/content(\/preview)?$/.test(path): {
+      const file = chats.readFile(path.split('/')[4] ?? '');
+
+      return file
+        ? {
+            kind: 'content',
+            status: 200,
+            response: `${file.type}, ${file.data.length} bytes`,
+            file,
+          }
+        : { kind: 'content', status: 404, response: { message: 'not found' } };
+    }
     default:
       console.error(`kidoku: the sandbox does not know ${path} of LINE.`);
 
@@ -143,16 +158,18 @@ async function handle(chats: Chats, request: IncomingMessage, response: ServerRe
   }
 
   if (chats.readProblem() === 'down') {
-    answered = { ...answered, ...DOWN };
+    answered = { ...answered, ...DOWN, file: undefined };
   }
 
   if (chats.readProblem() === 'slow') {
     await Promise.race([setTimeout(SLOW), once(response, 'close')]);
   }
 
+  const { file, ...call } = answered;
+
   if (response.destroyed) {
     chats.addCall({
-      ...answered,
+      ...call,
       path,
       time,
       request: body,
@@ -163,8 +180,13 @@ async function handle(chats: Chats, request: IncomingMessage, response: ServerRe
     return;
   }
 
-  chats.addCall({ ...answered, path, time, request: body });
-  sendJson(response, answered.status, answered.response as object);
+  chats.addCall({ ...call, path, time, request: body });
+
+  if (file) {
+    sendFile(response, file);
+  } else {
+    sendJson(response, call.status, call.response as object);
+  }
 }
 
 // Starts a server that acts as LINE, and returns its address.

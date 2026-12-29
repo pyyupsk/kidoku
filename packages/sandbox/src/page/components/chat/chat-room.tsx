@@ -1,15 +1,16 @@
-import { IconArrowUp } from '@tabler/icons-preact';
+import { IconArrowUp, IconPlus } from '@tabler/icons-preact';
 import type { RefObject } from 'preact';
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { useLive } from '#page/hooks/useLive';
-import { follow, send, tap } from '#page/lib/send';
+import { follow, send, sendImage, tap } from '#page/lib/send';
 import { cn } from '#page/utils/cn';
 import { safe } from '#page/utils/safe';
 import { findFailure, nameChat, type State } from '#page/utils/state';
 import { readReasons } from '#shared/call';
-import type { Action } from '#shared/message';
+import { type Action, IMAGE_TYPES, type Place, type Sticker } from '#shared/message';
 
+import { AttachPanel, type AttachView } from './attach-panel';
 import { BotFace } from './bot-face';
 import { MessageItem } from './message-item';
 
@@ -23,6 +24,10 @@ type Props = {
 export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Props>) {
   const { current, customer } = state;
   const list = useRef<HTMLDivElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const [isAttaching, setIsAttaching] = useState(false);
+  const [view, setView] = useState<AttachView>();
+  const [problem, setProblem] = useState('');
   const isLive = useLive(state.isReady ? current : undefined);
   const messages = state.messages.filter(({ chat }) => chat === current);
   const last = messages.at(-1);
@@ -32,10 +37,75 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
   const quickReplies = last?.quickReply?.items ?? [];
 
   const scrollDown = () => list.current?.scrollTo({ top: list.current.scrollHeight });
-  const handleTap = (action: Action) => void tap(current, action);
 
   // A problem adds a line above the chat on a narrow screen.
   useLayoutEffect(scrollDown, [current, messages.length, failure?.id, isHidden, state.problem]);
+
+  // The panel and the keyboard of a phone take room from the messages.
+  useEffect(() => {
+    const element = list.current;
+
+    if (!element) {
+      return undefined;
+    }
+
+    const sizes = new ResizeObserver(() => element.scrollTo({ top: element.scrollHeight }));
+    sizes.observe(element);
+
+    return () => sizes.disconnect();
+  }, []);
+
+  function handleView(next: AttachView) {
+    setProblem('');
+    setView(next);
+    setIsAttaching(true);
+  }
+
+  function handleTap(action: Action) {
+    switch (action.type) {
+      case 'location':
+        handleView('location');
+        break;
+      case 'camera':
+      case 'cameraRoll':
+        picker.current?.click();
+        break;
+      default:
+        void tap(current, action);
+    }
+  }
+
+  function closePanel() {
+    setProblem('');
+    setIsAttaching(false);
+    input.current?.focus();
+  }
+
+  async function handleMessage(message: Sticker | Place) {
+    const [error] = await safe(send(current, { message }));
+
+    if (!error) {
+      closePanel();
+    }
+  }
+
+  async function handleFile(field: HTMLInputElement) {
+    const file = field.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    const wrong = await sendImage(current, file);
+    field.value = ''; // so the same file can go again
+
+    if (wrong) {
+      setProblem(wrong);
+      setIsAttaching(true);
+    } else {
+      closePanel();
+    }
+  }
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
@@ -65,7 +135,7 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
     >
       <div class="flex h-13 shrink-0 items-center gap-2.5 px-3.5">
         <BotFace isWaiting={isWaiting} />
-        <h2 id="room" class="text-base font-semibold">
+        <h2 id="room" class="shrink-0 text-base font-semibold">
           {isCustomer ? 'Your bot' : nameChat(state, current)}
         </h2>
         <output class="ms-auto text-xs text-on-sky">
@@ -137,7 +207,11 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
             type="button"
             class="min-h-9 shrink-0 rounded-full bg-pill px-4 text-theirs"
             onClick={() => {
-              onQuickReply();
+              // These stay until the person sends something.
+              if (!['location', 'camera', 'cameraRoll'].includes(action.type)) {
+                onQuickReply();
+              }
+
               handleTap(action);
             }}
           >
@@ -145,10 +219,46 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
           </button>
         ))}
       </div>
+      <AttachPanel
+        isOpen={isAttaching}
+        view={view}
+        problem={problem}
+        onView={handleView}
+        onImage={() => picker.current?.click()}
+        onSend={(message) => void handleMessage(message)}
+      />
+      <input
+        ref={picker}
+        class="hidden"
+        type="file"
+        accept={IMAGE_TYPES.join(',')}
+        aria-label="Image to send"
+        onChange={({ currentTarget }) => void handleFile(currentTarget)}
+      />
       <form
         class="flex shrink-0 gap-2 bg-theirs px-3 py-2.5"
         onSubmit={(event) => void handleSubmit(event)}
       >
+        <button
+          type="button"
+          class="grid size-10 shrink-0 place-items-center rounded-full text-on-chat hover:bg-field"
+          aria-label="Send more"
+          aria-expanded={isAttaching}
+          aria-controls="attach"
+          onClick={() => {
+            setProblem('');
+            setIsAttaching(!isAttaching);
+          }}
+        >
+          <IconPlus
+            class={cn(
+              'transition-transform duration-150 ease-out motion-reduce:transition-none',
+              isAttaching && 'rotate-45',
+            )}
+            size={22}
+            aria-hidden="true"
+          />
+        </button>
         <input
           ref={input}
           class="peer h-10 min-w-0 flex-1 rounded-full bg-field px-4 text-base placeholder:text-muted"

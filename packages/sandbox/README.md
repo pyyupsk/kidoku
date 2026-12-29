@@ -32,6 +32,8 @@ The page has two people. Select one to write as that person:
 
 Select "Add as friend" to send the event of a new friend to your bot, so you can see the answer of `.follow()`. If you select it again, the event says that the person unblocked your bot.
 
+Select "+" to send an image, a sticker or a location to your bot. A quick reply that asks for a location or a photo opens the same form. For a location, the browser asks you first and fills in where you are, or you write a place yourself. It goes to your bot only. Your bot can read the image from `https://api-data.line.me/v2/bot/message/{id}/content`, as with LINE, but the sandbox gives the file as you picked it, and LINE can make it smaller.
+
 Text, images, stickers, buttons, carousels, quick replies and Flex Messages show as in LINE. A tap on a button sends its message or postback to your bot, and a link opens in a new tab. A tap on an image opens the whole image. If an image does not load, the chat says so and shows its address. The page loads the picture of a sticker from the server of LINE.
 
 The list "What happened" shows each message and new friend that your bot got, with the newest first, and the calls that your bot made to LINE for it. Select a call to read the data that was sent and the answer. A failed call shows its reason in red and marks the wrong line of the data, and "Failed" shows only the messages with such a call that still have no answer. A push does not say which message it is for, so the list puts it with the last message before it. On a narrow screen, the button "What happened" shows the list in place of the chat, and the menu has the people and the problems.
@@ -96,8 +98,8 @@ Select a problem in the sidebar to see what your bot does. It stays until you se
 
 ## Limits
 
-- A video, an audio, a location, an imagemap or a coupon shows as its alternative text or its type
-- A button that opens the camera, the location or a date picker does not work
+- A video, an audio, an imagemap or a coupon shows as its alternative text or its type
+- A button that opens a date picker does not work, and you cannot send a video, an audio or a file
 - Only LINE knows if your bot can send a sticker, also when the page shows it, if a coupon exists, if a link to a picture works, and which names it forbids for a sender
 - The colors and sizes are close to LINE on a phone, but not equal. Look at an important card on a real phone too
 

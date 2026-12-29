@@ -40,3 +40,20 @@ it.each(['text/plain', 'application/x-www-form-urlencoded', 'text/plain; applica
     expect(chats.list().at(-1)).toMatchObject({ name: 'call', data: { status: 415 } });
   },
 );
+
+it('says that it has no content for an unknown message', async () => {
+  const response = await fetch(`${address}/v2/bot/message/1/content`);
+
+  expect(response.status).toBe(404);
+  expect(await response.json()).toEqual({ message: 'not found' });
+});
+
+it('gives no content while LINE is down', async () => {
+  const id = chats.addFile({ type: 'image/png', data: Buffer.from('pixels') });
+  const read = () => fetch(`${address}/v2/bot/message/${id}/content/preview`);
+  expect(await (await read()).text()).toBe('pixels');
+
+  chats.setProblem('down');
+  expect((await read()).status).toBe(500);
+  chats.setProblem('none');
+});

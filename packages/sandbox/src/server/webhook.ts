@@ -30,6 +30,8 @@ function createId() {
   return `${time}${randomBytes(8).toString('hex')}`.toUpperCase();
 }
 
+export const createMessageId = () => String(randomInt(2 ** 47));
+
 // The first letter of an id says what it is: U, C or R.
 function createSource(chat: string) {
   if (chat.startsWith('U')) {
@@ -52,10 +54,27 @@ function createBody(content: Content) {
         type: 'message',
         message: {
           type: 'text',
-          id: String(randomInt(2 ** 47)),
+          id: createMessageId(),
           quoteToken: createId(),
           text: content.text,
         },
+      };
+    case 'sticker':
+      return {
+        type: 'message',
+        message: {
+          id: createMessageId(),
+          quoteToken: createId(),
+          stickerResourceType: 'STATIC',
+          ...content,
+        },
+      };
+    case 'location':
+      return { type: 'message', message: { id: createMessageId(), ...content } };
+    case 'image':
+      return {
+        type: 'message',
+        message: { quoteToken: createId(), contentProvider: { type: 'line' }, ...content },
       };
   }
 }
