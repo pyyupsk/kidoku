@@ -1,4 +1,4 @@
-import { IconChevronDown } from '@tabler/icons-preact';
+import { IconCheck, IconChevronDown } from '@tabler/icons-preact';
 
 import type { Field } from '#page/parts';
 
@@ -20,14 +20,22 @@ export function PartField({ field, value, isLocked, onChange }: Readonly<Props>)
 
   if (kind === 'switch') {
     return (
-      <label class="flex min-h-11 items-center gap-2.5 text-note lg:min-h-9">
-        <input
-          type="checkbox"
-          class="size-4 accent-focus"
-          checked={value === true}
-          disabled={isLocked}
-          onChange={({ currentTarget }) => onChange(currentTarget.checked || undefined)}
-        />
+      <label class="flex min-h-11 items-center gap-2.5 text-note select-none has-enabled:cursor-pointer lg:min-h-9">
+        <span class="relative grid">
+          <input
+            type="checkbox"
+            class="peer size-4 appearance-none rounded-sm border border-muted checked:border-ink checked:bg-ink disabled:border-line disabled:checked:bg-muted"
+            checked={value === true}
+            disabled={isLocked}
+            onChange={({ currentTarget }) => onChange(currentTarget.checked || undefined)}
+          />
+          <IconCheck
+            class="pointer-events-none absolute inset-0 m-auto hidden text-panel peer-checked:block"
+            size={12}
+            stroke={3}
+            aria-hidden="true"
+          />
+        </span>
         {label}
         {hint}
       </label>
@@ -64,7 +72,7 @@ export function PartField({ field, value, isLocked, onChange }: Readonly<Props>)
       )}
       {!options && kind === 'long' && (
         <textarea
-          class={`${box} field-sizing-content min-h-16 py-2`}
+          class={`${box} field-sizing-content min-h-16 resize-none py-2`}
           value={text}
           disabled={isLocked}
           onInput={({ currentTarget }) => change(currentTarget.value)}

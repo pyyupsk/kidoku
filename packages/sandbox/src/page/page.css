@@ -41,9 +41,35 @@
     color-scheme: light dark;
   }
 
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-thumb) transparent;
+  /* Chrome and Safari draw this one. A touch screen keeps its own, which takes no room. */
+  @media (pointer: fine) {
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--color-thumb);
+      background-clip: content-box;
+      border: 3px solid transparent;
+      border-radius: 5px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      border-width: 2px;
+    }
+
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+  }
+
+  /* These two would turn off the one above. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-thumb) transparent;
+    }
   }
 
   mark {
@@ -61,9 +87,17 @@
     scale: 0.96;
   }
 
+  button:disabled {
+    cursor: default;
+    scale: none;
+  }
+
+  select:enabled {
+    cursor: pointer;
+  }
+
   select {
     appearance: none;
-    cursor: pointer;
   }
 
   /* A browser without this shows its own list. */
@@ -89,6 +123,8 @@
       border: 1px solid var(--color-line);
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-lg);
+      /* The rules for scrollbars do not reach this list. */
+      scrollbar-width: none;
     }
 
     option {

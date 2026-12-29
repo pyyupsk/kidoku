@@ -302,6 +302,9 @@ it('edits a card and saves it in its file', async () => {
     await field('Text').fill('ready');
     await card.getByText('ready').waitFor();
     await field('Size').selectOption('xl');
+    await field('More than one line').check();
+    await click('Undo');
+    expect(await field('More than one line').isChecked()).toBe(false);
     await click('Move down');
     expect(await read()).toBe(EDIT_CARD);
 
