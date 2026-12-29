@@ -14,7 +14,7 @@ interface Props {
 
 const { title, description } = Astro.props;
 const NAV =
-  'flex min-h-11 items-center rounded-full px-3 transition-colors hover:bg-white/30 active:bg-white/45';
+  'flex h-11 items-center justify-center rounded-full transition-colors hover:bg-white/30 active:bg-white/45';
 ---
 
 <!doctype html>
@@ -42,14 +42,14 @@ const NAV =
         <a href="/" class="flex min-h-11 items-center">
           <img src={wordmark.src} width="130" height="35" alt="kidoku" />
         </a>
-        <nav aria-label="Main" class="-mr-3 flex text-base font-semibold text-ink">
-          <a href={LINKS.guide} class={NAV}>
+        <nav aria-label="Main" class="-mr-2.5 flex text-base font-semibold text-ink">
+          <a href={LINKS.guide} class:list={[NAV, 'px-3']}>
             Guide
           </a>
-          <a href={LINKS.examples} class={NAV}>
+          <a href={LINKS.examples} class:list={[NAV, 'px-3']}>
             Examples
           </a>
-          <a href={LINKS.repo} class={NAV} aria-label="GitHub">
+          <a href={LINKS.repo} class:list={[NAV, 'w-11']} aria-label="GitHub">
             <GitHub class="size-6" aria-hidden="true" />
           </a>
         </nav>
