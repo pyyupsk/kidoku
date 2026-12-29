@@ -99,6 +99,13 @@
     :is(th, td):last-child {
       padding-right: 0;
     }
+
+    /* No name breaks in the middle, but a phone has no room for the longest ones. */
+    td code {
+      @variant sm {
+        overflow-wrap: break-word;
+      }
+    }
   }
 
   .code-frame {

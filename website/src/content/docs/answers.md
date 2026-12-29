@@ -101,6 +101,6 @@ LINE refuses the whole answer when one part is too long, and the customer then g
 | Text of `buttons`      | 160 characters |
 | Data of a button       | 300 characters |
 
-A Thai letter with its marks counts as one character in a label and in the text of `buttons`.
+A Thai letter with its marks counts as one character in a label and in the text of `buttons`. [LINE limits](/docs/limits/) has the limits of other messages, cards and pictures.
 
 TypeScript shows an error when the texts in your code break the limits of `choices` and `buttons`. For a value that only the running code knows, they throw an error, and kidoku runs the handler again later. kidoku does not check the length of a text or of the data of a button, so try a long one in the sandbox. It refuses what LINE refuses.

@@ -122,6 +122,9 @@ it.each([
   'deploy',
   'ai',
   'tools',
+  'bot',
+  'limits',
+  'problems',
   'existing',
 ])('shows each line of the code in %s without scrolling', async (path) => {
   const page = await open(`/docs/${path}/`, { viewport: { width: 1440, height: 900 } });
@@ -149,12 +152,19 @@ it('marks the section that a person reads', async () => {
 });
 
 it.each([1440, 1024, 390, 320])('fits a screen of %i px', async (width) => {
-  const page = await open('/docs/existing/', { viewport: { width, height: 844 } });
+  const files = await readdir('src/content/docs');
+  const wide = await Promise.all(
+    files.map(async (file) => {
+      const path = file === 'index.md' ? '/docs/' : `/docs/${file.replace('.md', '')}/`;
+      const page = await open(path, { viewport: { width, height: 844 } });
+      const isWide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+      await page.close();
 
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-    width,
+      return isWide ? [file] : [];
+    }),
   );
-  await page.close();
+
+  expect(wide.flat()).toEqual([]);
 });
 
 it('shows the open page in the menu on a low screen', async () => {

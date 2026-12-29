@@ -45,12 +45,4 @@ Open the "Messaging API" tab of your channel in the LINE Developers Console.
 
 Scan the QR code in the same tab to add the account as a friend, and send `ping`. The bot answers `pong`.
 
-If "Verify" shows an error or no answer comes, read the log of the Worker in the Cloudflare dashboard. kidoku writes there when `Inbox` or the channel secret is missing. The status of the webhook also tells you the reason:
-
-| Status | Reason                                                                    |
-| ------ | ------------------------------------------------------------------------- |
-| 401    | The channel secret is from another channel                                |
-| 404    | The URL does not end with the path of your webhook, which is `/webhook`   |
-| 500    | The channel secret is empty or still `sandbox`, or the bot has no `Inbox` |
-
-If the bot answers in one chat but not in a group, turn on "Allow bot to join group chats" in the same tab, and then add the bot to the group.
+If "Verify" shows an error or no answer comes, see [Fix a problem](/docs/problems/).
