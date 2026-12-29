@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "kidoku",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "TypeScript framework for LINE bots on Cloudflare Workers and Hono. Stores each message, retries when LINE is down, and answers after the reply token expired.",
   "keywords": [
     "bot",

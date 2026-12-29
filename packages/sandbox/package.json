@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@kidoku/sandbox",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Chat with your LINE bot in the browser while you develop it. A Vite plugin that acts as LINE on your computer, without a LINE account.",
   "keywords": [
     "chatbot",
