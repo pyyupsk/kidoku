@@ -1,0 +1,163 @@
+import { type CardMessage, type Edit, readPart } from '#shared/card';
+
+type Part = {
+  type?: string;
+  text?: string;
+  altText?: string;
+  action?: { type?: string; label?: string };
+  contents?: unknown;
+};
+
+type Row = { path: string; title: string; text?: string; depth: number };
+
+export type Field = {
+  key: string;
+  label: string;
+  kind?: 'long' | 'switch';
+  options?: string[];
+  // LINE refuses the part without it, so an empty value stays.
+  isNeeded?: true;
+};
+
+const TITLES: Record<string, string> = {
+  bubble: 'Bubble',
+  carousel: 'Carousel',
+  box: 'Box',
+  text: 'Text',
+  span: 'Span',
+  button: 'Button',
+  image: 'Image',
+  icon: 'Icon',
+  video: 'Video',
+  separator: 'Line',
+  filler: 'Filler',
+};
+
+const BLOCKS = ['header', 'hero', 'body', 'footer'];
+
+const SPACES = ['none', 'xs', 'sm', 'md', 'lg', 'xl', 'xxl'];
+const SIZES = ['xxs', 'xs', 'sm', 'md', 'lg', 'xl', 'xxl', '3xl', '4xl', '5xl'];
+
+const text: Field = { key: 'text', label: 'Text', kind: 'long', isNeeded: true };
+const size: Field = { key: 'size', label: 'Size', options: SIZES };
+const weight: Field = { key: 'weight', label: 'Weight', options: ['regular', 'bold'] };
+const color: Field = { key: 'color', label: 'Color' };
+const margin: Field = { key: 'margin', label: 'Space before', options: SPACES };
+const url: Field = { key: 'url', label: 'Link to the picture', isNeeded: true };
+
+const FIELDS: Record<string, Field[]> = {
+  flex: [{ key: 'altText', label: 'Text in the chat list', kind: 'long', isNeeded: true }],
+  bubble: [
+    {
+      key: 'size',
+      label: 'Size',
+      options: ['nano', 'micro', 'deca', 'hecto', 'kilo', 'mega', 'giga'],
+    },
+  ],
+  box: [
+    {
+      key: 'layout',
+      label: 'Direction',
+      options: ['vertical', 'horizontal', 'baseline'],
+      isNeeded: true,
+    },
+    { key: 'spacing', label: 'Space between', options: SPACES },
+    { key: 'paddingAll', label: 'Padding', options: SPACES },
+    { key: 'backgroundColor', label: 'Background' },
+    { key: 'cornerRadius', label: 'Corners', options: SPACES },
+    margin,
+  ],
+  text: [
+    text,
+    size,
+    weight,
+    color,
+    { key: 'align', label: 'Align', options: ['start', 'center', 'end'] },
+    { key: 'wrap', label: 'More than one line', kind: 'switch' },
+    margin,
+  ],
+  span: [text, size, weight, color],
+  button: [
+    { key: 'style', label: 'Style', options: ['primary', 'secondary', 'link'] },
+    color,
+    { key: 'height', label: 'Height', options: ['sm', 'md'] },
+    margin,
+  ],
+  image: [
+    url,
+    { key: 'size', label: 'Size', options: [...SIZES, 'full'] },
+    { key: 'aspectRatio', label: 'Shape, such as 20:13' },
+    { key: 'aspectMode', label: 'Fit', options: ['cover', 'fit'] },
+    margin,
+  ],
+  icon: [url, size, margin],
+  separator: [color, margin],
+};
+
+const ACTIONS: Record<string, Field[]> = {
+  message: [{ key: 'action/text', label: 'Sends', isNeeded: true }],
+  postback: [
+    { key: 'action/data', label: 'Data', isNeeded: true },
+    { key: 'action/displayText', label: 'Shows in the chat' },
+  ],
+  uri: [{ key: 'action/uri', label: 'Opens', isNeeded: true }],
+};
+
+const readType = (message: CardMessage, path: string) =>
+  readPart(message, path) as Part | undefined;
+
+export function listFields(message: CardMessage, path: string) {
+  const { type = '', action, contents } = readType(message, path) ?? {};
+  const fields = FIELDS[type] ?? [];
+
+  return [
+    ...(action ? [{ key: 'action/label', label: 'Label', isNeeded: true as const }] : []),
+    ...(ACTIONS[action?.type ?? ''] ?? []),
+    // The spans of a text take the place of its own words.
+    ...(type === 'text' && contents ? fields.filter((field) => field !== text) : fields),
+  ];
+}
+
+export function nameRow(message: CardMessage, path: string) {
+  const type = readType(message, path)?.type ?? '';
+  const key = path.slice(path.lastIndexOf('/') + 1);
+
+  if (BLOCKS.includes(key)) {
+    return key.charAt(0).toUpperCase() + key.slice(1);
+  }
+
+  return path === '' ? 'Message' : (TITLES[type] ?? type);
+}
+
+// Each part of the card, from the top to the bottom.
+export function listRows(message: CardMessage, path = '', depth = 0): Row[] {
+  const part = readType(message, path);
+
+  if (!part) {
+    return [];
+  }
+
+  const { contents, action } = part;
+  const children = Array.isArray(contents)
+    ? contents.map((_, index) => `${path}/contents/${index}`)
+    : BLOCKS.filter((block) => block in part).map((block) => `${path}/${block}`);
+
+  return [
+    {
+      path,
+      title: nameRow(message, path),
+      text: part.altText ?? part.text ?? action?.label,
+      depth,
+    },
+    ...(path === '' ? listRows(message, '/contents', 0) : []),
+    ...children.flatMap((child) => listRows(message, child, depth + 1)),
+  ];
+}
+
+// Letters that someone types one after the other are one edit, so Undo takes the whole word.
+export function addEdit(edits: Edit[], edit: Edit) {
+  const last = edits.at(-1);
+  const isSame = last?.type === 'set' && edit.type === 'set' && last.path === edit.path;
+
+  return [...(isSame ? edits.slice(0, -1) : edits), edit];
+}

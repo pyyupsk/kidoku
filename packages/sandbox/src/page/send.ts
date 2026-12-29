@@ -1,8 +1,9 @@
+import type { Card, Edit } from '#shared/card';
 import type { Action } from '#shared/message';
 import type { Problem } from '#shared/problem';
 
-async function post(path: string, body: object) {
-  await fetch(`/sandbox/${path}`, {
+function post(path: string, body: object) {
+  return fetch(`/sandbox/${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
@@ -11,6 +12,17 @@ async function post(path: string, body: object) {
 
 export const send = (chat: string, body: { text: string } | { action: Action }) =>
   post('messages', { chat, ...body });
+
+export async function saveCard({ file, name, version }: Card, edits: Edit[]) {
+  const response = await post('cards', { file, name, version, edits });
+  const answer: unknown = await response.json();
+
+  if (!response.ok) {
+    throw new Error((answer as { message: string }).message);
+  }
+
+  return answer as Card;
+}
 
 export const follow = () => post('follow', {});
 

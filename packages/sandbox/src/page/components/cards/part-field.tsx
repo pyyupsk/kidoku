@@ -1,0 +1,76 @@
+import type { Field } from '#page/parts';
+
+type Props = {
+  field: Field;
+  value: unknown;
+  isLocked: boolean;
+  onChange: (value?: string | boolean) => void;
+};
+
+const box =
+  'w-full min-w-0 rounded-lg border border-muted bg-panel px-2.5 text-base disabled:border-line disabled:text-muted lg:text-note';
+
+export function PartField({ field, value, isLocked, onChange }: Readonly<Props>) {
+  const { label, kind, options, isNeeded } = field;
+  const text = typeof value === 'string' || typeof value === 'number' ? `${value}` : '';
+  const change = (next: string) => onChange(next || isNeeded ? next : undefined);
+  const hint = isLocked ? ' (made by code)' : '';
+
+  if (kind === 'switch') {
+    return (
+      <label class="flex min-h-11 items-center gap-2.5 text-note lg:min-h-9">
+        <input
+          type="checkbox"
+          class="size-4 accent-focus"
+          checked={value === true}
+          disabled={isLocked}
+          onChange={({ currentTarget }) => onChange(currentTarget.checked || undefined)}
+        />
+        {label}
+        {hint}
+      </label>
+    );
+  }
+
+  return (
+    <label class="grid gap-1 text-note">
+      <span class="text-muted">
+        {label}
+        {hint}
+      </span>
+      {options && (
+        <select
+          class={`${box} h-11 lg:h-9`}
+          value={text}
+          disabled={isLocked}
+          onChange={({ currentTarget }) => change(currentTarget.value)}
+        >
+          {!isNeeded && <option value="">Default</option>}
+          {[...new Set([...options, ...(text ? [text] : [])])].map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </select>
+      )}
+      {!options && kind === 'long' && (
+        <textarea
+          class={`${box} field-sizing-content min-h-16 py-2`}
+          value={text}
+          disabled={isLocked}
+          onInput={({ currentTarget }) => change(currentTarget.value)}
+        />
+      )}
+      {!options && !kind && (
+        <input
+          class={`${box} h-11 lg:h-9`}
+          value={text}
+          disabled={isLocked}
+          autocomplete="off"
+          spellcheck={false}
+          onInput={({ currentTarget }) => change(currentTarget.value)}
+        />
+      )}
+    </label>
+  );
+}

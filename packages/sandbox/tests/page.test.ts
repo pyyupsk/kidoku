@@ -1,4 +1,4 @@
-import { rm, writeFile } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 import { type Browser, chromium, type Page, webkit } from 'playwright';
@@ -255,6 +255,132 @@ it('shows a card again when its file changes', async () => {
   await vi.waitFor(async () =>
     expect(await page.getByRole('figure', { name: 'new.ts' }).count()).toBe(0),
   );
+});
+
+// Opens a card in its own file, which the test removes.
+async function openCard(code: string) {
+  const file = fileURLToPath(new URL('bot/cards/edit.ts', import.meta.url));
+  await writeFile(file, code);
+  await page.getByRole('button', { name: 'Cards' }).click();
+  await page.getByRole('button', { name: /^(Edit|View) editCard$/ }).click();
+  const editor = page.getByRole('region', { name: 'editCard' });
+
+  return {
+    editor,
+    card: editor.locator('flex-message'),
+    field: (name: string) => editor.getByLabel(name),
+    click: (name: string) => editor.getByRole('button', { name }).click(),
+    read: () => readFile(file, 'utf8'),
+    write: (text: string) => writeFile(file, text),
+    remove: () => rm(file),
+  };
+}
+
+const EDIT_CARD = `// my card
+export const editCard = ({ total }: { total: string }) => ({
+  type: 'flex',
+  altText: 'Edit',
+  contents: {
+    type: 'bubble',
+    body: {
+      type: 'box',
+      layout: 'vertical',
+      contents: [
+        { type: 'text', text: 'first' },
+        { type: 'text', text: \`Total \${total}\` },
+      ],
+    },
+  },
+});
+`;
+
+it('edits a card and saves it in its file', async () => {
+  const { card, field, click, read, remove, editor } = await openCard(EDIT_CARD);
+
+  try {
+    await card.getByText('first').click();
+    await field('Text').fill('ready');
+    await card.getByText('ready').waitFor();
+    await field('Size').selectOption('xl');
+    await click('Move down');
+    expect(await read()).toBe(EDIT_CARD);
+
+    await click('Undo');
+    await click('Save');
+    await vi.waitFor(async () =>
+      expect(await read()).toBe(EDIT_CARD.replace("text: 'first'", "text: 'ready', size: 'xl'")),
+    );
+    await vi.waitFor(async () =>
+      expect(await editor.getByRole('button', { name: 'Save' }).isDisabled()).toBe(true),
+    );
+    expect(await field('Text').inputValue()).toBe('ready');
+  } finally {
+    await remove();
+  }
+});
+
+it('keeps the edits of a card while the page shows a chat', async () => {
+  const { card, field, remove } = await openCard(EDIT_CARD);
+
+  try {
+    await card.getByText('first').click();
+    await field('Text').fill('later');
+    await person(/Customer/).click();
+    await page.getByRole('button', { name: 'Cards' }).click();
+    await page.getByText('Your edits are not saved.').waitFor();
+    await page.getByRole('button', { name: 'Edit editCard' }).click();
+
+    await card.getByText('later').waitFor();
+    expect(await card.getByText('first').count()).toBe(0);
+  } finally {
+    await remove();
+  }
+});
+
+it('shows the file when it changes under the edits', async () => {
+  const { card, field, click, write, editor, remove } = await openCard(EDIT_CARD);
+
+  try {
+    await card.getByText('first').click();
+    await field('Text').fill('mine');
+    await write(EDIT_CARD.replace('first', 'theirs'));
+    await editor.getByText('The file changed after you started').waitFor();
+    await card.getByText('theirs').waitFor();
+    expect(await editor.getByRole('button', { name: 'Save' }).isDisabled()).toBe(true);
+
+    await click('Drop my edits');
+    expect(await editor.getByText('The file changed').count()).toBe(0);
+  } finally {
+    await remove();
+  }
+});
+
+it('says why it cannot save a card', async () => {
+  const { card, field, click, read, editor, remove } = await openCard(EDIT_CARD);
+
+  try {
+    await card.getByText('first').click();
+    await field('Text').fill('{{price}}');
+    await click('Save');
+    await editor.getByText('The card has no value with the name "price".').waitFor();
+    expect(await read()).toBe(EDIT_CARD);
+  } finally {
+    await remove();
+  }
+});
+
+it('only shows a card that has a condition', async () => {
+  const { card, field, editor, remove } = await openCard(
+    EDIT_CARD.replace("'first'", "total ? 'first' : 'none'"),
+  );
+
+  try {
+    await editor.getByText('You can only look at this card.').waitFor();
+    await card.getByText('first').click();
+    expect(await field('Text').isDisabled()).toBe(true);
+  } finally {
+    await remove();
+  }
 });
 
 it('says when the server is gone', async () => {

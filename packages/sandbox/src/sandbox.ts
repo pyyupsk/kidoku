@@ -5,7 +5,8 @@ import { createRequire } from 'node:module';
 
 import type { Plugin, ViteDevServer } from 'vite';
 
-import { isCode, loadCards } from '#server/cards';
+import { isCode, loadCards } from '#server/cards/load';
+import { saveCard, type SaveRequest } from '#server/cards/save';
 import { createChats } from '#server/chats';
 import { readJson, sendJson } from '#server/http';
 import { createHook, startLine } from '#server/line';
@@ -13,12 +14,14 @@ import { createEvent, readSecret, sendWebhook } from '#server/webhook';
 import { type Action, type Content, readTap } from '#shared/message';
 import { isProblem } from '#shared/problem';
 
-type Body = { chat: string; text?: string; action?: Action; problem: string };
+type Body = { chat: string; text?: string; action?: Action; problem: string } & SaveRequest;
 
 const KINDS = { message: 'text', postback: 'tap', follow: 'follow' } as const;
 
 // An editor can still write the file, or save more files, after the first change.
 const SAVE_TIME = 100;
+
+const POSTS = new Set(['/messages', '/follow', '/problem', '/cards']);
 
 const HOOK = 'virtual:kidoku-sandbox';
 
@@ -39,6 +42,14 @@ const FILES: Record<string, [file: string | URL, type: string]> = {
 
 const toEvent = ({ name, data }: { name: string; data: object }) =>
   `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+
+async function save({ config }: ViteDevServer, response: ServerResponse, request: SaveRequest) {
+  try {
+    sendJson(response, 200, await saveCard(config, request));
+  } catch (error) {
+    sendJson(response, 400, { message: error instanceof Error ? error.message : String(error) });
+  }
+}
 
 /**
  * A Vite plugin that acts as LINE while you develop. Run `cf dev` and open `/sandbox` to chat with
@@ -172,6 +183,30 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
     });
   }
 
+  async function take(
+    ...[server, path, body, response]: [ViteDevServer, string, Body, ServerResponse]
+  ) {
+    if (path === '/cards') {
+      await save(server, response, body);
+
+      return;
+    }
+
+    if (path === '/messages') {
+      await send(server, body.chat, body.action ?? { type: 'message', text: body.text });
+    } else if (path === '/follow') {
+      await follow(server);
+    } else if (isProblem(body.problem)) {
+      chats.setProblem(body.problem);
+    } else {
+      sendJson(response, 400, { message: 'This problem does not exist' });
+
+      return;
+    }
+
+    response.writeHead(204).end();
+  }
+
   async function answer(server: ViteDevServer, request: IncomingMessage, response: ServerResponse) {
     const path = request.url?.split('?')[0] ?? '/';
     const file = FILES[path];
@@ -182,7 +217,7 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
       response.writeHead(200, { 'content-type': `${type}; charset=utf-8` }).end(content);
     } else if (request.method === 'GET' && path === '/events') {
       openEvents(server, request, response);
-    } else if (request.method === 'POST' && ['/messages', '/follow', '/problem'].includes(path)) {
+    } else if (request.method === 'POST' && POSTS.has(path)) {
       // Another website can only send JSON when Vite allows it.
       if (request.headers['content-type'] !== 'application/json') {
         sendJson(response, 415, { message: 'Send JSON' });
@@ -190,21 +225,7 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
         return;
       }
 
-      const body = await readJson<Body>(request);
-
-      if (path === '/messages') {
-        await send(server, body.chat, body.action ?? { type: 'message', text: body.text });
-      } else if (path === '/follow') {
-        await follow(server);
-      } else if (isProblem(body.problem)) {
-        chats.setProblem(body.problem);
-      } else {
-        sendJson(response, 400, { message: 'This problem does not exist' });
-
-        return;
-      }
-
-      response.writeHead(204).end();
+      await take(server, path, await readJson<Body>(request), response);
     } else {
       sendJson(response, 404, { message: 'Not found' });
     }

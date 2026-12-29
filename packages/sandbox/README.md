@@ -64,6 +64,16 @@ The page shows each value as its name, here `Order {{number}}`, and draws the ca
 
 The sandbox does not look in the folders inside `cards/`, so you can keep shared parts there.
 
+### Edit a card
+
+Select "Edit" to change a card in the page. Select a part in the card or in the list of parts, then change its text, its colors or its sizes, or move and delete it. "Save" writes the edits into the file of the card. It changes only the values that you edited, so your comments and your format stay, and your bot uses the new card at once.
+
+- Write `{{number}}` in a text to use a value that the card already gets. The file then has `${number}`
+- A value that comes from code, such as the data that `action()` makes, shows as "made by code", and you change it in the file
+- If a card has a condition, a loop, a spread or a part from another file, you can only look at it in the page
+- If the file changes while you edit the card, the page shows the new file and does not write over it
+- The page says why LINE refuses a card after you save it
+
 ## Simulate a problem
 
 Select a problem in the sidebar to see what your bot does. It stays until you select "No problem" or start `cf dev` again.

@@ -2,15 +2,18 @@ import { render } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 
 import { CallList } from '#components/calls/call-list';
-import { CardList } from '#components/cards/card-list';
+import { CardsPage } from '#components/cards/cards-page';
 import { ChatRoom } from '#components/chat/chat-room';
 import { Sidebar } from '#components/sidebar/sidebar';
 import { useChats } from '#page/hooks/useChats';
+import { useDrafts } from '#page/hooks/useDrafts';
 
 function App() {
   const { state, change, status } = useChats();
   const [isListOpen, setIsListOpen] = useState(false);
   const [isCardsOpen, setIsCardsOpen] = useState(false);
+  const [openedCard, setOpenedCard] = useState<string>();
+  const drafts = useDrafts((card) => change({ type: 'card', card }));
   const input = useRef<HTMLInputElement>(null);
 
   return (
@@ -21,7 +24,10 @@ function App() {
         isListOpen={isListOpen}
         isCardsOpen={isCardsOpen}
         onView={setIsListOpen}
-        onCards={() => setIsCardsOpen(true)}
+        onCards={() => {
+          setIsCardsOpen(true);
+          setOpenedCard(undefined);
+        }}
         onOpen={(chat) => {
           change({ type: 'open', chat });
           setIsListOpen(false);
@@ -32,7 +38,12 @@ function App() {
       />
       <main class="flex min-h-0 min-w-0 flex-1 lg:gap-3 lg:py-3 lg:pe-3">
         {isCardsOpen ? (
-          <CardList cards={state.cards} />
+          <CardsPage
+            cards={state.cards}
+            opened={openedCard}
+            drafts={drafts}
+            onOpen={setOpenedCard}
+          />
         ) : (
           <CallList state={state} isOpen={isListOpen} />
         )}

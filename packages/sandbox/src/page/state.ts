@@ -20,6 +20,7 @@ export type Change =
   | { type: 'call'; call: Call }
   | { type: 'problem'; problem: Problem }
   | { type: 'cards'; cards: Card[] }
+  | { type: 'card'; card: Card }
   | { type: 'open'; chat: string }
   | { type: 'hideQuickReply' };
 
@@ -99,6 +100,16 @@ export function reduce(state: State, change: Change): State {
       return { ...state, problem: change.problem };
     case 'cards':
       return { ...state, cards: change.cards };
+    case 'card': {
+      const { file, name } = change.card;
+
+      return {
+        ...state,
+        cards: state.cards?.map((card) =>
+          card.file === file && card.name === name ? change.card : card,
+        ),
+      };
+    }
     case 'open':
       return open(state, change.chat);
     case 'hideQuickReply':
