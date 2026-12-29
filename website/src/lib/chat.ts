@@ -1,6 +1,9 @@
+import { createBody, createCard } from '@repo/packages/kidoku/src/card.ts';
 import { buttons } from '@repo/packages/kidoku/src/message.ts';
 import { type LineMessage, readMessage } from '@repo/packages/sandbox/src/shared/message.ts';
 import { renderToString } from 'line-flex-message-preview';
+
+import orderCard from '#lib/order-card.json';
 
 const BUBBLE = 'w-fit max-w-full rounded-bubble px-4 py-2.5 text-base leading-normal text-ink';
 
@@ -14,6 +17,21 @@ function readLabels(line: string) {
   return { text, labels };
 }
 
+function drawCard(message: object) {
+  const { card } = readMessage(message as LineMessage);
+
+  return `<div class="w-full max-w-75">${renderToString(card)}</div>`;
+}
+
+// The texts that handoff() has when a bot gives no others. A test compares them.
+const HANDOFF = {
+  label: 'Wants to talk to a person',
+  message: 'Message',
+  note: 'The bot is off here for 30 minutes. Start it when you finish.',
+  resumeButton: 'Start the bot',
+  pauseButton: 'Keep it off',
+};
+
 const say = (who: string, text: string, look: string) =>
   `<p class="${BUBBLE} ${look}"><span class="sr-only">${who}: </span>${escape(text)}</p>`;
 
@@ -24,10 +42,21 @@ const DRAW: Record<string, (text: string) => string> = {
     `<p class="self-center rounded-full bg-pill px-3 py-1 text-center text-sm font-medium text-white">${escape(text)}</p>`,
   card(line) {
     const { text, labels } = readLabels(line);
-    const message = buttons(text, Object.fromEntries(labels.map((label) => [label, label])));
-    const { card } = readMessage(message as LineMessage);
 
-    return `<div class="w-full max-w-75">${renderToString(card)}</div>`;
+    return drawCard(buttons(text, Object.fromEntries(labels.map((label) => [label, label]))));
+  },
+  order: (item) =>
+    drawCard(JSON.parse(JSON.stringify(orderCard.message).replaceAll('{{item}}', () => item))),
+  handoff(title) {
+    const { label, message, note, resumeButton, pauseButton } = HANDOFF;
+    const text = 'talk to a person';
+
+    return drawCard(
+      createCard(label, createBody({ label, title, message: { label: message, text }, note }), {
+        left: { label: pauseButton, data: 'pause' },
+        right: { label: resumeButton, data: 'resume' },
+      }),
+    );
   },
   choices(line) {
     const { text, labels } = readLabels(line);

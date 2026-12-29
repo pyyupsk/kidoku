@@ -23,7 +23,14 @@ customer: ping
 bot: pong
 ```
 
-Then write `order tea` to get a card with two buttons, and select one of them.
+Then write `order tea` to get a card with two buttons, and select one of them:
+
+```text chat
+customer: order tea
+order: tea
+customer: M
+bot: Size M, got it.
+```
 
 The list "What happened" shows each message that your bot got, and the calls that it made to LINE for it.
 
@@ -51,7 +58,7 @@ Save the file and write `hours` in the sandbox. The bot gives your new answer.
 
 ## Change the card
 
-The card of `order tea` is in `cards/order.ts`. Select "Cards" in the sandbox, open the card and select a part of it. When you select "Save", the sandbox writes your edits into the file.
+The card of `order tea` is in `cards/order.ts`. Select "Cards" in the sandbox, open the card and select a part of it. When you select "Save", the sandbox writes your edits into the file. [Cards](/docs/cards/) shows what else you can change.
 
 ## What is in the project
 

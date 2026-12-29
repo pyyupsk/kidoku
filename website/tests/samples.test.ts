@@ -5,6 +5,8 @@ import { expect, it } from 'vitest';
 import { readTypes } from '#lib/types.ts';
 
 // What a short sample leaves out, because the page or the project already has it.
+const STAFF = 'declare global { interface Env { STAFF_GROUP: string } }';
+
 const GIVEN = {
   bot: 'const bot = new Bot<Env>();',
   size: "const size = action('size/:size');",
@@ -21,7 +23,10 @@ const samples = readdirSync(FOLDER).flatMap(
 );
 
 function complete(code: string) {
-  const sample = code.trimStart().startsWith('.') ? `bot${code}` : code;
+  const sample = (code.trimStart().startsWith('.') ? `bot${code}` : code).replace(
+    /import \{ orderCard \} from .+\n/,
+    '', // the file is in the project, not here
+  );
   const given = Object.entries(GIVEN)
     .filter(([name]) => !sample.includes(`const ${name} =`))
     .map(([, line]) => line);
@@ -30,11 +35,22 @@ function complete(code: string) {
     (name) => !own.includes(name),
   );
 
-  return [`import { ${names.join(', ')} } from 'kidoku';`, ...given, sample].join('\n');
+  return [`import { ${names.join(', ')} } from 'kidoku';`, STAFF, ...given, sample].join('\n');
 }
 
 it.each(samples)('has the right types in $file: $code', ({ code }) => {
   expect(() => readTypes(complete(code))).not.toThrow();
+});
+
+const read = (file: string) => readFileSync(file, 'utf8').replace('${minutes}', '30');
+
+it('draws the card of handoff() with the texts that it has', () => {
+  const [, texts = ''] = /const HANDOFF = \{(.+?)\n\};/s.exec(read('src/lib/chat.ts')) ?? [];
+  const source = read('../packages/kidoku/src/handoff.ts').replaceAll('`', "'");
+  const lines = texts.split('\n').filter((line) => line.trim());
+
+  expect(lines).toHaveLength(5);
+  expect(lines.filter((line) => !source.includes(line.trim()))).toEqual([]);
 });
 
 it('finds a mistake in a sample', () => {

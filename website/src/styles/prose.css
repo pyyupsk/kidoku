@@ -61,6 +61,10 @@
       margin-top: --spacing(2);
     }
 
+    li > .code-frame {
+      margin-block: --spacing(3) --spacing(4);
+    }
+
     li::marker {
       color: var(--color-muted);
     }

@@ -85,7 +85,7 @@ An answer can also be a [message object of LINE](https://developers.line.biz/en/
 bot.text('hi', { type: 'sticker', packageId: '446', stickerId: '1988' });
 ```
 
-For your own design, write a Flex Message with the type `FlexMessage`. The project from `bun create kidoku` has one in `cards/order.ts`, and you can [change it in the sandbox](/docs/#change-the-card).
+For your own design, write a Flex Message with the type `FlexMessage`. The project from `bun create kidoku` has one in `cards/order.ts`, and you can [change it in the sandbox](/docs/cards/).
 
 ## Keep it short enough
 

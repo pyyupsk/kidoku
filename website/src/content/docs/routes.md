@@ -112,9 +112,9 @@ An answer can be a function, which can be async. It gets one object with these v
 | `event`    | The event from LINE, with the message and the person who sent it            |
 | `params`   | The values from the pattern                                                 |
 | `env`      | The secrets and bindings of your Worker                                     |
-| `chat`     | The id of this chat, and what the bot remembers about it                    |
+| `chat`     | The id of this chat, and what the bot [remembers](/docs/memory/) about it   |
 | `openChat` | Opens the memory of another chat                                            |
-| `push`     | Sends a message to another chat, together with the answer                   |
+| `push`     | Sends a message to [another chat](/docs/staff/), together with the answer   |
 | `pushNow`  | Sends a message to another chat at once, and tells you if LINE took it      |
 | `step`     | Saves the result of some work, so that it does not run again after an error |
 

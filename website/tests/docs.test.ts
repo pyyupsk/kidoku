@@ -111,10 +111,10 @@ it('shows the commands of the package manager that a person picks, on every page
   await page.close();
 });
 
-it.each(['/docs/routes/', '/docs/answers/', '/docs/existing/'])(
+it.each(['routes', 'answers', 'cards', 'memory', 'staff', 'plugins', 'existing'])(
   'shows each line of the code in %s without scrolling',
   async (path) => {
-    const page = await open(path, { viewport: { width: 1440, height: 900 } });
+    const page = await open(`/docs/${path}/`, { viewport: { width: 1440, height: 900 } });
     const wide = await page
       .locator('.code-frame pre:visible')
       .evaluateAll((blocks) =>
