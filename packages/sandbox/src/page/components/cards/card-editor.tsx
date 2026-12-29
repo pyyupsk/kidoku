@@ -8,6 +8,7 @@ import {
   type Card,
   type CardMessage,
   type Edit,
+  listNames,
   readPart,
   splitPath,
 } from '#shared/card';
@@ -45,6 +46,8 @@ export function CardEditor({ card, draft, onEdit, onSave, onClose }: Readonly<Pr
   // An undo can take the picked part away.
   const path = readPart(message, picked) ? picked : '/contents';
   const notice = readNotice(card, isOld, draft);
+  const given = listNames(card.message);
+  const added = listNames(message).filter((name) => !given.includes(name));
 
   function undo() {
     const last = edits.at(-1);
@@ -95,6 +98,10 @@ export function CardEditor({ card, draft, onEdit, onSave, onClose }: Readonly<Pr
         </div>
       </div>
       <output class="pb-3 text-note wrap-anywhere text-error empty:hidden">{notice}</output>
+      <output class="pb-3 text-note wrap-anywhere text-muted empty:hidden">
+        {added.length > 0 &&
+          `Save adds ${added.join(', ')} to ${card.name}. Your bot must then give it, such as ${card.name}({ ${added.join(', ')} }).`}
+      </output>
       <div class="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
         <CardCanvas message={message} path={path} onPick={setPicked} />
         <div class="grid min-h-0 flex-1 content-start gap-6 overflow-y-auto overscroll-contain lg:contents">

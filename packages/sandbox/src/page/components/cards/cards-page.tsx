@@ -15,9 +15,7 @@ export function CardsPage({ cards, opened, drafts, onOpen }: Readonly<Props>) {
   const card = cards?.find((item) => nameCard(item) === opened);
 
   if (!card?.message) {
-    return (
-      <CardList cards={cards} drafts={drafts.drafts} onOpen={(item) => onOpen(nameCard(item))} />
-    );
+    return <CardList cards={cards} drafts={drafts.drafts} onOpen={onOpen} />;
   }
 
   return (

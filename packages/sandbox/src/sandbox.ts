@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 
 import type { Plugin, ViteDevServer } from 'vite';
 
+import { createCard } from '#server/cards/create';
 import { isCode, loadCards } from '#server/cards/load';
 import { saveCard, type SaveRequest } from '#server/cards/save';
 import { createChats } from '#server/chats';
@@ -21,7 +22,7 @@ const KINDS = { message: 'text', postback: 'tap', follow: 'follow' } as const;
 // An editor can still write the file, or save more files, after the first change.
 const SAVE_TIME = 100;
 
-const POSTS = new Set(['/messages', '/follow', '/problem', '/cards']);
+const POSTS = new Set(['/messages', '/follow', '/problem', '/cards', '/cards/new']);
 
 const HOOK = 'virtual:kidoku-sandbox';
 
@@ -43,9 +44,9 @@ const FILES: Record<string, [file: string | URL, type: string]> = {
 const toEvent = ({ name, data }: { name: string; data: object }) =>
   `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 
-async function save({ config }: ViteDevServer, response: ServerResponse, request: SaveRequest) {
+async function sendCard(response: ServerResponse, card: Promise<object>) {
   try {
-    sendJson(response, 200, await saveCard(config, request));
+    sendJson(response, 200, await card);
   } catch (error) {
     sendJson(response, 400, { message: error instanceof Error ? error.message : String(error) });
   }
@@ -187,7 +188,13 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
     ...[server, path, body, response]: [ViteDevServer, string, Body, ServerResponse]
   ) {
     if (path === '/cards') {
-      await save(server, response, body);
+      await sendCard(response, saveCard(server.config, body));
+
+      return;
+    }
+
+    if (path === '/cards/new') {
+      await sendCard(response, createCard(server.config, body.name));
 
       return;
     }

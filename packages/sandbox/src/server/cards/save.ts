@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { ResolvedConfig } from 'vite';
 
-import { applyEdits, type Card, type Edit } from '#shared/card';
+import { applyEdits, type Card, type Edit, listNames } from '#shared/card';
 
 import { editSource } from './edit';
 import { listFiles, readCode, runSource } from './load';
@@ -33,11 +33,15 @@ export async function saveCard(config: ResolvedConfig, request: SaveRequest): Pr
     throw new Error(`cards/${file} changed after you opened it.`);
   }
 
-  const edited = editSource(file, source, name, edits);
+  const message = applyEdits(card.message, edits);
+  // An edit can have a name that a later one takes away.
+  const used = listNames(message);
+  const values = listNames(edits).filter((value) => used.includes(value));
+  const edited = editSource(file, source, name, edits, values);
   const saved = find(await runSource(config, file, edited), name);
 
   // The file changes only if its new code makes the card that the page shows.
-  if (!isDeepStrictEqual(saved?.message, applyEdits(card.message, edits)) || !saved) {
+  if (!isDeepStrictEqual(saved?.message, message) || !saved) {
     throw new Error(`The new code does not make this card, so cards/${file} did not change.`);
   }
 

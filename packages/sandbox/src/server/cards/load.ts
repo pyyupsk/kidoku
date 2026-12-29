@@ -6,7 +6,7 @@ import { normalizePath, type Plugin, type ResolvedConfig, runnerImport } from 'v
 
 import { checkMessages } from '#server/check/messages';
 import { isObject } from '#server/check/rules';
-import { type Card, type CardMessage, readPart } from '#shared/card';
+import { type Card, type CardMessage, NAME, readPart } from '#shared/card';
 
 import { readSource } from './source';
 
@@ -30,7 +30,7 @@ const isCard = (value: unknown): value is CardMessage =>
 const findProblems = (message: CardMessage) =>
   checkMessages([message])
     ?.details?.filter(
-      ({ property = '' }) => !/\{\{\w+\}\}/.test(String(readPart(message.contents, property))),
+      ({ property = '' }) => !NAME.test(String(readPart(message.contents, property))),
     )
     .map(({ property, message: problem }) => [property, problem].filter(Boolean).join(': ')) ?? [];
 

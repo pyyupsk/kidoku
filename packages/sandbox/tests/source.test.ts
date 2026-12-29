@@ -47,9 +47,79 @@ it('writes the values of a card back as code', () => {
   expect(edit({ type: 'set', path: '/altText', value: '{{number}}' })).toBe(
     order.replace('`ออเดอร์ ${number}`', 'number'),
   );
-  expect(() => edit({ type: 'set', path: '/altText', value: '{{other}}' })).toThrow(
-    'The card has no value with the name "other".',
+});
+
+const addLine = (index: number) =>
+  edit({ type: 'add', path: `/contents/body/contents/${index}`, kind: 'separator' });
+
+it('adds a part after another one, and keeps the comments', () => {
+  expect(addLine(1)).toBe(
+    order.replace('// the title\n', "// the title\n        { type: 'separator' },\n"),
   );
+  expect(addLine(3)).toBe(
+    order.replace('({ number }) } },\n', "({ number }) } },\n        { type: 'separator' },\n"),
+  );
+  expect(() => addLine(9)).toThrow('code on line');
+});
+
+const writeList = (contents: string) =>
+  `export const a = { contents: ${contents.replace('ITEM', "{ type: 'text' }")} };`;
+
+it.each([
+  ['[]', "[{ type: 'separator' }]"],
+  ['[ITEM]', "[ITEM, { type: 'separator' }]"],
+  ['[ITEM, ]', "[ITEM, { type: 'separator' }, ]"],
+  ['[\n  ITEM // one\n]', "[\n  ITEM, // one\n  { type: 'separator' }\n]"],
+])('adds a part to %j', (list, wanted) => {
+  const index = list.includes('ITEM') ? 1 : 0;
+
+  expect(
+    editSource('a.ts', writeList(list), 'a', [
+      { type: 'add', path: `/contents/${index}`, kind: 'separator' },
+    ]),
+  ).toBe(writeList(wanted));
+});
+
+const writeCard = (params: string, text: string) =>
+  `export const a = ${params} => ({ type: 'flex', altText: ${text} });`;
+
+it.each([
+  ['a.ts', '()', '({ x }: { x: string })'],
+  ['a.js', '()', '({ x })'],
+  ['a.ts', '({}: {})', '({ x }: { x: string })'],
+  ['a.ts', '({ b }: { b: string })', '({ b, x }: { b: string; x: string })'],
+  [
+    'a.ts',
+    '({\n  b,\n}: {\n  b: string; // one\n})',
+    '({\n  b,\n  x,\n}: {\n  b: string;\n  x: string; // one\n})',
+  ],
+  ['a.js', '({ b = 1 })', '({ b = 1, x })'],
+])('gives a new value to a card in %s with %j', (file, before, after) => {
+  const edits = [{ type: 'set', path: '/altText', value: '{{x}}' } as const];
+  expect(editSource(file, writeCard(before, "'a'"), 'a', edits, ['x'])).toBe(writeCard(after, 'x'));
+});
+
+it('gives a new value to a function', () => {
+  const source = "export function a() { return { type: 'flex', altText: 'a' }; }";
+
+  expect(
+    editSource('a.ts', source, 'a', [{ type: 'set', path: '/altText', value: '{{x}}' }], ['x']),
+  ).toBe("export function a({ x }: { x: string }) { return { type: 'flex', altText: x }; }");
+});
+
+it.each(['', '({ b }: Props) =>', '({ ...b }: { b: string }) =>', '(b: { c: string }) =>'])(
+  'does not give a new value to a card with %j',
+  (start) => {
+    const source = `export const a = ${start} ({ type: 'flex', altText: 'a' });`;
+
+    expect(() => editSource('a.ts', source, 'a', [], ['x'])).toThrow('cannot add "x" to a.');
+  },
+);
+
+it('does not take a word of the language as a name', () => {
+  const source = "export const a = () => ({ type: 'flex', altText: 'a' });";
+
+  expect(() => editSource('a.ts', source, 'a', [], ['class'])).toThrow('"class" cannot be');
 });
 
 it('adds a property in the style of the object', () => {

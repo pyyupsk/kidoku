@@ -1,9 +1,11 @@
-import { type CardMessage, type Edit, readPart } from '#shared/card';
+import { type CardMessage, type Edit, type NewPart, readPart, splitPath } from '#shared/card';
 
 type Part = {
   type?: string;
   text?: string;
   altText?: string;
+  layout?: string;
+  body?: unknown;
   action?: { type?: string; label?: string };
   contents?: unknown;
 };
@@ -19,7 +21,7 @@ export type Field = {
   isNeeded?: true;
 };
 
-const TITLES: Record<string, string> = {
+export const TITLES: Record<string, string> = {
   bubble: 'Bubble',
   carousel: 'Carousel',
   box: 'Box',
@@ -116,6 +118,32 @@ export function listFields(message: CardMessage, path: string) {
     // The spans of a text take the place of its own words.
     ...(type === 'text' && contents ? fields.filter((field) => field !== text) : fields),
   ];
+}
+
+// Where a new part goes: at the end of the picked box, or after another picked part.
+export function findPlace(message: CardMessage, path: string): string | undefined {
+  const part = readType(message, path);
+
+  if (part?.type === 'bubble') {
+    return part.body ? findPlace(message, `${path}/body`) : undefined;
+  }
+
+  if (part?.type === 'box') {
+    return Array.isArray(part.contents) ? `${path}/contents/${part.contents.length}` : undefined;
+  }
+
+  const { parent, key } = splitPath(path);
+
+  return readType(message, splitPath(parent).parent)?.type === 'box'
+    ? `${parent}/${Number(key) + 1}`
+    : undefined;
+}
+
+// LINE takes only words and icons in a baseline box.
+export function listNewParts(message: CardMessage, place: string): NewPart[] {
+  const box = readType(message, splitPath(splitPath(place).parent).parent);
+
+  return box?.layout === 'baseline' ? ['text'] : ['text', 'button', 'box', 'separator'];
 }
 
 export function nameRow(message: CardMessage, path: string) {

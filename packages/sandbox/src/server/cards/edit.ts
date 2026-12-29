@@ -1,7 +1,8 @@
 import type { ESTree } from 'vite';
 
-import { type Edit, splitPath } from '#shared/card';
+import { type Edit, NAME, NEW_PARTS, splitPath } from '#shared/card';
 
+import { findComma, insertAfter, replace, type Span } from './insert';
 import {
   type Comment,
   isField,
@@ -13,13 +14,7 @@ import {
   type Source,
   unwrap,
 } from './source';
-
-type Span = { start: number; end: number };
-
-const NAME = /\{\{(\w+)\}\}/g;
-
-const replace = (source: string, { start, end }: Span, text: string) =>
-  source.slice(0, start) + text + source.slice(end);
+import { addValue } from './value';
 
 const findProperty = (node: Node, name: string) =>
   node.type === 'ObjectExpression'
@@ -54,7 +49,8 @@ function print(value: string | boolean, source: string, { names }: Source) {
 
   const parts = value.split(NAME);
 
-  if (parts.length === 1) {
+  // A name that the card does not have is only text here, because a later edit takes it away.
+  if (!parts.some((part, index) => index % 2 === 1 && names.write(part))) {
     return quote(value, source);
   }
 
@@ -68,7 +64,7 @@ function print(value: string | boolean, source: string, { names }: Source) {
     const code = names.write(part);
 
     if (!code) {
-      throw new Error(`The card has no value with the name "${part}".`);
+      return `{{${part}}}`;
     }
 
     return isOnlyName ? code : `\${${code}}`;
@@ -94,15 +90,19 @@ function quote(value: string, source: string) {
   return `'${inner}'`;
 }
 
-// The end of the item with its comma. A comma in a comment does not count.
-function findComma(source: string, end: number, comments: Comment[]) {
-  let at = end;
-
-  while (/\s/.test(source.charAt(at)) || comments.some(({ start }) => start === at)) {
-    at = comments.find(({ start }) => start === at)?.end ?? at + 1;
+// Writes a new part as code.
+function printPart(value: unknown, source: string): string {
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => printPart(item, source)).join(', ')}]`;
   }
 
-  return source[at] === ',' ? at + 1 : undefined;
+  if (typeof value === 'object' && value) {
+    const fields = Object.entries(value).map(([key, item]) => `${key}: ${printPart(item, source)}`);
+
+    return `{ ${fields.join(', ')} }`;
+  }
+
+  return typeof value === 'string' ? quote(value, source) : String(value);
 }
 
 function removeItem(source: string, items: Span[], index: number, comments: Comment[]) {
@@ -185,6 +185,19 @@ function editOnce(source: string, card: Source, edit: Edit) {
     node.type === 'ArrayExpression' ? node.elements.filter((item) => item !== null) : [];
   const index = Number(key);
 
+  if (edit.type === 'add') {
+    const part = printPart(NEW_PARTS[edit.kind], source);
+    const before = items[index - 1];
+
+    if (node.type !== 'ArrayExpression' || (items.length > 0 && !before)) {
+      throw refuse(source, node);
+    }
+
+    return before
+      ? insertAfter(source, before, part, card.comments)
+      : replace(source, { start: node.start + 1, end: node.start + 1 }, part);
+  }
+
   if (edit.type === 'remove') {
     return removeItem(source, items, index, card.comments);
   }
@@ -206,6 +219,11 @@ function editOnce(source: string, card: Source, edit: Edit) {
   ].join('');
 }
 
-// Changes only the text of the values in the file, so the rest of the code stays as it is.
-export const editSource = (file: string, source: string, name: string, edits: Edit[]) =>
-  edits.reduce((text, edit) => editOnce(text, parseCard(file, text, name), edit), source);
+// Changes only what the edits need. `values` are the names that the card uses after them.
+export function editSource(
+  ...[file, source, name, edits, values = []]: [string, string, string, Edit[], string[]?]
+) {
+  const ready = values.reduce((text, value) => addValue(file, text, name, value), source);
+
+  return edits.reduce((text, edit) => editOnce(text, parseCard(file, text, name), edit), ready);
+}

@@ -3,6 +3,7 @@ import { IconArrowDown, IconArrowUp, IconTrash } from '@tabler/icons-preact';
 import { listFields, nameRow } from '#page/parts';
 import { type Card, type CardMessage, type Edit, readPart, splitPath } from '#shared/card';
 
+import { AddPart, SMALL_BUTTON } from './add-part';
 import { PartField } from './part-field';
 
 type Props = {
@@ -12,9 +13,6 @@ type Props = {
   onEdit: (edit: Edit) => void;
   onPick: (path: string) => void;
 };
-
-const button =
-  'inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-soft px-3 text-note disabled:text-muted lg:min-h-8';
 
 export function PartForm({ card, message, path, onEdit, onPick }: Readonly<Props>) {
   const fields = listFields(message, path);
@@ -48,13 +46,18 @@ export function PartForm({ card, message, path, onEdit, onPick }: Readonly<Props
         ))}
         {Array.isArray(siblings) && (
           <div class="flex flex-wrap gap-2 pt-1">
-            <button type="button" class={button} disabled={index === 0} onClick={() => move(-1)}>
+            <button
+              type="button"
+              class={SMALL_BUTTON}
+              disabled={index === 0}
+              onClick={() => move(-1)}
+            >
               <IconArrowUp size={16} aria-hidden="true" />
               Move up
             </button>
             <button
               type="button"
-              class={button}
+              class={SMALL_BUTTON}
               disabled={index === siblings.length - 1}
               onClick={() => move(1)}
             >
@@ -63,7 +66,7 @@ export function PartForm({ card, message, path, onEdit, onPick }: Readonly<Props
             </button>
             <button
               type="button"
-              class={button}
+              class={SMALL_BUTTON}
               onClick={() => {
                 onEdit({ type: 'remove', path });
                 onPick(splitPath(parent).parent);
@@ -74,6 +77,14 @@ export function PartForm({ card, message, path, onEdit, onPick }: Readonly<Props
             </button>
           </div>
         )}
+        <AddPart
+          message={message}
+          path={path}
+          onAdd={(place, kind) => {
+            onEdit({ type: 'add', path: place, kind });
+            onPick(place);
+          }}
+        />
       </fieldset>
     </form>
   );

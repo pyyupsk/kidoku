@@ -64,11 +64,16 @@ The page shows each value as its name, here `Order {{number}}`, and draws the ca
 
 The sandbox does not look in the folders inside `cards/`, so you can keep shared parts there.
 
+### Make a card
+
+Write a name, such as `order`, and select "New card". The page makes the file `cards/order.ts` with the function `orderCard`, and opens it. It never writes over a file that is already there.
+
 ### Edit a card
 
-Select "Edit" to change a card in the page. Select a part in the card or in the list of parts, then change its text, its colors or its sizes, or move and delete it. "Save" writes the edits into the file of the card. It changes only the values that you edited, so your comments and your format stay, and your bot uses the new card at once.
+Select "Edit" to change a card in the page. Select a part in the card or in the list of parts, then change its text, its colors or its sizes, or move and delete it. "Add" puts a text, a button, a box or a line inside the picked box, or after another picked part. "Save" writes the edits into the file of the card. It changes only what you edited, so your comments and your format stay, and your bot uses the new card at once.
 
 - Write `{{number}}` in a text to use a value that the card already gets. The file then has `${number}`
+- Write a new name, such as `{{person}}`, to give the card one more value. "Save" adds it to the function as a `string`, and your bot must then give it. If the values of the card have a type with its own name, such as `Props`, or the card is not a function, add the value in the file first
 - A value that comes from code, such as the data that `action()` makes, shows as "made by code", and you change it in the file
 - If a card has a condition, a loop, a spread or a part from another file, you can only look at it in the page
 - If the file changes while you edit the card, the page shows the new file and does not write over it

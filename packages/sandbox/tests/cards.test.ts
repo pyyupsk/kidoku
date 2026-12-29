@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { resolveConfig } from 'vite';
 import { expect, it } from 'vitest';
 
+import { createCard } from '#server/cards/create';
 import { loadCards } from '#server/cards/load';
 import { saveCard } from '#server/cards/save';
 
@@ -75,6 +76,44 @@ it('saves the edits of a card in its file', async () => {
   expect(JSON.stringify(saved.message)).toContain('Sum {{total}}');
   await expect(saveCard(config, { ...request, edits })).rejects.toThrow('changed after you opened');
   await remove();
+});
+
+it('adds only the new values that the card still uses at the end', async () => {
+  const { config, request, read, remove } = await copyBot();
+  const saved = await saveCard(config, {
+    ...request,
+    edits: [
+      { type: 'set', path: TEXT, value: '{{nam}}' },
+      { type: 'add', path: '/contents/body/contents/1', kind: 'box' },
+      { type: 'set', path: '/contents/body/contents/1/contents/0/text', value: 'คุณ {{ชื่อ}}' },
+      { type: 'add', path: '/contents/body/contents/2', kind: 'button' },
+      { type: 'set', path: TEXT, value: '{{name}}' },
+    ],
+  });
+
+  expect(saved).toMatchObject({ problems: [] });
+  expect(await read()).toContain('name: string');
+  expect(await read()).toContain('คุณ ${ชื่อ}');
+  expect(await read()).not.toMatch(/\bnam\b/);
+  await remove();
+});
+
+it('creates a card that the page can edit, and never writes over a file', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'kidoku-'));
+  await symlink(join(bot, '../../node_modules'), join(root, 'node_modules'));
+  const config = await configure(root);
+
+  expect(await createCard(config, 'opening-hours')).toEqual({
+    file: 'opening-hours.ts',
+    name: 'openingHoursCard',
+  });
+  const [card] = await loadCards(config);
+  expect(card).toMatchObject({ name: 'openingHoursCard', locked: [], problems: [] });
+
+  await expect(createCard(config, 'opening-hours')).rejects.toThrow('already exists');
+  await expect(createCard(config, '../index')).rejects.toThrow('letters');
+  await expect(createCard(config, '')).rejects.toThrow('letters');
+  await rm(root, { recursive: true });
 });
 
 it('says why LINE refuses a card, but not for a value that has only its name', async () => {

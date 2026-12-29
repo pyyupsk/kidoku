@@ -13,8 +13,8 @@ function post(path: string, body: object) {
 export const send = (chat: string, body: { text: string } | { action: Action }) =>
   post('messages', { chat, ...body });
 
-export async function saveCard({ file, name, version }: Card, edits: Edit[]) {
-  const response = await post('cards', { file, name, version, edits });
+async function postCard(path: string, body: object) {
+  const response = await post(path, body);
   const answer: unknown = await response.json();
 
   if (!response.ok) {
@@ -23,6 +23,11 @@ export async function saveCard({ file, name, version }: Card, edits: Edit[]) {
 
   return answer as Card;
 }
+
+export const saveCard = ({ file, name, version }: Card, edits: Edit[]) =>
+  postCard('cards', { file, name, version, edits });
+
+export const createCard = (name: string) => postCard('cards/new', { name });
 
 export const follow = () => post('follow', {});
 

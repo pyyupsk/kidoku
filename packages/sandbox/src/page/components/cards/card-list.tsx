@@ -2,10 +2,12 @@ import { FlexCard, isCarousel } from '#components/chat/flex-card';
 import { type Draft, nameCard } from '#page/hooks/useDrafts';
 import type { Card } from '#shared/card';
 
+import { NewCard } from './new-card';
+
 type Props = {
   cards?: Card[];
   drafts: Record<string, Draft>;
-  onOpen: (card: Card) => void;
+  onOpen: (name: string) => void;
 };
 
 export function CardList({ cards, drafts, onOpen }: Readonly<Props>) {
@@ -14,13 +16,16 @@ export function CardList({ cards, drafts, onOpen }: Readonly<Props>) {
       class="min-w-0 flex-1 overflow-y-auto overscroll-contain bg-panel px-4 pb-4 -outline-offset-2 lg:rounded-2xl lg:px-7"
       aria-labelledby="cards-title"
     >
-      <h2 id="cards-title" class="py-4 text-base font-semibold">
-        Cards
-      </h2>
+      <div class="flex flex-wrap items-start justify-between gap-x-6 py-3">
+        <h2 id="cards-title" class="py-1 text-base font-semibold">
+          Cards
+        </h2>
+        <NewCard onCreate={onOpen} />
+      </div>
       {cards?.length === 0 && (
         <p class="max-w-prose text-note text-muted">
-          Save a file in <code>cards/</code> that exports a Flex Message, such as{' '}
-          <code>cards/order.ts</code>, and it shows here.
+          Write a name and select "New card", or save a file in <code>cards/</code> that exports a
+          Flex Message.
         </p>
       )}
       <div class="flex flex-wrap items-start gap-6">
@@ -38,7 +43,7 @@ export function CardList({ cards, drafts, onOpen }: Readonly<Props>) {
                     type="button"
                     class="ms-auto min-h-11 rounded-lg bg-soft px-3 text-note lg:min-h-8"
                     aria-label={`${readOnly ? 'View' : 'Edit'} ${name}`}
-                    onClick={() => onOpen(card)}
+                    onClick={() => onOpen(nameCard(card))}
                   >
                     {readOnly ? 'View' : 'Edit'}
                   </button>

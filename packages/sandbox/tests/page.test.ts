@@ -268,7 +268,7 @@ async function openCard(code: string) {
   return {
     editor,
     card: editor.locator('flex-message'),
-    field: (name: string) => editor.getByLabel(name),
+    field: (name: string) => editor.getByLabel(name).and(editor.locator('input, select, textarea')),
     click: (name: string) => editor.getByRole('button', { name }).click(),
     read: () => readFile(file, 'utf8'),
     write: (text: string) => writeFile(file, text),
@@ -319,6 +319,38 @@ it('edits a card and saves it in its file', async () => {
     expect(await field('Text').inputValue()).toBe('ready');
   } finally {
     await remove();
+  }
+});
+
+it('creates a card, adds parts and a new value, and saves them', async () => {
+  const file = fileURLToPath(new URL('bot/cards/made.ts', import.meta.url));
+  await page.getByRole('button', { name: 'Cards' }).click();
+  const name = page.getByLabel('Name of the new card');
+  const create = page.getByRole('button', { name: 'New card' });
+
+  try {
+    await name.fill('order');
+    await create.click();
+    await page.getByText('cards/order.ts already exists.').waitFor();
+    await name.fill('made');
+    await create.click();
+
+    const editor = page.getByRole('region', { name: 'madeCard' });
+    const click = (label: string) => editor.getByRole('button', { name: label }).click();
+    await click('Add button');
+    expect(await editor.getByLabel('Label').inputValue()).toBe('Button');
+    await click('Add text');
+    await editor.getByLabel('Text', { exact: true }).fill('For {{person}}');
+    await editor.getByText('madeCard({ person })').waitFor();
+    await click('Save');
+
+    await vi.waitFor(async () => {
+      const code = await readFile(file, 'utf8');
+      expect(code).toContain('({ person }: { person: string }): FlexMessage');
+      expect(code.indexOf("label: 'Button'")).toBeLessThan(code.indexOf('`For ${person}`'));
+    });
+  } finally {
+    await rm(file, { force: true });
   }
 });
 
@@ -429,9 +461,9 @@ it('says why it cannot save a card', async () => {
 
   try {
     await card.getByText('first').click();
-    await field('Text').fill('{{price}}');
+    await field('Text').fill('{{class}}');
     await click('Save');
-    await editor.getByText('The card has no value with the name "price".').waitFor();
+    await editor.getByText('"class" cannot be the name of a value.').waitFor();
     expect(await read()).toBe(EDIT_CARD);
   } finally {
     await remove();

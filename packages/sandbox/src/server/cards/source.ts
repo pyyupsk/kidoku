@@ -15,7 +15,11 @@ type Names = {
 
 export type Comment = ReturnType<typeof parseSync>['comments'][number];
 
+export type CardFunction = ESTree.ArrowFunctionExpression | ESTree.Function;
+
 export type Source = {
+  // Missing when the card is not a function.
+  made?: CardFunction;
   root: ESTree.ObjectExpression;
   names: Names;
   comments: Comment[];
@@ -136,7 +140,13 @@ export function parseCard(file: string, source: string, name: string): Source {
 
   const code = source.slice(statement.start, statement.end);
 
-  return { root, names: readNames(isFunction ? made.params[0] : undefined, code), comments, code };
+  return {
+    root,
+    names: readNames(isFunction ? made.params[0] : undefined, code),
+    comments,
+    code,
+    ...(isFunction && { made }),
+  };
 }
 
 // Whether the value is written as it is, except for the values that the card gets.
