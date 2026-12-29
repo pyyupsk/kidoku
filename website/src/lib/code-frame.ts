@@ -1,6 +1,7 @@
 import type { ShikiConfig } from 'astro';
 
 import { drawChat } from '#lib/chat.ts';
+import { readSample } from '#lib/samples.ts';
 import { drawTimeline } from '#lib/timeline.ts';
 import { MANAGERS, writeFor } from '#utils/manager.ts';
 
@@ -36,10 +37,50 @@ const lines: Transformer = {
   },
 };
 
+type Names = ReturnType<typeof readSample>;
+
+const isSameType = (a: Names[number], b: Names[number]) => a.type === b.type && a.docs === b.docs;
+
+// Words between backticks are code.
+const createDocs = (docs: string) =>
+  create(
+    'p',
+    {},
+    docs
+      .split('`')
+      .map((part, index) =>
+        index % 2 ? create('code', {}, [createText(part)]) : createText(part),
+      ),
+  );
+
 /** Puts each code block of the docs in a box with its file name and a button to copy it. */
 export const codeFrame: Transformer = {
   ...lines,
   name: 'code-frame',
+  preprocess(code, options) {
+    const meta = options.meta?.['__raw'] ?? '';
+
+    // A configuration file needs `cf` or Vite, which this program does not have.
+    if (options.lang !== 'ts' || meta.includes('config.ts')) {
+      return;
+    }
+
+    const names = readSample(code);
+    const types = names.filter(
+      (name, index) => names.findIndex((other) => isSameType(name, other)) === index,
+    );
+
+    Object.assign(this.meta, { types });
+    options.decorations = names.map((name) => ({
+      start: name.start,
+      end: name.end,
+      alwaysWrap: true,
+      properties: {
+        class: 'type-name',
+        'data-hint': String(types.findIndex((type) => isSameType(name, type))),
+      },
+    }));
+  },
   root(root) {
     const draw = DRAW[this.options.meta?.['__raw'] ?? ''];
 
@@ -58,7 +99,24 @@ export const codeFrame: Transformer = {
         create('span', {}, [createText(name)]),
         ...createCopy(this.source, name),
       ]);
-      root.children = [create('div', { class: 'code-frame' }, [bar, ...readElements(root)])];
+      const { types = [] } = this.meta as { types?: Names };
+      const hints = types.map(({ type, docs }) =>
+        create('div', {}, [
+          ...readElements(
+            this.codeToHast(type, { ...this.options, decorations: [], transformers: [] }),
+          ),
+          ...(docs ? [createDocs(docs)] : []),
+        ]),
+      );
+      root.children = [
+        create('div', { class: 'code-frame' }, [
+          bar,
+          ...readElements(root),
+          ...(hints.length > 0
+            ? [create('div', { hidden: '', 'data-hints': '', ...HIDDEN }, hints)]
+            : []),
+        ]),
+      ];
 
       return;
     }

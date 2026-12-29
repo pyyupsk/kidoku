@@ -1,0 +1,11 @@
+<div id="type-tip" popover="manual" role="tooltip" class="type-tip pop"></div>
+
+<script>
+  import { showHints } from '#lib/hints.ts';
+
+  const tip = document.querySelector<HTMLElement>('#type-tip');
+
+  if (tip) {
+    showHints(tip, [...document.querySelectorAll<HTMLElement>('.code-frame')]);
+  }
+</script>

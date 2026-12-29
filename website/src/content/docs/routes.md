@@ -40,7 +40,7 @@ customer: Order green tea
 bot: One green tea, got it.
 ```
 
-TypeScript reads the names from the pattern, so `params.itm` is an error in your editor.
+TypeScript reads the names from the pattern, so `params.itm` is an error in your editor. To see the type of a name in these samples, point at it or tap it.
 
 ## Match with a regex
 

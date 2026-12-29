@@ -149,6 +149,52 @@
     }
   }
 
+  /* A page has many names, so their lines show only in the sample that a person uses. */
+  .code-frame:not(:hover, :focus-within) .type-name:not([data-open]) {
+    text-decoration-color: transparent;
+  }
+
+  .code-frame .type-name {
+    transition:
+      background-color 120ms var(--ease-out),
+      text-decoration-color 150ms var(--ease-out);
+  }
+
+  .type-tip {
+    position: absolute;
+    inset: var(--top) auto auto var(--left);
+    width: max-content;
+    max-width: min(var(--container-xl), 100vw - --spacing(8));
+    margin: 0;
+    padding: --spacing(2) --spacing(3.5);
+    border: 1px solid color-mix(in srgb, var(--color-paper) 20%, transparent);
+    border-radius: var(--radius-lg);
+    background: var(--color-ink-raised);
+    color: var(--color-paper);
+    box-shadow: var(--shadow-tip);
+    font-size: 0.875rem;
+    line-height: 1.6;
+    pointer-events: none;
+
+    :is(pre, code) {
+      font-family: var(--font-mono);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    p {
+      margin-top: --spacing(1.5);
+      padding-top: --spacing(1.5);
+      border-top: 1px solid color-mix(in srgb, var(--color-paper) 15%, transparent);
+      color: var(--color-faint);
+      text-wrap: pretty;
+
+      code {
+        color: var(--color-paper);
+      }
+    }
+  }
+
   .chat-frame {
     padding: --spacing(6) --spacing(5);
     border-radius: var(--radius-2xl);

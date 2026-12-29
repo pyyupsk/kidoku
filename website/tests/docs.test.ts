@@ -206,6 +206,26 @@ it('marks the right section after a jump, and the last one at the end', async ()
   await page.close();
 });
 
+it('shows the type of a name in a sample', async () => {
+  const page = await open('/docs/routes/');
+  const tip = page.getByRole('tooltip');
+  const sample = page.locator('.code-frame').nth(1);
+  const names = sample.locator('[data-hint]');
+
+  expect(await tip.isVisible()).toBe(false);
+  await names.filter({ hasText: 'params' }).last().hover();
+  await expect.poll(() => tip.innerText()).toBe('(parameter) params: Params<"order :item">');
+  await page.mouse.move(0, 0);
+  await expect.poll(() => tip.isVisible()).toBe(false);
+
+  await names.first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => tip.innerText()).toContain('(method) Bot<Env>.text');
+  await page.keyboard.press('Escape');
+  await expect.poll(() => tip.isVisible()).toBe(false);
+  await page.close();
+});
+
 it('shows where a message is for each problem', async () => {
   const page = await open('/docs/reliability/', { reducedMotion: 'reduce' });
   const timeline = page.locator('.timeline');
