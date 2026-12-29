@@ -770,7 +770,8 @@ async function sayPing() {
   await page.locator('[role="log"] [data-live]').waitFor();
   const count = await turns.count();
   await say('ping');
-  await vi.waitFor(async () => expect(await turns.count()).toBe(count + 1));
+  // The bot starts again after a test changes a card, so its first answer can be slow.
+  await vi.waitFor(async () => expect(await turns.count()).toBe(count + 1), 4000);
   await turn.locator('details', { hasText: 'Reply' }).waitFor();
 
   return turn;
@@ -821,17 +822,24 @@ it('opens and closes the data of a call and the colors with a move', async () =>
   const turn = await sayPing();
   const summary = turn.locator('summary').first();
   const sent = turn.getByText('Sent', { exact: true });
+  // The browser sends no event for this move, and one frame is too short to look at.
+  const readData = () =>
+    summary.evaluate(({ parentElement }) => {
+      const { opacity, transitionProperty } = getComputedStyle(
+        parentElement ?? document.body,
+        '::details-content',
+      );
 
-  // The browser sends no event for the move of this part.
-  const opacity = await summary.evaluate(async (element) => {
-    (element as HTMLElement).click();
-    await new Promise(requestAnimationFrame);
+      return { opacity, transitionProperty };
+    });
+  const transitionProperty = 'block-size, opacity, content-visibility';
 
-    return getComputedStyle(element.parentElement ?? element, '::details-content').opacity;
-  });
-
-  expect(Number(opacity)).toBeLessThan(1);
+  expect(await readData()).toEqual({ opacity: '0', transitionProperty });
+  await summary.click();
   await sent.waitFor();
+  await vi.waitFor(async () =>
+    expect(await readData()).toEqual({ opacity: '1', transitionProperty }),
+  );
   await summary.click();
   await sent.waitFor({ state: 'hidden' });
 

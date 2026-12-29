@@ -19,11 +19,12 @@ export function CallList({ state, isOpen }: Readonly<{ state: State; isOpen: boo
     { name: failed.length > 0 ? `Failed ${failed.length}` : 'Failed', value: true },
   ];
 
+  // Safari keeps no room for our own scrollbar with `scrollbar-gutter`, so it is always there.
   return (
     <section
       class={cn(
         isOpen ? 'block' : 'hidden lg:block',
-        'appear min-w-0 flex-1 overflow-y-auto overscroll-contain bg-panel px-4 pb-4 -outline-offset-2 lg:scrollbar-gutter-stable lg:rounded-2xl lg:px-7',
+        'appear min-w-0 flex-1 overflow-y-auto overscroll-contain bg-panel px-4 pb-4 -outline-offset-2 lg:overflow-y-scroll lg:rounded-2xl lg:px-7',
       )}
       aria-labelledby="calls-title"
     >
