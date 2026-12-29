@@ -2,8 +2,8 @@ import type { FlexMessageElement } from 'line-flex-message-preview/element';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { FlexCard, isCarousel } from '#components/chat/flex-card';
-import { type Frame, measureFrame } from '#page/frame';
 import { cn } from '#page/utils/cn';
+import { type Frame, measureFrame } from '#page/utils/frame';
 import type { CardMessage } from '#shared/card';
 
 type Props = {
@@ -125,7 +125,10 @@ export function CardCanvas({ message, path, onPick, onWrite }: Readonly<Props>) 
             frames[name] && (
               <div
                 key={name}
-                class={cn(FRAMES[name], 'pointer-events-none absolute')}
+                class={cn(
+                  FRAMES[name],
+                  'pointer-events-none absolute top-(--top) left-(--left) h-(--height) w-(--width) rounded-(--corners)',
+                )}
                 data-frame={name}
                 style={frames[name]}
               />

@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'preact/hooks';
 
 import { FlexCard, isCarousel } from '#components/chat/flex-card';
 import { Button } from '#components/ui/button';
-import { type Draft, drawDraft, nameCard } from '#page/hooks/useDrafts';
 import { cn } from '#page/utils/cn';
+import { type Draft, drawDraft, nameCard } from '#page/utils/draft';
 import type { Card } from '#shared/card';
 
 import { NewCard } from './new-card';

@@ -2,8 +2,8 @@ import { IconLayoutCards, IconMenu2 } from '@tabler/icons-preact';
 import { useRef } from 'preact/hooks';
 
 import { Segments } from '#components/ui/segments';
-import type { State } from '#page/state';
 import { cn } from '#page/utils/cn';
+import type { State } from '#page/utils/state';
 import { PROBLEMS } from '#shared/problem';
 
 import { NavItem } from './nav-item';

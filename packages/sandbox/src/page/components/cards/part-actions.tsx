@@ -1,7 +1,7 @@
 import { IconArrowDown, IconArrowUp, IconTrash } from '@tabler/icons-preact';
 
 import { Button } from '#components/ui/button';
-import { type Change, movePart, removePart } from '#page/parts';
+import { type Change, movePart, removePart } from '#page/utils/parts';
 import type { CardMessage } from '#shared/card';
 
 type Props = { message: CardMessage; path: string; onChange: (change: Change) => void };

@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useState } from 'preact/hooks';
 
-import { empty, type People, reduce } from '#page/state';
+import { empty, type People, reduce } from '#page/utils/state';
 import type { Call } from '#shared/call';
 import type { Card } from '#shared/card';
 import type { ChatMessage } from '#shared/message';

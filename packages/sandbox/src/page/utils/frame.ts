@@ -1,4 +1,4 @@
-export type Frame = Record<'top' | 'left' | 'width' | 'height' | 'borderRadius', string>;
+export type Frame = Record<'--top' | '--left' | '--width' | '--height' | '--corners', string>;
 
 const GAP = 4;
 const RADIUS = 6;
@@ -36,10 +36,10 @@ export function measureFrame(card: Element, part: Element, room: DOMRect): Frame
   }
 
   return {
-    top: `${box.top - start.top - GAP}px`,
-    left: `${left - start.left}px`,
-    width: `${right - left}px`,
-    height: `${box.height + GAP * 2}px`,
-    borderRadius: measureRadius(part, box),
+    '--top': `${box.top - start.top - GAP}px`,
+    '--left': `${left - start.left}px`,
+    '--width': `${right - left}px`,
+    '--height': `${box.height + GAP * 2}px`,
+    '--corners': measureRadius(part, box),
   };
 }

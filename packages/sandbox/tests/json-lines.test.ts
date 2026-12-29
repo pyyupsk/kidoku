@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { findWrong, readBody, readLines } from '#page/json-lines';
+import { findWrong, readBody, readLines } from '#page/utils/json-lines';
 
 const write = (value: unknown) =>
   readLines(value)

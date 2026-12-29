@@ -2,8 +2,8 @@ import { useRef, useState } from 'preact/hooks';
 
 import { Button } from '#components/ui/button';
 import { Input } from '#components/ui/field';
-import { nameCard } from '#page/hooks/useDrafts';
-import { createCard } from '#page/send';
+import { createCard } from '#page/lib/send';
+import { nameCard } from '#page/utils/draft';
 
 export function NewCard({ onCreate }: Readonly<{ onCreate: (name: string) => void }>) {
   const input = useRef<HTMLInputElement>(null);
@@ -12,10 +12,12 @@ export function NewCard({ onCreate }: Readonly<{ onCreate: (name: string) => voi
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
 
-    try {
-      onCreate(nameCard(await createCard(input.current?.value.trim() ?? '')));
-    } catch (error) {
-      setProblem(error instanceof Error ? error.message : String(error));
+    const [error, card] = await createCard(input.current?.value.trim() ?? '');
+
+    if (error) {
+      setProblem(error.message);
+    } else {
+      onCreate(nameCard(card));
     }
   }
 

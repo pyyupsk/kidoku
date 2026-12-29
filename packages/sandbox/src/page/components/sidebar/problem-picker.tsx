@@ -1,4 +1,4 @@
-import { simulate } from '#page/send';
+import { simulate } from '#page/lib/send';
 import { type Problem, PROBLEMS } from '#shared/problem';
 
 export function ProblemPicker({ problem }: Readonly<{ problem: Problem }>) {

@@ -51,8 +51,8 @@ export function ColorField({ label, value, isLocked, onChange }: Readonly<Props>
           <button
             key={name}
             type="button"
-            class={SWATCH}
-            style={{ backgroundColor: color }}
+            class={cn(SWATCH, 'bg-(--swatch)')}
+            style={{ '--swatch': color }}
             aria-label={name}
             aria-pressed={value.toUpperCase() === color}
             disabled={isLocked}

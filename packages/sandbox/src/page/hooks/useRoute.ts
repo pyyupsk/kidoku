@@ -1,8 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
 
-// `name` is the open card, such as order.ts/orderCard, or the id of the open chat.
-type Route = { page: string; name: string };
-
 function decode(text: string) {
   try {
     return decodeURIComponent(text);
@@ -11,7 +8,8 @@ function decode(text: string) {
   }
 }
 
-export function readRoute(hash: string): Route {
+// `name` is the open card, such as order.ts/orderCard, or the id of the open chat.
+export function readRoute(hash: string) {
   const [, page = '', ...rest] = hash.split('/');
 
   return { page, name: decode(rest.join('/')) };

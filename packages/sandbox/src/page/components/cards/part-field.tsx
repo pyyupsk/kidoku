@@ -1,7 +1,7 @@
 import { IconCheck } from '@tabler/icons-preact';
 
 import { Input, Select, Textarea } from '#components/ui/field';
-import type { Field } from '#page/parts';
+import type { Field } from '#page/utils/parts';
 
 import { ColorField } from './color-field';
 

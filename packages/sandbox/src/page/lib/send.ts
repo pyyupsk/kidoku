@@ -1,3 +1,4 @@
+import { safe } from '#page/utils/safe';
 import type { Card, Edit } from '#shared/card';
 import type { Action } from '#shared/message';
 import type { Problem } from '#shared/problem';
@@ -13,15 +14,22 @@ function post(path: string, body: object) {
 export const send = (chat: string, body: { text: string } | { action: Action }) =>
   post('messages', { chat, ...body });
 
-async function postCard(path: string, body: object) {
-  const response = await post(path, body);
-  const answer: unknown = await response.json();
+async function postCard(path: string, body: object): ReturnType<typeof safe<Card>> {
+  const [lost, response] = await safe(post(path, body));
 
-  if (!response.ok) {
-    throw new Error((answer as { message: string }).message);
+  if (lost) {
+    return [lost, null];
   }
 
-  return answer as Card;
+  const [broken, answer] = await safe<unknown>(response.json());
+
+  if (broken) {
+    return [broken, null];
+  }
+
+  return response.ok
+    ? [null, answer as Card]
+    : [new Error((answer as { message: string }).message), null];
 }
 
 export const saveCard = ({ file, name, version }: Card, edits: Edit[]) =>

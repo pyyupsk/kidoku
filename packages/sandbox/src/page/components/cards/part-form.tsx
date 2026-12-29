@@ -1,5 +1,5 @@
-import { type Change, findTwin, listFields, nameRow, removePart } from '#page/parts';
 import { cn } from '#page/utils/cn';
+import { type Change, findTwin, listFields, nameRow, removePart } from '#page/utils/parts';
 import { type Card, type CardMessage, type Edit, readPart } from '#shared/card';
 
 import { AddPart } from './add-part';

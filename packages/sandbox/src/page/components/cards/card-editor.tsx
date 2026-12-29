@@ -3,10 +3,10 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { Button } from '#components/ui/button';
 import { Segments } from '#components/ui/segments';
-import { type Draft, drawDraft } from '#page/hooks/useDrafts';
 import { useKeys } from '#page/hooks/useKeys';
-import { addEdit, type Change, listRows, movePart, removePart } from '#page/parts';
 import { cn } from '#page/utils/cn';
+import { type Draft, drawDraft } from '#page/utils/draft';
+import { addEdit, type Change, listRows, movePart, removePart } from '#page/utils/parts';
 import { type Card, type CardMessage, type Edit, readPart, splitPath } from '#shared/card';
 
 import { CardCanvas } from './card-canvas';

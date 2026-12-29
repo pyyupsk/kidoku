@@ -2,9 +2,10 @@ import { IconArrowUp } from '@tabler/icons-preact';
 import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 
-import { follow, send, tap } from '#page/send';
-import { findFailure, nameChat, type State } from '#page/state';
+import { follow, send, tap } from '#page/lib/send';
 import { cn } from '#page/utils/cn';
+import { safe } from '#page/utils/safe';
+import { findFailure, nameChat, type State } from '#page/utils/state';
 import { readReasons } from '#shared/call';
 import type { Action } from '#shared/message';
 
@@ -45,9 +46,9 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
 
     field.value = '';
 
-    try {
-      await send(current, { text });
-    } catch {
+    const [error] = await safe(send(current, { text }));
+
+    if (error) {
       field.value ||= text;
     }
   }

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 
-import { type Hsl, printHex, readHsl } from '#page/color';
+import { type Hsl, printHex, readHsl } from '#page/utils/color';
 
 type Props = { value: string; onChange: (value: string) => void };
 
@@ -19,7 +19,7 @@ function listStops(key: keyof Hsl, { hue, saturation, lightness }: Hsl) {
     case 'saturation':
       return [`hsl(${hue} 0% ${lightness}%)`, `hsl(${hue} 100% ${lightness}%)`];
     default:
-      return ['#000', `hsl(${hue} ${saturation}% 50%)`, '#fff'];
+      return [0, 50, 100].map((stop) => `hsl(${hue} ${saturation}% ${stop}%)`);
   }
 }
 
@@ -38,9 +38,8 @@ export function ColorSliders({ value, onChange }: Readonly<Props>) {
             min={0}
             max={max}
             value={color[key]}
-            style={{
-              backgroundImage: `linear-gradient(to right, ${listStops(key, color).join()})`,
-            }}
+            class="bg-(image:--stops)"
+            style={{ '--stops': `linear-gradient(to right, ${listStops(key, color).join()})` }}
             onInput={({ currentTarget }) => {
               const next = { ...color, [key]: currentTarget.valueAsNumber };
               setLast(next);

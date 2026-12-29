@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 
-import { listRows } from '#page/parts';
 import { cn } from '#page/utils/cn';
+import { listRows } from '#page/utils/parts';
 import type { CardMessage } from '#shared/card';
 
 type Props = {

@@ -1,7 +1,7 @@
 import { IconCheck } from '@tabler/icons-preact';
 
-import type { Draft } from '#page/hooks/useDrafts';
 import { cn } from '#page/utils/cn';
+import type { Draft } from '#page/utils/draft';
 import { type Card, type CardMessage, findBadNames, listNames } from '#shared/card';
 
 type Props = { card: Card; message: CardMessage; draft?: Draft; isOld: boolean };

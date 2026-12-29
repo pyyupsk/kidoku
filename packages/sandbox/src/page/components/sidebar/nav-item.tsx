@@ -1,14 +1,18 @@
 import type { Icon as TablerIcon } from '@tabler/icons-preact';
-import type { ComponentChildren } from 'preact';
+import type { PropsWithChildren } from 'preact/compat';
 
 type Props = {
   icon: TablerIcon;
   isCurrent: boolean;
   onClick: () => void;
-  children: ComponentChildren;
 };
 
-export function NavItem({ icon: Icon, isCurrent, onClick, children }: Readonly<Props>) {
+export function NavItem({
+  icon: Icon,
+  isCurrent,
+  onClick,
+  children,
+}: Readonly<PropsWithChildren<Props>>) {
   return (
     <button
       type="button"

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { printHex, readHsl } from '#page/color';
+import { printHex, readHsl } from '#page/utils/color';
 
 it.each([
   ['#FF0000', { hue: 0, saturation: 100, lightness: 50 }],

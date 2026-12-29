@@ -1,9 +1,9 @@
 import { useState } from 'preact/hooks';
 
 import { Segments } from '#components/ui/segments';
-import type { State } from '#page/state';
-import { groupCalls, isUnresolved } from '#page/turns';
 import { cn } from '#page/utils/cn';
+import type { State } from '#page/utils/state';
+import { groupCalls, isUnresolved } from '#page/utils/turns';
 
 import { TurnItem } from './turn-item';
 

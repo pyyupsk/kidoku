@@ -1,7 +1,5 @@
 import { useLayoutEffect } from 'preact/hooks';
 
-type Actions = Record<string, () => void>;
-
 const isField = (target: EventTarget | null) =>
   target instanceof HTMLElement && target.matches('input, textarea, select, option');
 
@@ -20,7 +18,7 @@ function readKeys({ key, code, ctrlKey, metaKey, altKey, shiftKey }: KeyboardEve
 }
 
 // Runs an action for its keys. Only the ones with `mod` also work while someone writes in a field.
-export function useKeys(actions: Actions) {
+export function useKeys(actions: Record<string, () => void>) {
   // An effect after the paint is too late for someone who types fast.
   useLayoutEffect(() => {
     const handleKey = (event: KeyboardEvent) => {

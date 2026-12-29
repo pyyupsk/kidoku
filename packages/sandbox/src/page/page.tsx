@@ -8,7 +8,7 @@ import { Sidebar } from '#components/sidebar/sidebar';
 import { useChats } from '#page/hooks/useChats';
 import { useDrafts } from '#page/hooks/useDrafts';
 import { useRoute } from '#page/hooks/useRoute';
-import { listChats } from '#page/state';
+import { listChats } from '#page/utils/state';
 
 function App() {
   const { state, change, status } = useChats();

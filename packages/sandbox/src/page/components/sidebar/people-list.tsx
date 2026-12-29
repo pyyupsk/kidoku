@@ -1,6 +1,6 @@
 import { IconUser, IconUsers } from '@tabler/icons-preact';
 
-import { listChats, nameChat, type State } from '#page/state';
+import { listChats, nameChat, type State } from '#page/utils/state';
 
 import { NavItem } from './nav-item';
 

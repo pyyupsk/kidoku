@@ -9,8 +9,6 @@ type Part = {
   contents?: unknown;
 };
 
-type Row = { path: string; title: string; text?: string; depth: number };
-
 export type Field = {
   key: string;
   label: string;
@@ -187,7 +185,11 @@ export function nameRow(message: CardMessage, path: string) {
 }
 
 // Each part of the card, from the top to the bottom.
-export function listRows(message: CardMessage, path = '', depth = 0): Row[] {
+export function listRows(
+  message: CardMessage,
+  path = '',
+  depth = 0,
+): { path: string; title: string; text?: string; depth: number }[] {
   const part = readType(message, path);
 
   if (!part) {

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 
-import { nameCard, type useDrafts } from '#page/hooks/useDrafts';
+import type { useDrafts } from '#page/hooks/useDrafts';
+import { nameCard } from '#page/utils/draft';
 import type { Card } from '#shared/card';
 
 import { CardEditor } from './card-editor';

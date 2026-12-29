@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 
 import { Button } from '#components/ui/button';
 import { Segments } from '#components/ui/segments';
-import { listNewParts, listPlaces, TITLES } from '#page/parts';
+import { listNewParts, listPlaces, TITLES } from '#page/utils/parts';
 import type { CardMessage, NewPart } from '#shared/card';
 
 type Props = {

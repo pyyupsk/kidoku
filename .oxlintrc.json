@@ -6,6 +6,7 @@
     "./tools/oxlint/single-dash.js",
     "./tools/oxlint/spacing.js",
     "./tools/oxlint/conventions.js",
+    "./tools/oxlint/components.js",
     {
       "name": "docs",
       "specifier": "eslint-plugin-jsdoc"
@@ -186,6 +187,9 @@
     {
       "files": ["packages/sandbox/src/page/**"],
       "rules": {
+        "components/one-component": "error",
+        "components/inline-style": "error",
+        "components/class-name": "error",
         "no-restricted-imports": [
           "error",
           {
