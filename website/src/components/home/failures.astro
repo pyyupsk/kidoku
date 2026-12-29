@@ -31,18 +31,21 @@ const ORDERS = [
     sees that you read it, and gets no answer.
   </p>
 
-  <div class="mt-12 grid gap-8">
+  <div data-play="order" class="mt-12 grid gap-8">
     {ORDERS.map(({ name, steps, lost }) => (
       <div class="grid gap-3 lg:grid-cols-6 lg:items-center">
         <h3 class="text-lg font-semibold">{name}</h3>
         <ol class="grid gap-2 sm:grid-cols-4 lg:col-span-5">
           {steps.map((step, index) => (
             <li
+              style={{ '--step': index }}
               class:list={[
                 'flex min-h-16 items-center rounded-2xl px-5 py-3 font-medium',
                 lost === -1 && 'bg-mine',
                 lost !== -1 && index < lost && 'bg-paper',
-                lost !== -1 && index >= lost && 'border-2 border-dashed border-line text-muted',
+                lost !== -1 && index >= lost && 'border-2 border-dashed border-faint text-muted',
+                lost === -1 && 'step-done',
+                (index === lost || step.includes('again')) && 'step-fails',
               ]}
             >
               {step}
@@ -64,3 +67,9 @@ const ORDERS = [
     ))}
   </dl>
 </section>
+
+<script>
+  import { playOnce } from '#lib/once.ts';
+
+  playOnce(document.querySelectorAll<HTMLElement>('[data-play="order"]'));
+</script>

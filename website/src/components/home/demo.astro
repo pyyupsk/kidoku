@@ -9,20 +9,26 @@ import { SCENES } from '#lib/scenes.ts';
 <section aria-label="Demo" data-stage class="group/stage">
   <fieldset>
     <legend class="sr-only">Select a problem</legend>
-    <div class="flex rounded-full bg-on-sky/12 p-1">
-      {SCENES.map(({ id, name }, index) => (
-        <label class="flex min-h-11 flex-1 items-center justify-center rounded-full px-2 text-center text-sm leading-tight font-semibold text-on-sky transition-colors hover:bg-white/30 has-checked:bg-white has-focus-visible:outline-3 sm:text-base">
-          <input
-            type="radio"
-            name="problem"
-            value={id}
-            checked={index === 0}
-            autocomplete="off"
-            class="sr-only"
-          />
-          {name}
-        </label>
-      ))}
+    <div class="rounded-full bg-on-sky/12 p-1">
+      <div class="group/problems relative grid grid-cols-3">
+        <span
+          class="absolute inset-y-0 left-0 w-1/3 rounded-full bg-white transition-transform duration-250 ease-out group-has-[[value=slow]:checked]/problems:translate-x-full group-has-[[value=stop]:checked]/problems:translate-x-2/1 motion-reduce:transition-none"
+          aria-hidden="true"
+        />
+        {SCENES.map(({ id, name }, index) => (
+          <label class="relative flex min-h-11 items-center justify-center rounded-full px-2 text-center text-sm leading-tight font-semibold text-on-sky transition-colors not-has-checked:hover:bg-white/30 has-focus-visible:outline-3 sm:text-base">
+            <input
+              type="radio"
+              name="problem"
+              value={id}
+              checked={index === 0}
+              autocomplete="off"
+              class="sr-only"
+            />
+            {name}
+          </label>
+        ))}
+      </div>
     </div>
   </fieldset>
 
@@ -36,7 +42,7 @@ import { SCENES } from '#lib/scenes.ts';
     <button
       type="button"
       data-again
-      class="absolute right-0 bottom-0 flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-on-sky transition-colors hover:bg-white/30 active:bg-white/45"
+      class="absolute right-0 bottom-0 flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-on-sky hover:bg-white/30 active:bg-white/45"
     >
       <Again class="size-4.5" aria-hidden="true" />
       Play again

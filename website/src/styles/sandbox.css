@@ -7,3 +7,14 @@ html {
 * {
   overscroll-behavior: auto !important;
 }
+
+/* The page draws itself at once, so it comes in softly. */
+#app > * {
+  animation: show 200ms ease-out;
+}
+
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}

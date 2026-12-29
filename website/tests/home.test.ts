@@ -368,3 +368,65 @@ it('has the same texts as @kidoku/ai', async () => {
 
   await page.close();
 });
+
+it('leads a keyboard to the content, and through the code with one stop', async () => {
+  const { page } = await open();
+  const code = page.getByRole('region', { name: 'Code' });
+  const readFocus = () => page.evaluate(() => document.activeElement?.textContent.trim());
+
+  await page.keyboard.press('Tab');
+  expect(await readFocus()).toBe('Skip to the content');
+  await page.keyboard.press('Enter');
+  expect(await page.evaluate(() => document.activeElement?.id)).toBe('main');
+
+  expect(await code.locator('[tabindex="0"]').count()).toBe(1);
+  await code.locator('[tabindex="0"]').focus();
+  await page.keyboard.press('ArrowRight');
+  expect(await readFocus()).toBe('Bot');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  expect(await readFocus()).toBe('Bot');
+  await page.close();
+});
+
+it('keeps the focus on "Play again" while the demo plays', async () => {
+  const { page, stage } = await open();
+  const again = stage.getByRole('button', { name: 'Play again' });
+
+  await again.waitFor({ timeout: 8000 });
+  await again.press('Enter');
+  await expect.poll(() => stage.getAttribute('data-done')).toBeNull();
+  await page.waitForTimeout(300);
+  expect(await again.evaluate((node) => node === document.activeElement)).toBe(true);
+  await page.close();
+});
+
+it('plays each motion once, when a person sees it', async () => {
+  const { page } = await open();
+  const order = page.locator('[data-play="order"]');
+  const eye = page.locator('[data-play="eye"] [data-eye]');
+  const readFill = () =>
+    order
+      .locator('.step-done')
+      .last()
+      .evaluate((node) => getComputedStyle(node).backgroundSize);
+
+  expect(await readFill()).toBe('0% 100%');
+  expect(await eye.evaluate((node) => getComputedStyle(node).scale)).toBe('0');
+
+  await order.scrollIntoViewIfNeeded();
+  await expect.poll(readFill, { timeout: 4000 }).toBe('100% 100%');
+  await eye.evaluate((node) => node.closest('section')?.scrollIntoView());
+  await expect
+    .poll(() => eye.evaluate((node) => getComputedStyle(node).scale), { timeout: 4000 })
+    .toMatch(/^(none|1)$/);
+  await page.close();
+});
+
+it('shows the end of each motion to a person who wants less motion', async () => {
+  const { page } = await open({ reducedMotion: 'reduce' });
+  const eye = page.locator('[data-play="eye"] [data-eye]');
+
+  expect(await eye.evaluate((node) => getComputedStyle(node).scale)).toBe('none');
+  await page.close();
+});

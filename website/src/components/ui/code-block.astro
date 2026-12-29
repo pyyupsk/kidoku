@@ -32,13 +32,16 @@ const SIZES = {
   code={code}
   lang="ts"
   theme="css-variables"
-  tabindex={size === 'normal' ? '0' : undefined}
   class:list={['font-mono', SIZES[size]]}
   transformers={[
     {
       name: 'decorations',
       preprocess(_, options) {
         options.decorations = decorations;
+      },
+      // No line is wider than its box, so there is nothing to scroll with a keyboard.
+      pre(node) {
+        delete node.properties['tabindex'];
       },
       line(node, line) {
         const route = routes.indexOf(line);

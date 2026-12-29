@@ -3,6 +3,8 @@ import Check from '@tabler/icons/outline/check.svg';
 import Copy from '@tabler/icons/outline/copy.svg';
 
 const COMMAND = 'bun create kidoku my-bot';
+const ICON =
+  'col-start-1 row-start-1 size-5 transition duration-200 ease-out motion-reduce:transition-opacity';
 ---
 
 <div class="flex h-13 w-fit max-w-full items-center rounded-full bg-ink pr-1.5 pl-6 text-paper">
@@ -11,11 +13,21 @@ const COMMAND = 'bun create kidoku my-bot';
     type="button"
     data-copy={COMMAND}
     aria-label="Copy the command"
-    class="group ml-3 grid size-10 shrink-0 place-items-center rounded-full transition-colors hover:bg-paper/15 active:bg-paper/25"
+    class="group ml-3 grid size-10 shrink-0 place-items-center rounded-full transition duration-150 ease-out hover:bg-paper/15 active:bg-paper/25 motion-safe:active:scale-94"
   >
-    <Copy class="size-5 group-data-copied:hidden" aria-hidden="true" />
-    <Check class="hidden size-5 group-data-copied:block" aria-hidden="true" />
+    <Copy
+      class:list={[ICON, 'group-data-copied:scale-50 group-data-copied:opacity-0']}
+      aria-hidden="true"
+    />
+    <Check
+      class:list={[
+        ICON,
+        'scale-50 opacity-0 group-data-copied:scale-100 group-data-copied:opacity-100',
+      ]}
+      aria-hidden="true"
+    />
   </button>
+  <output class="sr-only"></output>
 </div>
 
 <script>

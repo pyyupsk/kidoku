@@ -156,8 +156,64 @@
     transition: none;
   }
 
-  [data-stage]:not([data-done]) [data-again] {
+  [data-again] {
+    transition:
+      opacity 200ms var(--ease-out),
+      background-color 150ms var(--ease-out);
+  }
+
+  /* It stays while it has the focus, or a keyboard loses its place. */
+  [data-stage]:not([data-done]) [data-again]:not(:focus) {
     visibility: hidden;
+    opacity: 0;
+  }
+}
+
+/* The work fails in both rows. Only kidoku has the message, so only its row fills to the end. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .step-done {
+    background: linear-gradient(var(--color-mine) 0 0) 0 0 / 100% 100% no-repeat
+      color-mix(in srgb, var(--color-mine) 22%, white);
+    transition: background-size 400ms calc(var(--step) * 350ms) var(--ease-out);
+  }
+
+  .step-done.step-fails,
+  .step-done.step-fails ~ .step-done {
+    transition-delay: calc(var(--step) * 350ms + 600ms);
+  }
+
+  [data-play]:not([data-played]) .step-done {
+    background-size: 0% 100%;
+  }
+
+  [data-played] .step-fails {
+    animation: fail 400ms calc(var(--step) * 350ms + 100ms) ease-in-out;
+  }
+
+  [data-play='eye'] [data-eye] {
+    transition-delay: 300ms;
+  }
+
+  [data-play='eye']:not([data-played]) [data-eye] {
+    scale: 0;
+  }
+
+  [data-play='eye'][data-played] svg {
+    animation: rock 900ms 950ms ease-in-out;
+  }
+}
+
+@keyframes fail {
+  25% {
+    translate: -5px 0;
+  }
+
+  50% {
+    translate: 4px 0;
+  }
+
+  75% {
+    translate: -2px 0;
   }
 }
 

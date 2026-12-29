@@ -1,12 +1,27 @@
 export function copy(button: HTMLElement) {
-  const handleClick = async () => {
-    await navigator.clipboard.writeText(button.dataset['copy'] ?? '');
-    button.dataset['copied'] = '';
-    button.setAttribute('aria-label', 'Copied');
+  const status = button.parentElement?.querySelector('output');
+  let timer = 0;
 
-    window.setTimeout(() => {
+  const say = (text: string) => {
+    if (status) {
+      status.textContent = text;
+    }
+  };
+
+  const handleClick = async () => {
+    clearTimeout(timer);
+
+    try {
+      await navigator.clipboard.writeText(button.dataset['copy'] ?? '');
+      button.dataset['copied'] = '';
+      say('Copied');
+    } catch {
+      say('The browser did not copy the command'); // it can refuse, and the command stays readable
+    }
+
+    timer = window.setTimeout(() => {
       delete button.dataset['copied'];
-      button.setAttribute('aria-label', 'Copy the command');
+      say('');
     }, 2000);
   };
 

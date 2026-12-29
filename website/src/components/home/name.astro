@@ -11,7 +11,9 @@ import Daruma from '#components/ui/daruma.astro';
       </span>
     </p>
     <div>
-      <Daruma class="size-28" />
+      <div data-play="eye" class="w-fit">
+        <Daruma class="size-28 origin-bottom" />
+      </div>
       <h2 class="mt-8 text-title font-bold tracking-tight text-balance">
         <span lang="ja">既読</span>, kidoku, means “read”
       </h2>
@@ -26,3 +28,9 @@ import Daruma from '#components/ui/daruma.astro';
     </div>
   </div>
 </section>
+
+<script>
+  import { playOnce } from '#lib/once.ts';
+
+  playOnce(document.querySelectorAll<HTMLElement>('[data-play="eye"]'));
+</script>
