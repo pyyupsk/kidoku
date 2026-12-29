@@ -9,6 +9,8 @@ type Props = {
   // Each part then says where it is in the card.
   isAnnotated?: boolean;
   onClick?: (event: MouseEvent) => void;
+  onPointerMove?: (event: PointerEvent) => void;
+  onPointerLeave?: () => void;
   onRender?: () => void;
   onTap?: (action: Action) => void;
 };
@@ -50,6 +52,8 @@ export function FlexCard({ card, label, onRender, onTap, ...props }: Readonly<Pr
       message={card}
       annotate={props.isAnnotated}
       onClick={props.onClick}
+      onPointerMove={props.onPointerMove}
+      onPointerLeave={props.onPointerLeave}
       aria-label={label}
       onKeyDown={clickWithEnter}
       onflex-message-action={({ detail }) => onTap?.(detail.action)}

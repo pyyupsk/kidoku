@@ -1,7 +1,7 @@
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
-import { type Browser, chromium, type Page, webkit } from 'playwright';
+import { type Browser, chromium, type Locator, type Page, webkit } from 'playwright';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 
 import { startBot } from './server';
@@ -314,6 +314,34 @@ it('edits a card and saves it in its file', async () => {
       expect(await editor.getByRole('button', { name: 'Save' }).isDisabled()).toBe(true),
     );
     expect(await field('Text').inputValue()).toBe('ready');
+  } finally {
+    await remove();
+  }
+});
+
+it('draws a line around the part under the mouse and the picked part', async () => {
+  const { card, editor, remove } = await openCard(EDIT_CARD);
+  const measure = async (part: Locator, frame: string) => {
+    const [inner, outer] = await Promise.all([
+      part.boundingBox(),
+      editor.locator(`[data-frame="${frame}"]`).boundingBox(),
+    ]);
+
+    return [(inner?.x ?? 0) - (outer?.x ?? 0), (outer?.width ?? 0) - (inner?.width ?? 0)];
+  };
+  const text = card.locator('[data-path="/body/contents/0"]');
+
+  try {
+    await text.hover();
+    await vi.waitFor(async () => expect(await measure(text, 'hovered')).toEqual([4, 8]));
+    expect(await text.evaluate((part) => getComputedStyle(part).cursor)).toBe('pointer');
+    await text.click();
+    await vi.waitFor(async () => expect(await measure(text, 'picked')).toEqual([4, 8]));
+    expect(await editor.locator('[data-frame="hovered"]').count()).toBe(0);
+
+    await editor.getByRole('button', { name: 'Body' }).click();
+    const body = card.locator('[data-path="/body"]');
+    await vi.waitFor(async () => expect(await measure(body, 'picked')).toEqual([4, 8]));
   } finally {
     await remove();
   }

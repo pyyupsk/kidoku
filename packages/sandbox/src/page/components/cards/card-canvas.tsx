@@ -1,52 +1,120 @@
 import type { FlexMessageElement } from 'line-flex-message-preview/element';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { FlexCard } from '#components/chat/flex-card';
+import { type Frame, measureFrame } from '#page/frame';
 import type { CardMessage } from '#shared/card';
 
 type Props = { message: CardMessage; path: string; onPick: (path: string) => void };
 
 const ROOT = '/contents';
 
-function mark(element: FlexMessageElement | null, path: string) {
-  for (const part of element?.shadowRoot?.querySelectorAll<HTMLElement>('[data-path]') ?? []) {
-    const isPicked = `${ROOT}${part.dataset.path}` === path;
-    part.style.outline = isPicked ? '2px solid var(--color-focus)' : '';
-    part.style.outlineOffset = '-2px';
+const FRAMES = {
+  hovered: 'border border-focus/50',
+  picked: 'border-2 border-focus',
+};
 
-    if (isPicked) {
-      part.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    }
-  }
+function readPath(event: Event) {
+  const part = event
+    .composedPath()
+    .find((node) => node instanceof HTMLElement && node.dataset.path !== undefined);
+
+  return part instanceof HTMLElement ? `${ROOT}${part.dataset.path}` : undefined;
 }
 
 // The card with a line around the picked part. A click picks another part.
 export function CardCanvas({ message, path, onPick }: Readonly<Props>) {
   const box = useRef<HTMLDivElement>(null);
-  const markPicked = () => mark(box.current?.querySelector('flex-message') ?? null, path);
+  const [hovered, setHovered] = useState<string>();
+  const [frames, setFrames] = useState<{ hovered?: Frame; picked?: Frame }>({});
 
-  useEffect(markPicked, [path]);
+  const findCard = () => box.current?.querySelector<FlexMessageElement>('flex-message');
+
+  const findPart = (wanted?: string) =>
+    [...(findCard()?.shadowRoot?.querySelectorAll<HTMLElement>('[data-path]') ?? [])].find(
+      (part) => `${ROOT}${part.dataset.path}` === wanted,
+    );
+
+  function measure() {
+    const card = findCard();
+    const picked = findPart(path);
+    const other = hovered === path ? undefined : findPart(hovered);
+
+    if (card) {
+      setFrames({
+        picked: picked && measureFrame(card, picked),
+        hovered: other && measureFrame(card, other),
+      });
+    }
+  }
+
+  function showPicked() {
+    findPart(path)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    measure();
+  }
+
+  function showCard() {
+    // The renderer sets its own cursor in here, where our styles do not reach.
+    findCard()
+      ?.shadowRoot?.querySelector<HTMLElement>('.root')
+      ?.style.setProperty('cursor', 'pointer');
+    showPicked();
+  }
+
+  useEffect(showPicked, [path]);
+  useEffect(measure, [hovered]);
+
+  useEffect(() => {
+    const card = findCard();
+    const root = card?.shadowRoot;
+
+    if (!root) {
+      return undefined;
+    }
+
+    // Pictures that load and a carousel that scrolls move the parts.
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(card);
+    root.addEventListener('scroll', measure, true);
+
+    return () => {
+      sizes.disconnect();
+      root.removeEventListener('scroll', measure, true);
+    };
+  }, [path, hovered]);
 
   return (
-    <div
-      ref={box}
-      class="flex max-h-2/5 shrink-0 justify-center overflow-y-auto overscroll-contain rounded-2xl bg-sky p-4 scheme-light lg:max-h-none lg:flex-1 lg:shrink lg:items-start lg:py-8"
-    >
-      <FlexCard
-        card={message.contents}
-        label={message.altText}
-        isAnnotated
-        onRender={markPicked}
-        onClick={(event) => {
-          const part = event
-            .composedPath()
-            .find((node) => node instanceof HTMLElement && node.dataset.path !== undefined);
-
-          if (part instanceof HTMLElement) {
-            onPick(`${ROOT}${part.dataset.path}`);
+    <div class="flex max-h-2/5 shrink-0 overflow-y-auto overscroll-contain rounded-2xl bg-sky p-4 scheme-light lg:max-h-none lg:flex-1 lg:shrink lg:py-8">
+      <div ref={box} class="relative m-auto min-w-0 lg:mt-0">
+        <FlexCard
+          card={message.contents}
+          label={message.altText}
+          isAnnotated
+          onRender={showCard}
+          onPointerMove={(event) =>
+            setHovered(event.pointerType === 'mouse' ? readPath(event) : undefined)
           }
-        }}
-      />
+          onPointerLeave={() => setHovered(undefined)}
+          onClick={(event) => {
+            const part = readPath(event);
+
+            if (part) {
+              onPick(part);
+            }
+          }}
+        />
+        {(['hovered', 'picked'] as const).map(
+          (name) =>
+            frames[name] && (
+              <div
+                key={name}
+                class={`${FRAMES[name]} pointer-events-none absolute`}
+                data-frame={name}
+                style={frames[name]}
+              />
+            ),
+        )}
+      </div>
     </div>
   );
 }

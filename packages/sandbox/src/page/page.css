@@ -61,6 +61,58 @@
     scale: 0.96;
   }
 
+  select {
+    appearance: none;
+    cursor: pointer;
+  }
+
+  /* A browser without this shows its own list. */
+  @supports (appearance: base-select) {
+    select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+
+    select {
+      align-items: center;
+    }
+
+    select::picker-icon {
+      display: none;
+    }
+
+    ::picker(select) {
+      margin-block: --spacing(1);
+      padding: --spacing(1);
+      color: var(--color-ink);
+      background: var(--color-panel);
+      border: 1px solid var(--color-line);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+    }
+
+    option {
+      min-height: --spacing(9);
+      padding-inline: --spacing(2);
+      border-radius: var(--radius-md);
+    }
+
+    option:hover,
+    option:focus-visible {
+      background: var(--color-soft);
+      outline: none;
+    }
+
+    option:checked {
+      font-weight: var(--font-weight-semibold);
+    }
+
+    option::checkmark {
+      order: 1;
+      margin-inline-start: auto;
+    }
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;

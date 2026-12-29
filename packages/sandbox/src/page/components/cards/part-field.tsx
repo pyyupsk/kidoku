@@ -1,3 +1,5 @@
+import { IconChevronDown } from '@tabler/icons-preact';
+
 import type { Field } from '#page/parts';
 
 type Props = {
@@ -39,19 +41,26 @@ export function PartField({ field, value, isLocked, onChange }: Readonly<Props>)
         {hint}
       </span>
       {options && (
-        <select
-          class={`${box} h-11 lg:h-9`}
-          value={text}
-          disabled={isLocked}
-          onChange={({ currentTarget }) => change(currentTarget.value)}
-        >
-          {!isNeeded && <option value="">Default</option>}
-          {[...new Set([...options, ...(text ? [text] : [])])].map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
+        <span class="relative grid">
+          <select
+            class={`${box} h-11 pe-9 lg:h-9`}
+            value={text}
+            disabled={isLocked}
+            onChange={({ currentTarget }) => change(currentTarget.value)}
+          >
+            {!isNeeded && <option value="">Default</option>}
+            {[...new Set([...options, ...(text ? [text] : [])])].map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+          <IconChevronDown
+            class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-muted"
+            size={16}
+            aria-hidden="true"
+          />
+        </span>
       )}
       {!options && kind === 'long' && (
         <textarea
