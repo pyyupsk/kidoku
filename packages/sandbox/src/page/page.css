@@ -38,9 +38,42 @@
   --radius-bubble: 18px;
 }
 
+@layer components {
+  /* A new thing in a list with `data-live`. The earlier ones stay still. */
+  .arrive {
+    transition:
+      opacity 200ms var(--ease-out),
+      translate 200ms var(--ease-out);
+  }
+
+  /* A page or a text that takes the place of another one. */
+  .appear {
+    transition: opacity 150ms var(--ease-out);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .arrive {
+      transition-property: opacity;
+    }
+  }
+
+  @starting-style {
+    [data-live] .arrive {
+      opacity: 0;
+      translate: 0 --spacing(2);
+    }
+
+    [data-ready] .appear {
+      opacity: 0;
+    }
+  }
+}
+
 @layer base {
   :root {
     color-scheme: light dark;
+    /* A browser without this opens and closes at once. */
+    interpolate-size: allow-keywords;
   }
 
   /* Chrome and Safari draw this one. A touch screen keeps its own, which takes no room. */
@@ -109,6 +142,28 @@
     }
   }
 
+  details::details-content {
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      block-size 130ms var(--ease-out),
+      opacity 130ms var(--ease-out),
+      content-visibility 130ms allow-discrete;
+  }
+
+  details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+    transition-duration: 200ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    details::details-content {
+      transition-property: opacity;
+    }
+  }
+
   input[type='range'] {
     height: --spacing(5);
     appearance: none;
@@ -169,6 +224,35 @@
       box-shadow: var(--shadow-lg);
       /* The rules for scrollbars do not reach this list. */
       scrollbar-width: none;
+      opacity: 0;
+      transition:
+        opacity 100ms var(--ease-out),
+        scale 100ms var(--ease-out),
+        overlay 100ms allow-discrete,
+        display 100ms allow-discrete;
+    }
+
+    select:open::picker(select) {
+      opacity: 1;
+      transition-duration: 150ms;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      ::picker(select) {
+        scale: 0.98;
+      }
+
+      select:open::picker(select) {
+        scale: 1;
+
+        @starting-style {
+          scale: 0.98;
+        }
+      }
     }
 
     option {

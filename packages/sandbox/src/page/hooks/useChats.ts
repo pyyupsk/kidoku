@@ -19,6 +19,7 @@ export function useChats() {
     events.addEventListener('people', ({ data }: MessageEvent<string>) =>
       change({ type: 'connect', ...(JSON.parse(data) as People) }),
     );
+    events.addEventListener('ready', () => change({ type: 'ready' }));
     events.addEventListener('message', ({ data }: MessageEvent<string>) =>
       change({ type: 'message', message: JSON.parse(data) as ChatMessage }),
     );

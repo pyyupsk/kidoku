@@ -37,7 +37,7 @@ export function TurnItem({ turn, state }: Readonly<{ turn: Turn; state: State }>
     hasWebhook && first.chat && first.chat !== state.customer ? nameChat(state, first.chat) : '';
 
   return (
-    <li class="group/turn relative flex gap-3.5 pb-4">
+    <li class="group/turn arrive relative flex gap-3.5 pb-4">
       <span
         class="absolute start-3.5 top-9 bottom-1 w-0.5 bg-line group-last/turn:hidden"
         aria-hidden="true"

@@ -155,7 +155,9 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
   function openEvents(server: ViteDevServer, request: IncomingMessage, response: ServerResponse) {
     response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
     const people = { name: 'people', data: { customer, group: GROUP } };
-    response.write([people, ...chats.list()].map(toEvent).join(''));
+    // The page moves only what comes after `ready`.
+    const ready = { name: 'ready', data: {} };
+    response.write([people, ...chats.list(), ready].map(toEvent).join(''));
 
     const stop = chats.watch((entry) => response.write(toEvent(entry)));
     let latest = 0;

@@ -7,6 +7,7 @@ import { ChatRoom } from '#components/chat/chat-room';
 import { Sidebar } from '#components/sidebar/sidebar';
 import { useChats } from '#page/hooks/useChats';
 import { useDrafts } from '#page/hooks/useDrafts';
+import { useLive } from '#page/hooks/useLive';
 import { useRoute } from '#page/hooks/useRoute';
 import { listChats } from '#page/utils/state';
 
@@ -18,6 +19,7 @@ function App() {
   const wanted = (route.page === 'chat' && route.name) || state.customer;
   const isListed = listChats(state).includes(wanted);
   const drafts = useDrafts((card) => change({ type: 'card', card }));
+  const isReady = useLive(state.isReady ? 'page' : undefined);
   const input = useRef<HTMLInputElement>(null);
 
   // A chat can come after the page opens, because the server sends the messages again.
@@ -44,7 +46,10 @@ function App() {
           requestAnimationFrame(() => input.current?.focus());
         }}
       />
-      <main class="flex min-h-0 min-w-0 flex-1 lg:gap-3 lg:py-3 lg:pe-3">
+      <main
+        class="flex min-h-0 min-w-0 flex-1 lg:gap-3 lg:py-3 lg:pe-3"
+        data-ready={isReady || undefined}
+      >
         {isCardsOpen ? (
           <CardsPage
             cards={state.cards}

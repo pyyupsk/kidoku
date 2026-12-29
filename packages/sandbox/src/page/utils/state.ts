@@ -12,10 +12,13 @@ export type State = People & {
   problem: Problem;
   unread: Record<string, number>;
   cards?: Card[];
+  // The earlier messages are all here.
+  isReady: boolean;
 };
 
 export type Change =
   | ({ type: 'connect' } & People)
+  | { type: 'ready' }
   | { type: 'message'; message: ChatMessage }
   | { type: 'call'; call: Call }
   | { type: 'problem'; problem: Problem }
@@ -32,6 +35,7 @@ export const empty: State = {
   calls: [],
   problem: 'none',
   unread: {},
+  isReady: false,
 };
 
 // The empty group leaves the list when the bot writes to another one.
@@ -88,6 +92,8 @@ export function reduce(state: State, change: Change): State {
 
       return { ...empty, customer, group, current, cards: state.cards };
     }
+    case 'ready':
+      return { ...state, isReady: true };
     case 'message':
       return addMessage(state, change.message);
     case 'call':

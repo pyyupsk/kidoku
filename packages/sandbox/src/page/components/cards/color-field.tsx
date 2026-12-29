@@ -2,6 +2,7 @@ import { IconAdjustmentsHorizontal } from '@tabler/icons-preact';
 import { useId, useState } from 'preact/hooks';
 
 import { Input } from '#components/ui/field';
+import { Reveal } from '#components/ui/reveal';
 import { cn } from '#page/utils/cn';
 
 import { ColorSliders } from './color-sliders';
@@ -46,31 +47,37 @@ export function ColorField({ label, value, isLocked, onChange }: Readonly<Props>
       <p id={hint} class="hidden text-error group-has-user-invalid:block">
         LINE takes a color such as #0B7A3B.
       </p>
-      <div class="flex flex-wrap gap-1.5" role="group" aria-label={`Colors for ${label}`}>
-        {Object.entries(COLORS).map(([name, color]) => (
+      <div>
+        <div class="flex flex-wrap gap-1.5" role="group" aria-label={`Colors for ${label}`}>
+          {Object.entries(COLORS).map(([name, color]) => (
+            <button
+              key={name}
+              type="button"
+              class={cn(SWATCH, 'bg-(--swatch)')}
+              style={{ '--swatch': color }}
+              aria-label={name}
+              aria-pressed={value.toUpperCase() === color}
+              disabled={isLocked}
+              onClick={() => onChange(value.toUpperCase() === color ? '' : color)}
+            />
+          ))}
           <button
-            key={name}
             type="button"
-            class={cn(SWATCH, 'bg-(--swatch)')}
-            style={{ '--swatch': color }}
-            aria-label={name}
-            aria-pressed={value.toUpperCase() === color}
+            class={cn(SWATCH, 'grid place-items-center text-muted hover:text-ink')}
+            aria-label={`Another color for ${label}`}
+            aria-expanded={isOpen}
             disabled={isLocked}
-            onClick={() => onChange(value.toUpperCase() === color ? '' : color)}
-          />
-        ))}
-        <button
-          type="button"
-          class={cn(SWATCH, 'grid place-items-center text-muted hover:text-ink')}
-          aria-label={`Another color for ${label}`}
-          aria-expanded={isOpen}
-          disabled={isLocked}
-          onClick={() => setIsOpen(!isOpen)}
-        >
-          <IconAdjustmentsHorizontal size={14} aria-hidden="true" />
-        </button>
+            onClick={() => setIsOpen(!isOpen)}
+          >
+            <IconAdjustmentsHorizontal size={14} aria-hidden="true" />
+          </button>
+        </div>
+        <Reveal isOpen={isOpen && !isLocked}>
+          <div class="pt-2">
+            <ColorSliders value={value} onChange={onChange} />
+          </div>
+        </Reveal>
       </div>
-      {isOpen && !isLocked && <ColorSliders value={value} onChange={onChange} />}
     </div>
   );
 }

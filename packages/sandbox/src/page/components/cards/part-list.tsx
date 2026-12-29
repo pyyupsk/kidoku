@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks';
 
+import { useSlide } from '#page/hooks/useSlide';
 import { cn } from '#page/utils/cn';
 import { listRows } from '#page/utils/parts';
 import type { CardMessage } from '#shared/card';
@@ -16,6 +17,13 @@ const INDENTS = ['ps-2', 'ps-5', 'ps-8', 'ps-11', 'ps-14'];
 
 export function PartList({ message, path, isHidden, onPick }: Readonly<Props>) {
   const list = useRef<HTMLUListElement>(null);
+
+  const rows = listRows(message);
+
+  useSlide(
+    list,
+    rows.map(({ title, text = '' }) => `${title} ${text}`),
+  );
 
   // The focus follows the arrow keys.
   useEffect(() => {
@@ -36,7 +44,7 @@ export function PartList({ message, path, isHidden, onPick }: Readonly<Props>) {
         Parts
       </h3>
       <ul ref={list} class="grid gap-0.5">
-        {listRows(message).map((row) => (
+        {rows.map((row) => (
           <li key={row.path} class="min-w-0">
             <button
               type="button"

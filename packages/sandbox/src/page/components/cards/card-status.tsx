@@ -66,16 +66,16 @@ export function CardStatus(props: Readonly<Props>) {
   const { text, tone } = readStatus(props);
 
   return (
-    <output
-      class={cn(
-        tone ? TONES[tone] : 'text-muted',
-        'flex items-center gap-1.5 pb-3 text-note wrap-anywhere',
-      )}
-    >
-      {tone === 'saved' && (
-        <IconCheck class="text-good" size={16} stroke={2.5} aria-hidden="true" />
-      )}
-      {text}
+    <output class="pb-3 text-note wrap-anywhere">
+      <span
+        key={text}
+        class={cn(tone ? TONES[tone] : 'text-muted', 'appear flex items-center gap-1.5')}
+      >
+        {tone === 'saved' && (
+          <IconCheck class="text-good" size={16} stroke={2.5} aria-hidden="true" />
+        )}
+        {text}
+      </span>
     </output>
   );
 }

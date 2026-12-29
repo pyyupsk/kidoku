@@ -25,7 +25,7 @@ export function MessageItem({ message, isRead, isFirst, onRender, onTap }: Reado
 
   if (from === 'error') {
     return (
-      <li class="max-w-80 self-center rounded-lg bg-theirs px-3 py-2 text-note wrap-anywhere whitespace-pre-wrap text-error">
+      <li class="arrive max-w-80 self-center rounded-lg bg-theirs px-3 py-2 text-note wrap-anywhere whitespace-pre-wrap text-error">
         {text}
       </li>
     );
@@ -36,7 +36,11 @@ export function MessageItem({ message, isRead, isFirst, onRender, onTap }: Reado
 
   return (
     <li
-      class={cn('flex gap-2', from === 'user' && 'flex-row-reverse', isWide && '-me-3 flex-wrap')}
+      class={cn(
+        'arrive flex gap-2',
+        from === 'user' && 'flex-row-reverse',
+        isWide && '-me-3 flex-wrap',
+      )}
     >
       {from === 'bot' && (
         <span class={cn('shrink-0', !isFirst && 'invisible')}>

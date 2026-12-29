@@ -136,7 +136,9 @@ it('says which part of a message LINE refuses', async () => {
   expect(await turn.getByRole('heading').innerText()).toMatch(/^long\s+Not answered$/);
 
   await turn.getByText('400', { exact: true }).last().click();
-  expect(await turn.locator('mark').innerText()).toMatch(/^\s*"text": "a{5001}"$/);
+  await vi.waitFor(async () =>
+    expect(await turn.locator('mark').innerText()).toMatch(/^\s*"text": "a{5001}"$/),
+  );
 
   await say('ping');
   await turn.getByRole('heading', { name: /^ping.*Answered in/ }).waitFor();
@@ -738,4 +740,146 @@ it('keeps the colors but not the moves for someone who wants less motion', async
     ['translate', 'scale', 'width'].includes(name),
   );
   expect(moves).toEqual([]);
+});
+
+// Says ping, and waits for its calls. A call shows when it ends, which can be after its message.
+async function sayPing() {
+  const turns = page.getByRole('region', { name: 'What happened' }).locator('[data-live] > li');
+  const turn = turns.first();
+  await page.locator('[role="log"] [data-live]').waitFor();
+  const count = await turns.count();
+  await say('ping');
+  await vi.waitFor(async () => expect(await turns.count()).toBe(count + 1));
+  await turn.locator('details', { hasText: 'Reply' }).waitFor();
+
+  return turn;
+}
+
+it('fades in a new message and its calls, but not the earlier ones', async () => {
+  // The page says which elements of a list move, also while it loads.
+  await page.addInitScript(() => {
+    const moved: string[] = [];
+    Object.assign(window, { moved });
+    document.addEventListener('transitionrun', ({ target, propertyName }) => {
+      if (target instanceof HTMLLIElement && propertyName === 'opacity') {
+        moved.push(target.innerText);
+      }
+    });
+  });
+  const readMoved = () => page.evaluate(() => (window as unknown as { moved: string[] }).moved);
+  const waitForReady = () => page.locator('[role="log"] [data-live]').waitFor();
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await sayPing();
+  await page.reload();
+  await message('pong').waitFor();
+  await waitForReady();
+  expect(await readMoved()).toEqual([]);
+
+  await say('ping');
+  await vi.waitFor(async () => {
+    const moved = await readMoved();
+    expect(moved.some((text) => text.includes('pong') && !text.includes('Reply'))).toBe(true);
+    expect(moved.some((text) => text.includes('Reply'))).toBe(true);
+  });
+
+  const count = (await readMoved()).length;
+  await person(/Staff|…/)
+    .first()
+    .click();
+  await message('pong').waitFor({ state: 'detached' });
+  await waitForReady();
+  await person(/Customer/).click();
+  await message('pong').waitFor();
+  await waitForReady();
+  expect(await readMoved()).toHaveLength(count);
+});
+
+it('opens and closes the data of a call and the colors with a move', async () => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const turn = await sayPing();
+  const summary = turn.locator('summary').first();
+  const sent = turn.getByText('Sent', { exact: true });
+
+  // The browser sends no event for the move of this part.
+  const opacity = await summary.evaluate(async (element) => {
+    (element as HTMLElement).click();
+    await new Promise(requestAnimationFrame);
+
+    return getComputedStyle(element.parentElement ?? element, '::details-content').opacity;
+  });
+
+  expect(Number(opacity)).toBeLessThan(1);
+  await sent.waitFor();
+  await summary.click();
+  await sent.waitFor({ state: 'hidden' });
+
+  const { card, editor, click, remove } = await openCard(EDIT_CARD);
+
+  try {
+    await card.getByText('first').click();
+    const hue = editor.getByLabel('Hue');
+    expect(await hue.isVisible()).toBe(false);
+    await click('Another color for Color');
+    await hue.waitFor();
+    await click('Another color for Color');
+    await hue.waitFor({ state: 'hidden' });
+  } finally {
+    await remove();
+  }
+});
+
+it('slides the parts that change places, and nothing while someone types', async () => {
+  const { card, editor, click, field, remove } = await openCard(EDIT_CARD);
+
+  try {
+    await card.getByText('first').click();
+    const seen = await page.evaluateHandle(() => {
+      const known = new Set<Animation>();
+      const names: string[] = [];
+
+      function look() {
+        for (const move of document.getAnimations()) {
+          const row = move.effect instanceof KeyframeEffect ? move.effect.target : null;
+
+          if (row instanceof HTMLLIElement && !known.has(move)) {
+            known.add(move);
+            names.push(row.innerText.replace('\n', ' '));
+          }
+        }
+
+        requestAnimationFrame(look);
+      }
+
+      look();
+
+      return names;
+    });
+
+    await field('Text').fill('ready');
+    await card.getByText('ready').waitFor();
+    expect(await seen.jsonValue()).toEqual([]);
+    await click('Move down');
+    await vi.waitFor(async () =>
+      expect(await seen.jsonValue()).toEqual(['Text Total {{total}}', 'Text ready']),
+    );
+    await click('Add line');
+    await vi.waitFor(async () => expect((await seen.jsonValue()).slice(2)).toEqual(['Line']));
+    await editor.getByRole('button', { name: 'All cards' }).click();
+  } finally {
+    await remove();
+  }
+});
+
+it('fades between the cards, a card and the chat', async () => {
+  await page.locator('main[data-ready]').waitFor();
+  const readMotion = await watchMotion('main > section');
+  const { remove } = await openCard(EDIT_CARD);
+
+  try {
+    // The list, then the card.
+    await vi.waitFor(async () => expect(await readMotion()).toEqual(['opacity', 'opacity']));
+  } finally {
+    await remove();
+  }
 });

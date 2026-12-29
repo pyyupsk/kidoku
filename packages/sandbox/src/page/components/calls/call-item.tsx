@@ -38,12 +38,13 @@ export function CallItem({ call, state }: Readonly<{ call: Call; state: State }>
   const { kind, chat, time, status } = call;
   const { Icon, name, about } = kinds[kind];
   const failed = isFailed(call);
-  const [isOpen, setIsOpen] = useState(false);
+  // The data stays after the first look, so it can also close with a move.
+  const [isRead, setIsRead] = useState(false);
   const reasons = failed ? readReasons(call) : [];
 
   return (
-    <li>
-      <details class="group" onToggle={({ currentTarget }) => setIsOpen(currentTarget.open)}>
+    <li class="arrive">
+      <details class="group" onToggle={() => setIsRead(true)}>
         <summary class="-mx-2 cursor-pointer list-none rounded-md px-2 text-note marker:hidden hover:bg-soft">
           <span class="flex min-h-9 items-center gap-2.5 lg:min-h-8">
             <Icon class="shrink-0 text-muted" size={16} aria-hidden="true" />
@@ -72,7 +73,7 @@ export function CallItem({ call, state }: Readonly<{ call: Call; state: State }>
             </span>
           ))}
         </summary>
-        {isOpen && <CallData call={call} />}
+        {isRead && <CallData call={call} />}
       </details>
     </li>
   );

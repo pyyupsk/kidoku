@@ -136,7 +136,7 @@ export function CardEditor({ card, draft, onEdit, onSave, onClose }: Readonly<Pr
   return (
     <section
       ref={section}
-      class="flex min-h-0 min-w-0 flex-1 flex-col bg-panel px-4 pb-4 lg:rounded-2xl lg:px-5"
+      class="appear flex min-h-0 min-w-0 flex-1 flex-col bg-panel px-4 pb-4 lg:rounded-2xl lg:px-5"
       aria-labelledby="card-title"
     >
       <div class="flex items-center gap-x-2 py-3 lg:gap-x-3">

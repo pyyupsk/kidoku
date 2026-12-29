@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 
 import { Segments } from '#components/ui/segments';
+import { useLive } from '#page/hooks/useLive';
 import { cn } from '#page/utils/cn';
 import type { State } from '#page/utils/state';
 import { groupCalls, isUnresolved } from '#page/utils/turns';
@@ -9,6 +10,7 @@ import { TurnItem } from './turn-item';
 
 export function CallList({ state, isOpen }: Readonly<{ state: State; isOpen: boolean }>) {
   const [isFailedOnly, setIsFailedOnly] = useState(false);
+  const isLive = useLive(state.isReady ? `${isFailedOnly}` : undefined);
   const turns = groupCalls(state.calls);
   const failed = turns.filter(isUnresolved);
   const shown = isFailedOnly ? failed : turns;
@@ -21,7 +23,7 @@ export function CallList({ state, isOpen }: Readonly<{ state: State; isOpen: boo
     <section
       class={cn(
         isOpen ? 'block' : 'hidden lg:block',
-        'min-w-0 flex-1 overflow-y-auto overscroll-contain bg-panel px-4 pb-4 -outline-offset-2 lg:scrollbar-gutter-stable lg:rounded-2xl lg:px-7',
+        'appear min-w-0 flex-1 overflow-y-auto overscroll-contain bg-panel px-4 pb-4 -outline-offset-2 lg:scrollbar-gutter-stable lg:rounded-2xl lg:px-7',
       )}
       aria-labelledby="calls-title"
     >
@@ -39,7 +41,7 @@ export function CallList({ state, isOpen }: Readonly<{ state: State; isOpen: boo
               : 'Each message to your bot shows here, with the calls that your bot makes for it. Select a call to read its data.'}
           </p>
         )}
-        <ol>
+        <ol data-live={isLive || undefined}>
           {shown
             .map((turn) => <TurnItem key={turn[0].id} turn={turn} state={state} />)
             .toReversed()}

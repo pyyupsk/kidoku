@@ -1,3 +1,4 @@
+import { Reveal } from '#components/ui/reveal';
 import { simulate } from '#page/lib/send';
 import { type Problem, PROBLEMS } from '#shared/problem';
 
@@ -21,11 +22,14 @@ export function ProblemPicker({ problem }: Readonly<{ problem: Problem }>) {
               />
               {PROBLEMS[value].name}
             </label>
-            {isPicked && (
-              <p id="problem-hint" class="ps-8.5 pe-2 pb-2 text-xs text-muted empty:hidden">
+            <Reveal isOpen={isPicked}>
+              <p
+                id={isPicked ? 'problem-hint' : undefined}
+                class="ps-8.5 pe-2 pb-2 text-xs text-muted empty:hidden"
+              >
                 {PROBLEMS[value].hint}
               </p>
-            )}
+            </Reveal>
           </div>
         );
       })}

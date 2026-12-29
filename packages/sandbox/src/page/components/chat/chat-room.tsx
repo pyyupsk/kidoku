@@ -2,6 +2,7 @@ import { IconArrowUp } from '@tabler/icons-preact';
 import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 
+import { useLive } from '#page/hooks/useLive';
 import { follow, send, tap } from '#page/lib/send';
 import { cn } from '#page/utils/cn';
 import { safe } from '#page/utils/safe';
@@ -22,6 +23,7 @@ type Props = {
 export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Props>) {
   const { current, customer } = state;
   const list = useRef<HTMLDivElement>(null);
+  const isLive = useLive(state.isReady ? current : undefined);
   const messages = state.messages.filter(({ chat }) => chat === current);
   const last = messages.at(-1);
   const isCustomer = current === customer;
@@ -57,7 +59,7 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
     <section
       class={cn(
         isHidden ? 'hidden lg:flex' : 'flex',
-        'mx-auto min-h-0 w-full flex-1 flex-col overflow-hidden bg-sky text-on-chat scheme-light md:max-w-102.5 lg:w-93 lg:flex-none lg:rounded-2xl',
+        'appear mx-auto min-h-0 w-full flex-1 flex-col overflow-hidden bg-sky text-on-chat scheme-light md:max-w-102.5 lg:w-93 lg:flex-none lg:rounded-2xl',
       )}
       aria-labelledby="room"
     >
@@ -67,7 +69,7 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
           {isCustomer ? 'Your bot' : nameChat(state, current)}
         </h2>
         <output class="ms-auto text-xs text-on-sky">
-          {isWaiting && !failure && 'Waiting for an answer'}
+          {isWaiting && !failure && <span class="appear">Waiting for an answer</span>}
         </output>
         {isCustomer && (
           <button
@@ -85,7 +87,11 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
         role="log"
         aria-label="Messages"
       >
-        <ol class="flex flex-col gap-2.5 px-3 pt-2 pb-4">
+        <ol
+          key={current}
+          class="appear flex flex-col gap-2.5 px-3 pt-2 pb-4"
+          data-live={isLive || undefined}
+        >
           {last ? (
             <li class="self-center rounded-full bg-pill px-3 py-0.5 text-xs/normal text-theirs">
               Today
@@ -110,7 +116,7 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
           {failure && (
             <li
               key={failure.id}
-              class="max-w-72 self-end rounded-lg bg-theirs px-3 py-2 text-note wrap-anywhere text-error transition duration-200 ease-out starting:translate-y-2 starting:opacity-0 motion-reduce:starting:translate-y-0"
+              class="arrive max-w-72 self-end rounded-lg bg-theirs px-3 py-2 text-note wrap-anywhere text-error"
             >
               <p class="font-semibold">
                 {failure.status

@@ -28,7 +28,7 @@ export function CardList({ cards, drafts, last, onOpen }: Readonly<Props>) {
   return (
     <section
       ref={list}
-      class="min-w-0 flex-1 overflow-y-auto overscroll-contain bg-panel px-4 pb-4 -outline-offset-2 lg:rounded-2xl lg:px-7"
+      class="appear min-w-0 flex-1 overflow-y-auto overscroll-contain bg-panel px-4 pb-4 -outline-offset-2 lg:rounded-2xl lg:px-7"
       aria-labelledby="cards-title"
     >
       <div class="flex flex-wrap items-start justify-between gap-x-6 py-3">
