@@ -76,11 +76,38 @@ it('goes through the pages with "Next" and "Previous"', async () => {
 it('copies the code of a block', async () => {
   const page = await open('/docs/', { permissions: ['clipboard-read', 'clipboard-write'] });
 
-  await page.getByRole('button', { name: 'Copy: Terminal' }).click();
-  await expect.poll(() => page.getByRole('status').first().innerText()).toBe('Copied');
+  await page.getByRole('button', { name: 'Copy: commands for bun' }).click();
+  await expect.poll(() => page.getByRole('status').first().textContent()).toBe('Copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
     'bun create kidoku my-bot\ncd my-bot',
   );
+  await page.close();
+});
+
+it('shows the commands of the package manager that a person picks, on every page', async () => {
+  const page = await open('/docs/', { permissions: ['clipboard-read', 'clipboard-write'] });
+  const pickers = page.getByRole('group', { name: 'Package manager' });
+
+  await pickers.getByRole('button', { name: 'pnpm', exact: true }).click();
+  await page.getByRole('button', { name: 'Copy: commands for pnpm' }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe(
+      [
+        'pnpm create kidoku my-bot',
+        'cd my-bot',
+        'pnpm install',
+        'pnpm approve-builds workerd',
+        'pnpm run dev',
+      ].join('\n'),
+    );
+
+  await page.goto(`http://localhost:${server.port}/docs/existing/`);
+  expect(await page.getByText('pnpm add kidoku').isVisible()).toBe(true);
+  expect(await page.getByText('bun add kidoku').isVisible()).toBe(false);
+  expect(await pickers.first().getByRole('button', { pressed: true }).allInnerTexts()).toEqual([
+    'pnpm',
+  ]);
   await page.close();
 });
 

@@ -117,36 +117,96 @@
     }
   }
 
-  .code-bar {
+  .code-bar,
+  .manager-picker {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     padding: --spacing(1.5) --spacing(1.5) 0 --spacing(5);
     color: var(--color-faint);
     font-size: 0.875rem;
+  }
 
-    button {
-      min-height: --spacing(11);
-      padding: 0 --spacing(4);
-      border-radius: calc(infinity * 1px);
-      font-weight: 600;
-      transition:
-        background-color 150ms var(--ease-out),
-        color 150ms var(--ease-out);
+  .code-bar {
+    justify-content: space-between;
+  }
 
-      &::after {
-        content: 'Copy';
-      }
+  .manager-picker {
+    padding-left: --spacing(1.5);
+  }
 
-      &[data-copied]::after {
-        content: 'Copied';
-      }
+  .code-frame button {
+    min-height: --spacing(11);
+    padding: 0 --spacing(4);
+    border-radius: calc(infinity * 1px);
+    color: var(--color-faint);
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition:
+      background-color 150ms var(--ease-out),
+      color 150ms var(--ease-out);
 
-      &:hover,
-      &[data-copied] {
-        background: color-mix(in srgb, var(--color-paper) 15%, transparent);
-        color: var(--color-paper);
-      }
+    &:hover,
+    &[data-copied] {
+      background: color-mix(in srgb, var(--color-paper) 15%, transparent);
+      color: var(--color-paper);
     }
+  }
+
+  .code-frame [data-copy] {
+    &::after {
+      content: 'Copy';
+    }
+
+    &[data-copied]::after {
+      content: 'Copied';
+    }
+  }
+
+  .manager-picker button {
+    padding: 0 --spacing(3.5);
+  }
+
+  @media (width < 24rem) {
+    .manager-picker button {
+      padding: 0 --spacing(2.5);
+    }
+  }
+
+  @media (scripting: none) {
+    .code-frame button {
+      visibility: hidden;
+    }
+  }
+
+  .code-frame:has(> .manager-picker) {
+    position: relative;
+
+    [data-copy] {
+      position: absolute;
+      top: --spacing(1.5);
+      right: --spacing(1.5);
+    }
+  }
+
+  /* The page has the commands of each manager, and shows the ones of the picked one. */
+  .code-frame [data-manager] {
+    display: none;
+  }
+
+  :root:not([data-manager]) .code-frame [data-manager='bun'],
+  :root[data-manager='bun'] .code-frame [data-manager='bun'],
+  :root[data-manager='npm'] .code-frame [data-manager='npm'],
+  :root[data-manager='pnpm'] .code-frame [data-manager='pnpm'],
+  :root[data-manager='yarn'] .code-frame [data-manager='yarn'] {
+    display: block;
+  }
+
+  :root:not([data-manager]) [data-pick='bun'],
+  :root[data-manager='bun'] [data-pick='bun'],
+  :root[data-manager='npm'] [data-pick='npm'],
+  :root[data-manager='pnpm'] [data-pick='pnpm'],
+  :root[data-manager='yarn'] [data-pick='yarn'] {
+    background: color-mix(in srgb, var(--color-paper) 15%, transparent);
+    color: var(--color-paper);
   }
 }

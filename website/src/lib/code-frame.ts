@@ -1,52 +1,71 @@
 import type { ShikiConfig } from 'astro';
 
+import { MANAGERS, writeFor } from '#utils/manager.ts';
+
 type Transformer = NonNullable<ShikiConfig['transformers']>[number];
+type Root = Parameters<NonNullable<Transformer['root']>>[0];
+type Child = Extract<Root['children'][number], { type: 'element' | 'text' }>;
+
+const create = (
+  tagName: string,
+  properties: Record<string, string>,
+  children: Child[] = [],
+): Child => ({ type: 'element', tagName, properties, children });
+
+const createText = (value: string): Child => ({ type: 'text', value });
+
+const createCopy = (code: string, name: string) => [
+  create('button', { type: 'button', 'data-copy': code, 'aria-label': `Copy: ${name}` }),
+  create('output', { class: 'sr-only' }),
+];
+
+const readElements = (root: Root) => root.children.filter((node) => node.type === 'element');
+
+const lines: Transformer = {
+  name: 'code-lines',
+  pre(node) {
+    this.addClassToHast(node, 'code-lines');
+  },
+};
 
 /** Puts each code block of the docs in a box with its file name and a button to copy it. */
 export const codeFrame: Transformer = {
+  ...lines,
   name: 'code-frame',
   root(root) {
     const title = /title="([^"]+)"/.exec(this.options.meta?.['__raw'] ?? '')?.[1];
-    const name = title ?? (this.options.lang === 'sh' ? 'Terminal' : 'Code');
-    const button = {
-      type: 'element' as const,
-      tagName: 'button',
-      properties: { type: 'button', 'data-copy': this.source, 'aria-label': `Copy: ${name}` },
-      children: [],
-    };
+    const isCommand = !title && this.options.lang === 'sh' && /^bun /m.test(this.source);
 
-    root.children = [
-      {
-        type: 'element',
-        tagName: 'div',
-        properties: { class: 'code-frame' },
-        children: [
-          {
-            type: 'element',
-            tagName: 'div',
-            properties: { class: 'code-bar' },
-            children: [
-              {
-                type: 'element',
-                tagName: 'span',
-                properties: {},
-                children: [{ type: 'text', value: name }],
-              },
-              button,
-              {
-                type: 'element',
-                tagName: 'output',
-                properties: { class: 'sr-only' },
-                children: [],
-              },
-            ],
-          },
-          ...root.children.filter((node) => node.type === 'element'),
-        ],
-      },
-    ];
-  },
-  pre(node) {
-    this.addClassToHast(node, 'code-lines');
+    if (!isCommand) {
+      const name = title ?? (this.options.lang === 'sh' ? 'Terminal' : 'Code');
+      const bar = create('div', { class: 'code-bar' }, [
+        create('span', {}, [createText(name)]),
+        ...createCopy(this.source, name),
+      ]);
+      root.children = [create('div', { class: 'code-frame' }, [bar, ...readElements(root)])];
+
+      return;
+    }
+
+    const picker = create(
+      'div',
+      { class: 'manager-picker', role: 'group', 'aria-label': 'Package manager' },
+      MANAGERS.map((manager) =>
+        create('button', { type: 'button', 'data-pick': manager }, [createText(manager)]),
+      ),
+    );
+
+    // Each manager has its own block, so the page can show one before any script runs.
+    const blocks = MANAGERS.map((manager) => {
+      const code = writeFor(manager, this.source);
+      const block = this.codeToHast(code, { ...this.options, transformers: [lines] });
+
+      return create('div', { 'data-manager': manager }, [
+        ...createCopy(code, `commands for ${manager}`),
+        ...readElements(block),
+      ]);
+    });
+
+    root.children = [create('div', { class: 'code-frame' }, [picker, ...blocks])];
   },
 };

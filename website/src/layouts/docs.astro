@@ -17,6 +17,18 @@ const { title, description, headings } = Astro.props;
 ---
 
 <Page title={`${title} | kidoku`} description={description}>
+  <script is:inline slot="head">
+    // Before the first paint, so the commands do not change in front of the reader.
+    try {
+      const manager = localStorage.getItem('kidoku-manager');
+
+      if (manager) {
+        document.documentElement.dataset.manager = manager;
+      }
+    } catch {
+      // Storage can be off. The page then shows the commands for Bun.
+    }
+  </script>
   <details class="group border-b border-line lg:hidden">
     <summary class="flex min-h-13 list-none items-center gap-2 px-4 font-semibold sm:px-8 [&::-webkit-details-marker]:hidden">
       <Down
@@ -58,6 +70,8 @@ const { title, description, headings } = Astro.props;
 
 <script>
   import { copy } from '#lib/copy.ts';
+  import { pickManager } from '#lib/manager.ts';
 
   document.querySelectorAll<HTMLElement>('[data-copy]').forEach(copy);
+  pickManager([...document.querySelectorAll<HTMLElement>('[data-pick]')]);
 </script>

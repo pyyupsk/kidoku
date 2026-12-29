@@ -3,7 +3,7 @@ title: Start a bot
 description: Make a LINE bot and chat with it in your browser, without a LINE account.
 ---
 
-You need [Bun](https://bun.sh) or Node.js. You do not need a LINE account yet, because the sandbox acts as LINE on your computer.
+You need [Bun](https://bun.sh) or [Node.js](https://nodejs.org). You do not need a LINE account yet, because the sandbox acts as LINE on your computer.
 
 ## Create the project
 
@@ -13,8 +13,6 @@ cd my-bot
 bun install
 bun run dev
 ```
-
-With npm, run `npm create kidoku my-bot`, and use `npm` in place of `bun` in the other commands.
 
 ## Send a message
 

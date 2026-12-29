@@ -29,6 +29,7 @@ const NAV =
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <link rel="icon" href={icon.src} type="image/svg+xml" />
+    <slot name="head" />
   </head>
   <body class="bg-white font-sans text-ink antialiased">
     <a

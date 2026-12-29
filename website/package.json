@@ -7,9 +7,9 @@
     "#*": "./src/*"
   },
   "scripts": {
-    "build": "astro build",
+    "build": "astro build --force",
     "dev": "astro dev",
-    "test": "astro build && vitest run",
+    "test": "astro build --force && vitest run",
     "typecheck": "astro sync && tsc -p tsconfig.astro.json --runExternalCode"
   },
   "dependencies": {
