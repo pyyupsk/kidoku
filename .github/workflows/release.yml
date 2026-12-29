@@ -36,6 +36,10 @@ jobs:
       - name: Tag matches all packages
         run: test "v$(jq -r .version packages/*/package.json | sort -u)" = "$GITHUB_REF_NAME"
 
+      # It uses kidoku/card, which can change in any version.
+      - name: '@kidoku/ai asks for this version of kidoku'
+        run: test "^${GITHUB_REF_NAME#v}" = "$(jq -r .peerDependencies.kidoku packages/ai/package.json)"
+
       - run: bun install --frozen-lockfile
       - run: bunx playwright install --only-shell chromium
         working-directory: packages/sandbox

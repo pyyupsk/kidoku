@@ -13,7 +13,8 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint": "oxlint --deny-warnings && markdownlint-cli2",
-    "release": "test -z \"$(git status --short)\" || (echo \"Commit your changes first.\" && exit 1) && bumpp --recursive --all --execute \"bun install\"",
+    "release": "test -z \"$(git status --short)\" || (echo \"Commit your changes first.\" && exit 1) && bumpp --recursive --all --execute \"bun run release:range\"",
+    "release:range": "npm pkg set --prefix packages/ai \"peerDependencies.kidoku=^$(jq -r .version packages/kidoku/package.json)\" && bun install",
     "test": "bun run --filter './packages/*' test",
     "typecheck": "bun run --filter './packages/*' --filter './examples/*' typecheck"
   },

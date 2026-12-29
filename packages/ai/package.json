@@ -64,6 +64,6 @@
   },
   "peerDependencies": {
     "ai": "^7.0.0",
-    "kidoku": ">=0.1.0"
+    "kidoku": "^0.1.0"
   }
 }
