@@ -74,6 +74,8 @@ Select "Edit" to change a card in the page. Select a part in the card or in the 
 
 - Write `{{number}}` in a text to use a value that the card already gets. The file then has `${number}`
 - Write a new name, such as `{{person}}`, to give the card one more value. "Save" adds it to the function as a `string`, and your bot must then give it. If the values of the card have a type with its own name, such as `Props`, or the card is not a function, add the value in the file first
+- "Use it in your bot" has the import and the call of the card. "Copy" takes both. The import is for a file in `src/`, next to `cards/`
+- A new label of a button also changes the text that the button sends, and a new title also changes the text in the chat list. This stops when you give them different words
 - A value that comes from code, such as the data that `action()` makes, shows as "made by code", and you change it in the file
 - If a card has a condition, a loop, a spread or a part from another file, you can only look at it in the page
 - If the file changes while you edit the card, the page shows the new file and does not write over it

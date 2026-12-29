@@ -24,7 +24,7 @@ export function MessageItem({ message, isRead, isFirst, onRender, onTap }: Reado
 
   if (from === 'error') {
     return (
-      <li class="max-w-80 self-center rounded-lg bg-theirs px-3 py-2 text-note wrap-anywhere text-error">
+      <li class="max-w-80 self-center rounded-lg bg-theirs px-3 py-2 text-note wrap-anywhere whitespace-pre-wrap text-error">
         {text}
       </li>
     );

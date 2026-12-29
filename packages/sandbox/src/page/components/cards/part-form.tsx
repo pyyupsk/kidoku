@@ -1,6 +1,6 @@
 import { IconArrowDown, IconArrowUp, IconTrash } from '@tabler/icons-preact';
 
-import { listFields, nameRow } from '#page/parts';
+import { findTwin, listFields, nameRow } from '#page/parts';
 import { type Card, type CardMessage, type Edit, readPart, splitPath } from '#shared/card';
 
 import { AddPart, SMALL_BUTTON } from './add-part';
@@ -19,6 +19,7 @@ export function PartForm({ card, message, path, onEdit, onPick }: Readonly<Props
   const { parent, key } = splitPath(path);
   const siblings = readPart(message, parent);
   const index = Number(key);
+  const given = card.values?.map((value) => `{{${value}}}`).join(', ');
 
   const move = (by: 1 | -1) => {
     onEdit({ type: 'move', path, by });
@@ -41,9 +42,23 @@ export function PartForm({ card, message, path, onEdit, onPick }: Readonly<Props
             field={field}
             value={readPart(message, `${path}/${field.key}`)}
             isLocked={card.locked?.includes(`${path}/${field.key}`) ?? false}
-            onChange={(value) => onEdit({ type: 'set', path: `${path}/${field.key}`, value })}
+            onChange={(value) => {
+              const target = `${path}/${field.key}`;
+              onEdit({
+                type: 'set',
+                path: target,
+                value,
+                also: findTwin(message, target, card.locked),
+              });
+            }}
           />
         ))}
+        {fields.some(({ kind, key: name }) => kind === 'long' || name === 'action/label') && (
+          <p class="text-xs/relaxed text-muted">
+            Write {'{{name}}'} where your bot gives a value.
+            {given && ` This card already gets ${given}.`}
+          </p>
+        )}
         {Array.isArray(siblings) && (
           <div class="flex flex-wrap gap-2 pt-1">
             <button

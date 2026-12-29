@@ -6,6 +6,8 @@ export type Card = {
   // Missing when the file gave an error.
   message?: CardMessage;
   error?: string;
+  // The names of the values that the card gets. Missing when the card is not a function.
+  values?: string[];
   // Changes when the code of the card changes.
   version?: string;
   // Why LINE refuses the card.
@@ -34,8 +36,8 @@ export const NEW_PARTS = {
 export type NewPart = keyof typeof NEW_PARTS;
 
 export type Edit =
-  // Without a value, it removes the property.
-  | { type: 'set'; path: string; value?: string | boolean }
+  // Without a value, it removes the property. `also` is a second place that gets the same value.
+  | { type: 'set'; path: string; value?: string | boolean; also?: string }
   | { type: 'add'; path: string; kind: NewPart }
   // Changes places with the part before or after it.
   | { type: 'move'; path: string; by: 1 | -1 }
@@ -57,6 +59,10 @@ export const listNames = (value: unknown) => [
   ),
 ];
 
+// Text that looks like a value, but its name cannot be a name in code.
+export const findBadNames = (value: unknown) =>
+  (JSON.stringify(value).match(/\{\{[^{}]*\}\}/g) ?? []).filter((text) => !NAME.test(text));
+
 export const readPart = (message: unknown, path: string) =>
   path
     .split('/')
@@ -70,10 +76,18 @@ export function splitPath(path: string) {
   return { parent: path.slice(0, end), key: path.slice(end + 1) };
 }
 
+// One edit for each place.
+export const spreadEdits = (edits: Edit[]) =>
+  edits.flatMap((edit): Edit[] =>
+    edit.type === 'set' && edit.also
+      ? [edit, { type: 'set', path: edit.also, value: edit.value }]
+      : [edit],
+  );
+
 export function applyEdits(message: CardMessage, edits: Edit[]) {
   const edited = structuredClone(message);
 
-  for (const edit of edits) {
+  for (const edit of spreadEdits(edits)) {
     const { parent, key } = splitPath(edit.path);
     const part = readPart(edited, parent);
     const index = Number(key);

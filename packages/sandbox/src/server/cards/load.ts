@@ -21,7 +21,21 @@ const workers: Plugin = {
 };
 
 // Each value that a card asks for is its own name, such as {{total}}.
-const names = new Proxy({}, { get: (_, name) => `{{${String(name)}}}` });
+function createValues() {
+  const asked = new Set<string>();
+  const values = new Proxy(
+    {},
+    {
+      get(_, name) {
+        asked.add(String(name));
+
+        return `{{${String(name)}}}`;
+      },
+    },
+  );
+
+  return { asked, values };
+}
 
 const isCard = (value: unknown): value is CardMessage =>
   isObject(value) && value.type === 'flex' && isObject(value.contents);
@@ -35,8 +49,10 @@ const findProblems = (message: CardMessage) =>
     .map(({ property, message: problem }) => [property, problem].filter(Boolean).join(': ')) ?? [];
 
 function draw(file: string, source: string, name: string, value: unknown): Card | undefined {
+  const { asked, values } = createValues();
+
   try {
-    const made: unknown = typeof value === 'function' ? value(names) : value;
+    const made: unknown = typeof value === 'function' ? value(values) : value;
     const message: unknown = JSON.parse(JSON.stringify(made) ?? 'null');
 
     return isCard(message)
@@ -44,6 +60,7 @@ function draw(file: string, source: string, name: string, value: unknown): Card 
           file,
           name,
           message,
+          ...(typeof value === 'function' && { values: [...asked] }),
           problems: findProblems(message),
           ...readSource(file, source, name, message),
         }

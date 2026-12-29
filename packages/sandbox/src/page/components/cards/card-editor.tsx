@@ -1,19 +1,13 @@
 import { IconArrowBackUp, IconChevronLeft } from '@tabler/icons-preact';
 import { useState } from 'preact/hooks';
 
-import type { Draft } from '#page/hooks/useDrafts';
+import { type Draft, drawDraft } from '#page/hooks/useDrafts';
 import { addEdit } from '#page/parts';
-import {
-  applyEdits,
-  type Card,
-  type CardMessage,
-  type Edit,
-  listNames,
-  readPart,
-  splitPath,
-} from '#shared/card';
+import { type Card, type CardMessage, type Edit, readPart, splitPath } from '#shared/card';
 
 import { CardCanvas } from './card-canvas';
+import { CardStatus } from './card-status';
+import { CardUse } from './card-use';
 import { PartForm } from './part-form';
 import { PartList } from './part-list';
 
@@ -25,29 +19,11 @@ type Props = {
   onClose: () => void;
 };
 
-// What the person must know about the card now. The first one is the most important.
-function readNotice({ readOnly, problems = [] }: Card, isOld: boolean, draft?: Draft) {
-  if (isOld) {
-    return 'The file changed after you started, so the page shows the file.';
-  }
-
-  return (
-    draft?.error ??
-    (readOnly && `You can only look at this card. ${readOnly}`) ??
-    (problems.length > 0 ? `LINE refuses this card. ${problems.join('. ')}` : undefined)
-  );
-}
-
 export function CardEditor({ card, draft, onEdit, onSave, onClose }: Readonly<Props>) {
   const [picked, setPicked] = useState('/contents');
-  const edits = draft?.edits ?? [];
-  const isOld = edits.length > 0 && draft?.version !== card.version;
-  const message = isOld ? card.message : applyEdits(card.message, edits);
+  const { edits, isOld, drawn: message } = drawDraft(card, card.message, draft);
   // An undo can take the picked part away.
   const path = readPart(message, picked) ? picked : '/contents';
-  const notice = readNotice(card, isOld, draft);
-  const given = listNames(card.message);
-  const added = listNames(message).filter((name) => !given.includes(name));
 
   function undo() {
     const last = edits.at(-1);
@@ -97,16 +73,12 @@ export function CardEditor({ card, draft, onEdit, onSave, onClose }: Readonly<Pr
           </button>
         </div>
       </div>
-      <output class="pb-3 text-note wrap-anywhere text-error empty:hidden">{notice}</output>
-      <output class="pb-3 text-note wrap-anywhere text-muted empty:hidden">
-        {added.length > 0 &&
-          `Save adds ${added.join(', ')} to ${card.name}. Your bot must then give it, such as ${card.name}({ ${added.join(', ')} }).`}
-      </output>
+      <CardStatus card={card} message={message} draft={draft} isOld={isOld} />
       <div class="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
         <CardCanvas message={message} path={path} onPick={setPicked} />
         <div class="grid min-h-0 flex-1 content-start gap-6 overflow-y-auto overscroll-contain lg:contents">
           <PartForm
-            card={isOld ? { ...card, readOnly: notice } : card}
+            card={isOld ? { ...card, readOnly: 'The file changed.' } : card}
             message={message}
             path={path}
             onEdit={(edit) => onEdit(addEdit(edits, edit))}
@@ -114,6 +86,9 @@ export function CardEditor({ card, draft, onEdit, onSave, onClose }: Readonly<Pr
           />
           <PartList message={message} path={path} onPick={setPicked} />
         </div>
+      </div>
+      <div class="pt-3">
+        <CardUse card={card} message={message} />
       </div>
     </section>
   );

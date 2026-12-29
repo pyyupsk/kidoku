@@ -82,3 +82,15 @@ export async function sendWebhook(url: URL, secret: string, webhook: object) {
     body,
   });
 }
+
+const CRASH = 'const error = ';
+
+// Vite answers with a page when the code of the bot does not run. The page has the error as JSON.
+export function readCrash(body: string) {
+  const line = body
+    .split('\n')
+    .map((text) => text.trim())
+    .find((text) => text.startsWith(`${CRASH}{`));
+
+  return line && (JSON.parse(line.slice(CRASH.length)) as { message: string }).message;
+}

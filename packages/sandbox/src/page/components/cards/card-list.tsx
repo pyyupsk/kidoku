@@ -1,5 +1,5 @@
 import { FlexCard, isCarousel } from '#components/chat/flex-card';
-import { type Draft, nameCard } from '#page/hooks/useDrafts';
+import { type Draft, drawDraft, nameCard } from '#page/hooks/useDrafts';
 import type { Card } from '#shared/card';
 
 import { NewCard } from './new-card';
@@ -31,13 +31,20 @@ export function CardList({ cards, drafts, onOpen }: Readonly<Props>) {
       <div class="flex flex-wrap items-start gap-6">
         {cards?.map((card) => {
           const { file, name, message, error, readOnly, problems = [] } = card;
-          const isUnsaved = Boolean(drafts[nameCard(card)]?.edits.length);
+          const draft = drafts[nameCard(card)];
+          const isUnsaved = Boolean(draft?.edits.length);
+          const drawn = message && drawDraft(card, message, draft).drawn;
 
           return (
             <figure key={nameCard(card)} class="w-full min-w-0 sm:w-83" aria-label={name}>
               <figcaption class="flex min-h-11 flex-wrap items-center gap-x-2 pb-2 lg:min-h-10">
                 <span class="font-semibold wrap-anywhere">{name}</span>
                 {name !== file && <span class="text-xs text-muted">{file}</span>}
+                {isUnsaved && (
+                  <span class="rounded-full bg-pick px-2 py-0.5 text-xs font-medium">
+                    Not saved
+                  </span>
+                )}
                 {message && (
                   <button
                     type="button"
@@ -49,22 +56,20 @@ export function CardList({ cards, drafts, onOpen }: Readonly<Props>) {
                   </button>
                 )}
               </figcaption>
-              {message ? (
+              {drawn ? (
                 <div
-                  class={`${isCarousel(message.contents) ? '' : 'px-4'} flex justify-center overflow-hidden rounded-2xl bg-sky py-4 scheme-light`}
+                  class={`${isCarousel(drawn.contents) ? '' : 'px-4'} flex justify-center overflow-hidden rounded-2xl bg-sky py-4 scheme-light`}
                 >
-                  <FlexCard card={message.contents} label={message.altText} />
+                  <FlexCard card={drawn.contents} label={drawn.altText} />
                 </div>
               ) : (
                 <pre class="overflow-x-auto rounded-2xl bg-soft p-4 text-xs text-error">
                   {error}
                 </pre>
               )}
-              {(isUnsaved || problems.length > 0) && (
+              {!isUnsaved && problems.length > 0 && (
                 <p class="pt-2 text-note wrap-anywhere text-error">
-                  {isUnsaved
-                    ? 'Your edits are not saved.'
-                    : `LINE refuses this card. ${problems[0]}`}
+                  LINE refuses this card. {problems[0]}
                 </p>
               )}
             </figure>

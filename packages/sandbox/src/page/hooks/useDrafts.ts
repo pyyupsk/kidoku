@@ -1,11 +1,19 @@
 import { useEffect, useState } from 'preact/hooks';
 
 import { saveCard } from '#page/send';
-import type { Card, Edit } from '#shared/card';
+import { applyEdits, type Card, type CardMessage, type Edit } from '#shared/card';
 
-export type Draft = { version?: string; edits: Edit[]; error?: string };
+export type Draft = { version?: string; edits: Edit[]; error?: string; isSaved?: boolean };
 
 export const nameCard = ({ file, name }: Card) => `${file}/${name}`;
+
+// The card with its edits, or the card of the file when the file changed after the first edit.
+export function drawDraft(card: Card, message: CardMessage, draft?: Draft) {
+  const edits = draft?.edits ?? [];
+  const isOld = edits.length > 0 && draft?.version !== card.version;
+
+  return { edits, isOld, drawn: isOld ? message : applyEdits(message, edits) };
+}
 
 // The edits that are not in the files yet. They stay while the page shows a chat.
 export function useDrafts(onSave: (card: Card) => void) {
@@ -38,7 +46,7 @@ export function useDrafts(onSave: (card: Card) => void) {
         const isLonger = edits[sent.length - 1] !== sent.at(-1);
         const rest = edits.slice(isLonger ? sent.length - 1 : sent.length);
 
-        return { ...all, [name]: { version: saved.version, edits: rest } };
+        return { ...all, [name]: { version: saved.version, edits: rest, isSaved: true } };
       });
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);

@@ -339,15 +339,29 @@ it('creates a card, adds parts and a new value, and saves them', async () => {
     const click = (label: string) => editor.getByRole('button', { name: label }).click();
     await click('Add button');
     expect(await editor.getByLabel('Label').inputValue()).toBe('Button');
+    await editor.getByLabel('Label').fill('');
+    await editor.getByLabel('Label').fill('Track it');
+    expect(await editor.getByLabel('Sends').inputValue()).toBe('Track it');
+    await editor.getByLabel('Sends').fill('track');
+    await editor.getByLabel('Label').fill('Track');
+    expect(await editor.getByLabel('Sends').inputValue()).toBe('track');
     await click('Add text');
     await editor.getByLabel('Text', { exact: true }).fill('For {{person}}');
+    await editor.getByText('Save also adds person').waitFor();
     await editor.getByText('madeCard({ person })').waitFor();
     await click('Save');
+    await editor.getByText('Saved in cards/made.ts.').waitFor();
+    await editor.getByText('madeCard({ person })').waitFor();
+    await editor.getByText('This card already gets {{person}}.').waitFor();
+    await editor.getByLabel('Text', { exact: true }).fill('{{first name}}');
+    await editor.getByText('{{first name}} is only text').waitFor();
 
     await vi.waitFor(async () => {
       const code = await readFile(file, 'utf8');
       expect(code).toContain('({ person }: { person: string }): FlexMessage');
-      expect(code.indexOf("label: 'Button'")).toBeLessThan(code.indexOf('`For ${person}`'));
+      expect(code.indexOf("label: 'Track', text: 'track'")).toBeLessThan(
+        code.indexOf('`For ${person}`'),
+      );
     });
   } finally {
     await rm(file, { force: true });
@@ -428,7 +442,9 @@ it('keeps the edits of a card while the page shows a chat', async () => {
     await field('Text').fill('later');
     await person(/Customer/).click();
     await page.getByRole('button', { name: 'Cards' }).click();
-    await page.getByText('Your edits are not saved.').waitFor();
+    const item = page.getByRole('figure', { name: 'editCard' });
+    await item.getByText('Not saved').waitFor();
+    await item.getByText('later').waitFor();
     await page.getByRole('button', { name: 'Edit editCard' }).click();
 
     await card.getByText('later').waitFor();

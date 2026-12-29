@@ -21,6 +21,7 @@ it('shows each value of a card as its name, and keeps the actions of kidoku', as
   expect(card).toMatchObject({
     file: 'order.ts',
     message: { altText: 'Order {{number}}' },
+    values: ['number', 'total'],
     locked: ['/contents/footer/contents/0/action/data'],
     problems: [],
   });
@@ -114,6 +115,16 @@ it('creates a card that the page can edit, and never writes over a file', async 
   await expect(createCard(config, '../index')).rejects.toThrow('letters');
   await expect(createCard(config, '')).rejects.toThrow('letters');
   await rm(root, { recursive: true });
+});
+
+it('changes the text in the chat list together with the title', async () => {
+  const { config, request, read, remove } = await copyBot();
+  const edit = { type: 'set', path: TEXT, value: 'Hi', also: '/altText' } as const;
+  await saveCard(config, { ...request, edits: [edit] });
+
+  expect(await read()).toContain("altText: 'Hi'");
+  expect(await read()).toContain("text: 'Hi'");
+  await remove();
 });
 
 it('says why LINE refuses a card, but not for a value that has only its name', async () => {

@@ -1,6 +1,6 @@
 import type { ESTree } from 'vite';
 
-import { type Edit, NAME, NEW_PARTS, splitPath } from '#shared/card';
+import { type Edit, NAME, NEW_PARTS, splitPath, spreadEdits } from '#shared/card';
 
 import { findComma, insertAfter, replace, type Span } from './insert';
 import {
@@ -225,5 +225,8 @@ export function editSource(
 ) {
   const ready = values.reduce((text, value) => addValue(file, text, name, value), source);
 
-  return edits.reduce((text, edit) => editOnce(text, parseCard(file, text, name), edit), ready);
+  return spreadEdits(edits).reduce(
+    (text, edit) => editOnce(text, parseCard(file, text, name), edit),
+    ready,
+  );
 }

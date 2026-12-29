@@ -182,10 +182,26 @@ export function listRows(message: CardMessage, path = '', depth = 0): Row[] {
   ];
 }
 
+// Another text that has the same words, such as what a button sends. It changes together with this one.
+export function findTwin(message: CardMessage, path: string, locked: string[] = []) {
+  const { parent, key } = splitPath(path);
+  const value = readPart(message, path);
+  const isText = key === 'text' && readType(message, parent)?.type === 'text';
+  const twins = [
+    ...(key === 'label' ? [`${parent}/text`, `${parent}/displayText`] : []),
+    ...(isText ? ['/altText'] : []),
+  ];
+
+  return twins.find((twin) => value && readPart(message, twin) === value && !locked.includes(twin));
+}
+
 // Letters that someone types one after the other are one edit, so Undo takes the whole word.
 export function addEdit(edits: Edit[], edit: Edit) {
   const last = edits.at(-1);
   const isSame = last?.type === 'set' && edit.type === 'set' && last.path === edit.path;
 
-  return [...(isSame ? edits.slice(0, -1) : edits), edit];
+  // A text can be empty for a moment, and then it has no twin.
+  const also = isSame ? { also: last.also } : {};
+
+  return [...(isSame ? edits.slice(0, -1) : edits), { ...edit, ...also }];
 }

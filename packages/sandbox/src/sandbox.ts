@@ -11,7 +11,7 @@ import { saveCard, type SaveRequest } from '#server/cards/save';
 import { createChats } from '#server/chats';
 import { readJson, sendJson } from '#server/http';
 import { createHook, startLine } from '#server/line';
-import { createEvent, readSecret, sendWebhook } from '#server/webhook';
+import { createEvent, readCrash, readSecret, sendWebhook } from '#server/webhook';
 import { type Action, type Content, readTap } from '#shared/message';
 import { isProblem } from '#shared/problem';
 
@@ -133,12 +133,16 @@ export function sandbox({ webhook = '/webhook' }: { webhook?: string } = {}): Pl
         const response = await sendWebhook(url, secret, request);
         const { status } = response;
         // oxlint-disable-next-line no-await-in-loop -- it belongs to the request above
-        chats.addCall({ ...call, status, response: (await response.text()).slice(0, 5000) });
+        const body = await response.text();
+        const crash = readCrash(body);
+        chats.addCall({ ...call, status, response: (crash ?? body).slice(0, 5000) });
 
         if (status !== 200) {
           fail(
             chat,
-            `${webhook} answered ${status}. LINE needs 200. Read the log of your Worker, or set the path in sandbox().`,
+            crash
+              ? `Your bot did not start, because its code has an error.\n\n${crash}`
+              : `${webhook} answered ${status}. LINE needs 200. Read the log of your Worker, or set the path in sandbox().`,
           );
         }
       } catch (error) {
