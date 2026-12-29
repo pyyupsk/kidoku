@@ -117,6 +117,26 @@
     }
   }
 
+  .chat-frame {
+    padding: --spacing(6) --spacing(5);
+    border-radius: var(--radius-2xl);
+    background: var(--color-sky);
+  }
+
+  /* A chat belongs to the code above it. */
+  .prose > .code-frame + .chat-frame {
+    margin-top: --spacing(2);
+  }
+
+  .prose .chat-frame ul {
+    padding-left: 0;
+    list-style: none;
+  }
+
+  .prose .chat-frame li {
+    margin-top: 0;
+  }
+
   .code-bar,
   .manager-picker {
     display: flex;

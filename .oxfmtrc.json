@@ -14,6 +14,10 @@
   },
   "overrides": [
     {
+      "files": ["website/src/content/**"],
+      "options": { "printWidth": 76 }
+    },
+    {
       "files": ["website/**"],
       "options": {
         "sortTailwindcss": {

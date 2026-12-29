@@ -111,6 +111,23 @@ it('shows the commands of the package manager that a person picks, on every page
   await page.close();
 });
 
+it.each(['/docs/routes/', '/docs/answers/', '/docs/existing/'])(
+  'shows each line of the code in %s without scrolling',
+  async (path) => {
+    const page = await open(path, { viewport: { width: 1440, height: 900 } });
+    const wide = await page
+      .locator('.code-frame pre:visible')
+      .evaluateAll((blocks) =>
+        blocks
+          .filter((block) => block.scrollWidth > block.clientWidth)
+          .map((block) => block.textContent),
+      );
+
+    expect(wide).toEqual([]);
+    await page.close();
+  },
+);
+
 it('marks the section that a person reads', async () => {
   const page = await open('/docs/', { viewport: { width: 1440, height: 900 } });
   const contents = page.getByRole('navigation', { name: 'On this page' });

@@ -16,7 +16,14 @@ bun run dev
 
 ## Send a message
 
-Open the URL that the terminal shows after "Sandbox". Write `ping` in the chat, and the bot answers `pong`. Then write `order tea` to get a card with two buttons, and select one of them.
+Open the URL that the terminal shows after "Sandbox", and write `ping` in the chat:
+
+```text chat
+customer: ping
+bot: pong
+```
+
+Then write `order tea` to get a card with two buttons, and select one of them.
 
 The list "What happened" shows each message that your bot got, and the calls that it made to LINE for it.
 

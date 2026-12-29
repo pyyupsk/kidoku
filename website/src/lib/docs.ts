@@ -1,7 +1,10 @@
 import { getEntry } from 'astro:content';
 
 // The order of the menu, and of "Next" at the end of each page.
-const GROUPS = [{ title: 'Start', ids: ['index', 'online', 'existing'] }];
+const GROUPS = [
+  { title: 'Start', ids: ['index', 'online', 'existing'] },
+  { title: 'Build', ids: ['routes', 'answers'] },
+];
 
 async function readPage(id: string) {
   const entry = await getEntry('docs', id);

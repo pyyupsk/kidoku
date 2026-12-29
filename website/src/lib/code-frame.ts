@@ -1,5 +1,6 @@
 import type { ShikiConfig } from 'astro';
 
+import { drawChat } from '#lib/chat.ts';
 import { MANAGERS, writeFor } from '#utils/manager.ts';
 
 type Transformer = NonNullable<ShikiConfig['transformers']>[number];
@@ -33,6 +34,12 @@ export const codeFrame: Transformer = {
   ...lines,
   name: 'code-frame',
   root(root) {
+    if (this.options.meta?.['__raw'] === 'chat') {
+      root.children = [{ type: 'raw', value: drawChat(this.source) } as never]; // Astro writes it as it is
+
+      return;
+    }
+
     const title = /title="([^"]+)"/.exec(this.options.meta?.['__raw'] ?? '')?.[1];
     const isCommand = !title && this.options.lang === 'sh' && /^bun /m.test(this.source);
 
