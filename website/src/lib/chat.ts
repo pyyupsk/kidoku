@@ -84,5 +84,5 @@ export function drawChat(source: string) {
     return draw(text);
   });
 
-  return `<div class="chat-frame" data-pagefind-ignore role="group" aria-label="Chat"><div class="mx-auto flex max-w-sm flex-col gap-2">${messages.join('')}</div></div>`;
+  return `<div class="chat-frame" data-pagefind-ignore role="group" aria-label="Chat"><div class="chat-lines mx-auto flex max-w-sm flex-col gap-2">${messages.join('')}</div></div>`;
 }

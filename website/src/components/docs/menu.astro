@@ -13,7 +13,10 @@ const groups = await readMenu();
           <a
             href={page.href}
             aria-current={page.href === Astro.url.pathname ? 'page' : undefined}
-            class="flex min-h-11 items-center rounded-xl px-3 font-medium outline-offset-[-3px] transition-colors hover:bg-paper aria-[current=page]:bg-sky/30 aria-[current=page]:font-semibold lg:min-h-9"
+            class:list={[
+              'flex min-h-11 items-center rounded-xl px-3 font-medium outline-offset-[-3px] transition-colors hover:bg-paper active:bg-line lg:min-h-9',
+              page.href === Astro.url.pathname && 'menu-mark font-semibold',
+            ]}
           >
             {page.title}
           </a>

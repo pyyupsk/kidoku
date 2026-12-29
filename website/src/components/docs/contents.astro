@@ -7,14 +7,14 @@ interface Props {
 ---
 
 <h2 class="text-sm text-muted">On this page</h2>
-<ul data-contents class="mt-2">
+<ul data-contents class="contents-list mt-3">
   {Astro.props.headings
     .filter(({ depth }) => depth === 2)
     .map(({ slug, text }) => (
       <li>
         <a
           href={`#${slug}`}
-          class="block py-1.5 text-pretty text-muted transition-colors hover:text-ink aria-current:font-semibold aria-current:text-ink"
+          class="block py-1.5 pl-4 text-pretty text-muted transition-colors hover:text-ink aria-current:text-ink"
         >
           {text}
         </a>

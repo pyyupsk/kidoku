@@ -41,7 +41,7 @@ const { id, markdown, title, description, headings } = Astro.props;
   <div class="mx-auto flex max-w-7xl gap-12 px-4 sm:px-8">
     <nav
       aria-label="Docs"
-      class="sticky top-16 -mr-6 -ml-3 hidden h-(--height-side) w-62 shrink-0 scrollbar-gutter-stable flex-col gap-6 overflow-y-auto overscroll-contain py-10 pr-3 lg:flex"
+      class="side-menu sticky top-16 -mr-6 -ml-3 hidden h-(--height-side) w-62 shrink-0 scrollbar-gutter-stable flex-col gap-6 overflow-y-auto overscroll-contain py-10 pr-3 lg:flex"
     >
       <Menu />
     </nav>
@@ -94,7 +94,9 @@ const { id, markdown, title, description, headings } = Astro.props;
 <script>
   import { copy } from '#lib/copy.ts';
   import { pickManager } from '#lib/manager.ts';
+  import { playChat } from '#lib/seen.ts';
 
   document.querySelectorAll<HTMLElement>('[data-copy]').forEach(copy);
+  document.querySelectorAll<HTMLElement>('.chat-lines').forEach(playChat);
   pickManager([...document.querySelectorAll<HTMLElement>('[data-pick]')]);
 </script>

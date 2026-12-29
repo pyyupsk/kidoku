@@ -1,0 +1,157 @@
+/* The motion of the docs. Each part shows where something came from, or where the reader is now. */
+@layer components {
+  /* The page that is open. It has its own name, so it slides to the next one. */
+  .menu-mark {
+    isolation: isolate;
+    position: relative;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: var(--radius-xl);
+      background: color-mix(in srgb, var(--color-sky) 30%, transparent);
+    }
+  }
+
+  .side-menu .menu-mark::before {
+    view-transition-name: menu-mark;
+  }
+
+  .top-bar {
+    view-transition-name: top-bar; /* above the mark, which can come from outside the menu */
+  }
+
+  /* The section that a person reads. */
+  .contents-list {
+    position: relative;
+    box-shadow: inset 1px 0 var(--color-line);
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 2px;
+      height: var(--mark-height, 0);
+      translate: 0 var(--mark-top, 0);
+      background: var(--color-ink);
+      transition:
+        translate 250ms var(--ease-out),
+        height 250ms var(--ease-out);
+    }
+  }
+
+  .pop {
+    opacity: 0;
+    transition:
+      opacity 140ms var(--ease-out),
+      scale 140ms var(--ease-out),
+      translate 140ms var(--ease-out),
+      overlay 140ms allow-discrete,
+      display 140ms allow-discrete;
+
+    &::backdrop {
+      opacity: 0;
+      transition:
+        opacity 140ms var(--ease-out),
+        overlay 140ms allow-discrete,
+        display 140ms allow-discrete;
+    }
+
+    &:is(:popover-open, [open]),
+    &:is(:popover-open, [open])::backdrop {
+      opacity: 1;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .pop {
+      translate: 0 --spacing(-2);
+      scale: 0.98;
+      transform-origin: top left;
+
+      &:is(:popover-open, [open]) {
+        translate: none;
+        scale: none;
+
+        @starting-style {
+          translate: 0 --spacing(-2);
+          scale: 0.98;
+        }
+      }
+    }
+
+    /* The section that a link opened. It waits for the scroll. */
+    .prose :is(h2, h3):target {
+      border-radius: --spacing(1);
+      animation: find 1800ms ease-in-out;
+    }
+
+    .code-frame [data-copied]::after {
+      animation: pop 200ms var(--ease-out);
+    }
+
+    .code-frame button:active {
+      scale: 0.94;
+    }
+  }
+}
+
+/* The first message shows at once, so no chat is empty. The others arrive one by one. */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .chat-lines > * + * {
+    transform-origin: bottom left;
+    transition:
+      opacity 280ms calc(var(--turn, 0) * 420ms) var(--ease-out),
+      scale 280ms calc(var(--turn, 0) * 420ms) var(--ease-out),
+      translate 280ms calc(var(--turn, 0) * 420ms) var(--ease-out);
+  }
+
+  .chat-lines > .self-end {
+    transform-origin: bottom right;
+  }
+
+  .chat-lines > .self-center {
+    transform-origin: bottom;
+  }
+
+  .chat-lines:not([data-played]) > * + * {
+    opacity: 0;
+    translate: 0 --spacing(2);
+    scale: 0.94;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contents-list::before {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(menu-mark) {
+    animation-duration: 260ms;
+    animation-timing-function: var(--ease-out);
+  }
+}
+
+@keyframes find {
+  0%,
+  45% {
+    background: color-mix(in srgb, var(--color-sky) 35%, transparent);
+    box-shadow: 0 0 0 --spacing(1.5) color-mix(in srgb, var(--color-sky) 35%, transparent);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}

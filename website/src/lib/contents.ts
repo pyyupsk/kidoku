@@ -1,25 +1,34 @@
+const LINE = 0.35; // people read in the upper part of the screen
+
 /** Marks the link of the section that a person reads. */
 export function markSection(list: HTMLElement) {
-  const links = [...list.querySelectorAll('a')];
+  const sections = [...list.querySelectorAll('a')].flatMap((link) => {
+    const heading = document.querySelector(link.hash);
 
-  const observer = new IntersectionObserver(
-    (entries) => {
-      const seen = entries.find(({ isIntersecting }) => isIntersecting);
+    return heading ? [{ link, heading }] : [];
+  });
+  let current: HTMLAnchorElement | undefined;
 
-      if (seen) {
-        links.forEach((link) => {
-          link.ariaCurrent = link.hash === `#${seen.target.id}` ? 'true' : null;
-        });
-      }
-    },
-    { rootMargin: '-64px 0px -65% 0px' },
-  );
+  const mark = () => {
+    const left = document.documentElement.scrollHeight - innerHeight - scrollY;
+    // The line goes down near the end, or a short last section never reaches it.
+    const line = Math.max(LINE * innerHeight, innerHeight - left);
+    const next = sections.findLast(
+      ({ heading }) => heading.getBoundingClientRect().top <= line,
+    )?.link;
 
-  for (const { hash } of links) {
-    const heading = document.querySelector(hash);
-
-    if (heading) {
-      observer.observe(heading);
+    if (next === current) {
+      return;
     }
-  }
+
+    current?.removeAttribute('aria-current');
+    next?.setAttribute('aria-current', 'true');
+    list.style.setProperty('--mark-top', `${next?.offsetTop ?? 0}px`);
+    list.style.setProperty('--mark-height', `${next?.offsetHeight ?? 0}px`);
+    current = next;
+  };
+
+  addEventListener('scroll', mark, { passive: true });
+  addEventListener('resize', mark);
+  mark();
 }

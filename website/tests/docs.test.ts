@@ -115,7 +115,7 @@ it('opens an AI with the address of the page', async () => {
   expect(await readText('Cursor', 'text')).toContain(`${origin}/llms.txt lists all pages.`);
 
   await page.keyboard.press('Escape');
-  expect(await page.getByRole('link', { name: 'ChatGPT' }).isVisible()).toBe(false);
+  await expect.poll(() => page.getByRole('link', { name: 'ChatGPT' }).isVisible()).toBe(false);
   await page.close();
 });
 
@@ -184,6 +184,47 @@ it('marks the section that a person reads', async () => {
     .poll(() => contents.locator('[aria-current]').allInnerTexts())
     .toEqual(['Change an answer']);
   await page.close();
+});
+
+it('marks the right section after a jump, and the last one at the end', async () => {
+  const page = await open('/docs/staff/', { viewport: { width: 1440, height: 900 } });
+  const marked = page.getByRole('navigation', { name: 'On this page' }).locator('[aria-current]');
+  const jump = (id: string, by: number) =>
+    page.evaluate(
+      ([target, extra]) => {
+        const top = document.getElementById(String(target))?.getBoundingClientRect().top ?? 0;
+        scrollBy({ top: top + Number(extra), behavior: 'instant' });
+      },
+      [id, by],
+    );
+
+  expect(await marked.count()).toBe(0);
+  await jump('design-the-card-yourself', 5000);
+  await expect.poll(() => marked.allInnerTexts()).toEqual(['Design the card yourself']);
+  await jump('hand-a-chat-over-to-a-person', -500);
+  await expect.poll(() => marked.allInnerTexts()).toEqual(['Send a message to the group']);
+  await page.close();
+});
+
+it('lets the messages of a chat arrive when a person sees it', async () => {
+  const page = await open('/docs/memory/', { viewport: { width: 1440, height: 700 } });
+  const last = page.locator('.chat-lines').first().locator('> *').last();
+  const readOpacity = () => last.evaluate((node) => getComputedStyle(node).opacity);
+
+  expect(await readOpacity()).toBe('0');
+  await last.evaluate((node) => {
+    node.scrollIntoView({ block: 'center' });
+  });
+  await expect.poll(readOpacity, { timeout: 5000 }).toBe('1');
+  await page.close();
+
+  const still = await open('/docs/memory/', { reducedMotion: 'reduce' });
+  const hidden = await still
+    .locator('.chat-lines > *')
+    .evaluateAll((all) => all.filter((node) => getComputedStyle(node).opacity !== '1').length);
+
+  expect(hidden).toBe(0);
+  await still.close();
 });
 
 it.each([1440, 1024, 390, 320])('fits a screen of %i px', async (width) => {
@@ -281,7 +322,7 @@ it('says when the search finds nothing, and gives the focus back', async () => {
     .poll(() => dialog.getByRole('status').textContent())
     .toBe('Nothing has "xylophone". Try another word.');
   await page.keyboard.press('Escape');
-  expect(await dialog.isVisible()).toBe(false);
+  await expect.poll(() => dialog.isVisible()).toBe(false);
   expect(await button.evaluate((node) => node === document.activeElement)).toBe(true);
   await page.close();
 });

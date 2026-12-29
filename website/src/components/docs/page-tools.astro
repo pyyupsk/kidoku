@@ -45,24 +45,36 @@ const FILES = [
 ];
 
 const TOOL =
-  'inline-flex min-h-11 items-center gap-2 rounded-full bg-paper px-4 font-medium text-ink transition-colors hover:bg-line';
+  'inline-flex min-h-11 items-center gap-2 rounded-full bg-paper px-4 font-medium text-ink transition duration-150 ease-out hover:bg-line motion-safe:active:scale-97';
+const SWAP =
+  'col-start-1 row-start-1 size-5 transition duration-200 ease-out motion-reduce:transition-opacity';
 const TITLE = 'px-3 text-sm text-muted';
 const LINK =
   'flex min-h-11 items-center gap-3 rounded-xl px-3 font-medium outline-offset-[-3px] transition-colors hover:bg-paper';
 ---
 
-<div data-pagefind-ignore class="mt-6 flex flex-wrap gap-2">
+<div data-pagefind-ignore class="group/tools mt-6 flex flex-wrap gap-2">
   <button type="button" data-copy={markdown} class:list={[TOOL, 'group noscript:hidden']}>
-    <Copy class="size-5 group-data-copied:hidden" aria-hidden="true" />
-    <Check class="hidden size-5 group-data-copied:block" aria-hidden="true" />
+    <span class="grid" aria-hidden="true">
+      <Copy class:list={[SWAP, 'group-data-copied:scale-50 group-data-copied:opacity-0']} />
+      <Check
+        class:list={[
+          SWAP,
+          'scale-50 opacity-0 group-data-copied:scale-100 group-data-copied:opacity-100',
+        ]}
+      />
+    </span>
     Copy page for AI
   </button>
   <output class="sr-only"></output>
   <button type="button" popovertarget="page-menu" class={TOOL}>
     Use with AI
-    <Down class="size-5" aria-hidden="true" />
+    <Down
+      class="size-5 transition-transform duration-200 ease-out group-has-[:popover-open]/tools:rotate-180"
+      aria-hidden="true"
+    />
   </button>
-  <div id="page-menu" popover data-page={id} class="page-menu">
+  <div id="page-menu" popover data-page={id} class="page-menu pop">
     {ASK.map(({ title, agents }) => (
       <div class="mb-3 noscript:hidden">
         <h2 class={TITLE}>{title}</h2>

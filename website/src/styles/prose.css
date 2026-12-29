@@ -195,7 +195,8 @@
     font-weight: 600;
     transition:
       background-color 150ms var(--ease-out),
-      color 150ms var(--ease-out);
+      color 150ms var(--ease-out),
+      scale 150ms var(--ease-out);
 
     &:hover,
     &[data-copied] {
@@ -205,7 +206,10 @@
   }
 
   .code-frame [data-copy] {
+    min-width: --spacing(20); /* the same for both words */
+
     &::after {
+      display: inline-block;
       content: 'Copy';
     }
 

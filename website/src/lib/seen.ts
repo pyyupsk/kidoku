@@ -33,3 +33,18 @@ export function playSeen(part: HTMLElement) {
     margin: '0px 0px -30% 0px',
   });
 }
+
+/** Lets the messages of a chat arrive one by one, once, so nothing moves when a reader comes back. */
+export function playChat(lines: HTMLElement) {
+  const messages = [...lines.children] as HTMLElement[];
+
+  messages.forEach((message, index) => message.style.setProperty('--turn', String(index)));
+
+  // Half of a long chat never fits on a low screen, but its second message does.
+  watchSeen(messages[1] ?? lines, {
+    onSee: () => {
+      lines.dataset['played'] = '';
+    },
+    margin: '0px 0px -15% 0px',
+  });
+}
