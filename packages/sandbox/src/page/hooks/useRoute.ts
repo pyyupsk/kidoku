@@ -26,6 +26,7 @@ export function useRoute() {
   useEffect(() => {
     const handleChange = () => setRoute(readRoute(location.hash));
     window.addEventListener('hashchange', handleChange);
+    handleChange(); // the address can change between the first draw and this effect
 
     return () => window.removeEventListener('hashchange', handleChange);
   }, []);
