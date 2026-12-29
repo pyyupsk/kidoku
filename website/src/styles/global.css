@@ -223,6 +223,22 @@
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  /* The bar and the menu are the same on both pages, so only the text seems to change. */
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-group(root) {
+    animation-duration: 140ms;
+  }
+
+  /* Only for "On this page". A link to a section of another page opens there at once. */
+  :root:has([data-contents]:hover, [data-contents] :focus-visible) {
+    scroll-behavior: smooth;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-at],
   [data-eye] {

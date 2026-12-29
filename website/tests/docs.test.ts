@@ -215,6 +215,46 @@ it('shows the open page in the menu on a low screen', async () => {
   await page.close();
 });
 
+it.each([
+  ['in the middle of a page', 0.5],
+  ['at the end of a page', 1],
+])('keeps the menu in place after a click %s', async (_, part) => {
+  const page = await open('/docs/routes/', { viewport: { width: 1440, height: 640 } });
+  const link = page
+    .getByRole('navigation', { name: 'Docs' })
+    .getByRole('link', { name: 'Do work once' });
+
+  await link.scrollIntoViewIfNeeded();
+  await page.evaluate((share) => {
+    scrollTo(0, document.documentElement.scrollHeight * share);
+  }, part);
+  const readTop = () => link.evaluate((node) => Math.round(node.getBoundingClientRect().top));
+  const before = await readTop();
+  await link.click();
+  await page.waitForURL('**/docs/steps/');
+
+  expect(await readTop()).toBe(before);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.close();
+});
+
+it('stays where it is when the focus goes to the bar', async () => {
+  const page = await open('/docs/routes/');
+
+  await page.evaluate(() => {
+    scrollTo(0, 900);
+  });
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+
+  expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toContain(
+    'Search',
+  );
+  expect(await page.evaluate(() => scrollY)).toBe(900);
+  await page.close();
+});
+
 it('finds a section, and opens it with the keyboard', async () => {
   const page = await open();
   const dialog = page.getByRole('dialog', { name: 'Search the docs' });
@@ -252,7 +292,12 @@ it('opens the menu on a phone', async () => {
   const link = menu.getByRole('link', { name: 'Put it online' });
 
   expect(await menu.isVisible()).toBe(false);
-  await page.getByText('All pages', { exact: true }).click();
+  await page.evaluate(() => {
+    scrollTo(0, 900);
+  });
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect.poll(() => menu.locator('[aria-current]').isVisible()).toBe(true);
+  expect(await page.evaluate(() => scrollY)).toBe(900);
   await link.click();
   await page.waitForURL('**/docs/online/');
   await page.close();

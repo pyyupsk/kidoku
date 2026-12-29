@@ -1,0 +1,26 @@
+---
+import { LINKS } from '#lib/links.ts';
+
+const NOTES = [
+  { name: 'MIT License', href: LINKS.license },
+  { name: 'Releases', href: LINKS.releases },
+  { name: 'npm', href: LINKS.npm },
+  { name: 'Docs for AI agents', href: LINKS.llms },
+];
+---
+
+<footer class="mt-16 flex flex-wrap items-center justify-between gap-x-10 border-t border-line pt-4 text-sm text-muted">
+  <ul class="flex flex-wrap gap-x-6">
+    {NOTES.map(({ name, href }) => (
+      <li>
+        <a
+          href={href}
+          class="inline-flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline"
+        >
+          {name}
+        </a>
+      </li>
+    ))}
+  </ul>
+  <p class="py-3">Not affiliated with LINE or Cloudflare.</p>
+</footer>

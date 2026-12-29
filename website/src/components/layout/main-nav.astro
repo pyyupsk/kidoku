@@ -1,0 +1,20 @@
+---
+import GitHub from '@tabler/icons/outline/brand-github.svg';
+
+import { LINKS } from '#lib/links.ts';
+
+const LINK =
+  'flex h-11 items-center justify-center rounded-full transition-colors hover:bg-white/30 active:bg-white/45';
+---
+
+<nav aria-label="Main" class="-mr-2.5 flex text-base font-semibold text-ink">
+  <a href={LINKS.docs} class:list={[LINK, 'px-3']}>
+    Docs
+  </a>
+  <a href={LINKS.examples} class:list={[LINK, 'px-3']}>
+    Examples
+  </a>
+  <a href={LINKS.repo} class:list={[LINK, 'w-11']} aria-label="GitHub">
+    <GitHub class="size-6" aria-hidden="true" />
+  </a>
+</nav>

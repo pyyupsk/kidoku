@@ -1,13 +1,13 @@
 ---
-import Down from '@tabler/icons/outline/chevron-down.svg';
 import type { MarkdownHeading } from 'astro';
 
 import Contents from '#components/docs/contents.astro';
+import EndNote from '#components/docs/end-note.astro';
 import Menu from '#components/docs/menu.astro';
 import PageTools from '#components/docs/page-tools.astro';
 import Pager from '#components/docs/pager.astro';
-import SearchButton from '#components/docs/search-button.astro';
 import Search from '#components/docs/search.astro';
+import TopBar from '#components/docs/top-bar.astro';
 import Page from '#layouts/page.astro';
 
 interface Props {
@@ -36,41 +36,39 @@ const { id, markdown, title, description, headings } = Astro.props;
       // Storage can be off. The page then shows the commands for Bun.
     }
   </script>
-  <div class="relative lg:hidden">
-    <details class="group border-b border-line">
-      <summary class="flex min-h-13 list-none items-center gap-2 px-4 font-semibold sm:px-8 [&::-webkit-details-marker]:hidden">
-        <Down
-          class="size-5 transition-transform duration-200 ease-out group-open:rotate-180"
-          aria-hidden="true"
-        />
-        All pages
-      </summary>
-      <nav aria-label="Docs" class="grid gap-6 px-1 pb-6 sm:px-5">
-        <Menu />
-      </nav>
-    </details>
-    <div class="absolute top-1 right-3 sm:right-7">
-      <SearchButton />
-    </div>
-  </div>
+  <TopBar slot="header" />
 
-  <div class="mx-auto flex max-w-7xl gap-12 px-4 pt-10 pb-24 sm:px-8 lg:pt-14">
-    <div class="sticky top-8 -ml-3 hidden max-h-(--height-side) w-56 shrink-0 flex-col gap-6 self-start lg:flex">
-      <SearchButton />
-      <nav aria-label="Docs" class="relative grid min-h-0 gap-7 overflow-y-auto">
-        <Menu />
-      </nav>
-      <script is:inline>
-        // Before the first paint, so the menu does not move in front of the reader.
-        {
-          const menu = document.currentScript.previousElementSibling;
-          const link = menu.querySelector('[aria-current]');
+  <div class="mx-auto flex max-w-7xl gap-12 px-4 sm:px-8">
+    <nav
+      aria-label="Docs"
+      class="sticky top-16 -ml-3 hidden h-(--height-side) w-56 shrink-0 flex-col gap-6 overflow-y-auto overscroll-contain py-10 lg:flex"
+    >
+      <Menu />
+    </nav>
+    <script is:inline>
+      // Before the first paint, so the menu stays where the reader left it.
+      {
+        const menu = document.currentScript.previousElementSibling;
+        const link = menu.querySelector('[aria-current]');
 
-          menu.scrollTop = link.offsetTop - menu.clientHeight / 2;
+        try {
+          menu.scrollTop = Number(sessionStorage.getItem('kidoku-menu'));
+          addEventListener('pagehide', () => {
+            sessionStorage.setItem('kidoku-menu', menu.scrollTop);
+          });
+        } catch {
+          // Storage can be off. The menu then starts at the top.
         }
-      </script>
-    </div>
-    <div class="mx-auto w-full max-w-3xl min-w-0">
+
+        const box = menu.getBoundingClientRect();
+        const { top, bottom } = link.getBoundingClientRect();
+
+        if (top < box.top || bottom > box.bottom) {
+          menu.scrollTop += top - box.top - box.height / 2;
+        }
+      }
+    </script>
+    <div class="mx-auto w-full max-w-3xl min-w-0 pt-10 pb-8 lg:pt-12">
       <article data-pagefind-body>
         <h1 class="text-title font-bold tracking-tight text-balance">{title}</h1>
         <p class="mt-4 text-xl text-pretty text-muted">{description}</p>
@@ -80,14 +78,16 @@ const { id, markdown, title, description, headings } = Astro.props;
         </div>
       </article>
       <Pager />
+      <EndNote />
     </div>
     <nav
       aria-label="On this page"
-      class="sticky top-8 hidden max-h-(--height-side) w-48 shrink-0 self-start overflow-y-auto xl:block"
+      class="sticky top-16 hidden h-(--height-side) w-48 shrink-0 overflow-y-auto overscroll-contain py-12 xl:block"
     >
       <Contents headings={headings} />
     </nav>
   </div>
+  <Fragment slot="footer" />
   <Search />
 </Page>
 

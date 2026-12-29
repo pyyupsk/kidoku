@@ -12,7 +12,7 @@ export function markSection(list: HTMLElement) {
         });
       }
     },
-    { rootMargin: '0px 0px -65% 0px' },
+    { rootMargin: '-64px 0px -65% 0px' },
   );
 
   for (const { hash } of links) {

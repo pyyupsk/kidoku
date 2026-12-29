@@ -14,6 +14,7 @@ export default defineConfig({
       },
     }),
   ],
+  prefetch: { prefetchAll: true },
   markdown: { shikiConfig: { theme: 'css-variables', transformers: [codeFrame] } },
   vite: { plugins: [tailwindcss()] },
 });

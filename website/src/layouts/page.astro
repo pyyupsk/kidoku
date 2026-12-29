@@ -2,10 +2,9 @@
 import '#styles/global.css';
 import icon from '@repo/brand/mark-small.svg';
 import wordmark from '@repo/brand/wordmark.svg';
-import GitHub from '@tabler/icons/outline/brand-github.svg';
 
 import Footer from '#components/layout/footer.astro';
-import { LINKS } from '#lib/links.ts';
+import MainNav from '#components/layout/main-nav.astro';
 
 interface Props {
   title: string;
@@ -13,8 +12,6 @@ interface Props {
 }
 
 const { title, description } = Astro.props;
-const NAV =
-  'flex h-11 items-center justify-center rounded-full transition-colors hover:bg-white/30 active:bg-white/45';
 ---
 
 <!doctype html>
@@ -34,31 +31,25 @@ const NAV =
   <body class="bg-white font-sans text-ink antialiased">
     <a
       href="#main"
-      class="sr-only z-10 rounded-full bg-ink px-5 py-3 font-semibold text-paper focus:not-sr-only focus:absolute focus:top-3 focus:left-3"
+      class="sr-only z-20 rounded-full bg-ink px-5 py-3 font-semibold text-paper focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
     >
       Skip to the content
     </a>
-    <header class="bg-sky">
-      <div class="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-8">
-        <a href="/" class="flex min-h-11 items-center">
-          <img src={wordmark.src} width="130" height="35" alt="kidoku" />
-        </a>
-        <nav aria-label="Main" class="-mr-2.5 flex text-base font-semibold text-ink">
-          <a href={LINKS.docs} class:list={[NAV, 'px-3']}>
-            Docs
+    <slot name="header">
+      <header class="bg-sky">
+        <div class="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-8">
+          <a href="/" class="flex min-h-11 items-center">
+            <img src={wordmark.src} width="130" height="35" alt="kidoku" />
           </a>
-          <a href={LINKS.examples} class:list={[NAV, 'px-3']}>
-            Examples
-          </a>
-          <a href={LINKS.repo} class:list={[NAV, 'w-11']} aria-label="GitHub">
-            <GitHub class="size-6" aria-hidden="true" />
-          </a>
-        </nav>
-      </div>
-    </header>
-    <main id="main" tabindex="-1" class="outline-none">
+          <MainNav />
+        </div>
+      </header>
+    </slot>
+    <main id="main" tabindex="-1" class="scroll-mt-20 outline-none">
       <slot />
     </main>
-    <Footer />
+    <slot name="footer">
+      <Footer />
+    </slot>
   </body>
 </html>
