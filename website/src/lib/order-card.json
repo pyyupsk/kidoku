@@ -1,0 +1,43 @@
+{
+  "file": "order.ts",
+  "name": "orderCard",
+  "message": {
+    "type": "flex",
+    "altText": "Which size of {{item}}?",
+    "contents": {
+      "type": "bubble",
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "spacing": "sm",
+        "contents": [
+          { "type": "text", "text": "{{item}}", "weight": "bold", "size": "xl", "wrap": true },
+          { "type": "text", "text": "Which size?", "color": "#5B6470" }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "horizontal",
+        "spacing": "sm",
+        "contents": [
+          {
+            "type": "button",
+            "style": "primary",
+            "color": "#0B7A3B",
+            "action": { "type": "postback", "label": "S", "data": "size/S", "displayText": "S" }
+          },
+          {
+            "type": "button",
+            "style": "primary",
+            "color": "#0B7A3B",
+            "action": { "type": "postback", "label": "M", "data": "size/M", "displayText": "M" }
+          }
+        ]
+      }
+    }
+  },
+  "values": ["item"],
+  "problems": [],
+  "version": "sample",
+  "locked": ["/contents/footer/contents/0/action/data", "/contents/footer/contents/1/action/data"]
+}

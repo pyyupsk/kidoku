@@ -207,3 +207,81 @@ it('copies the command', async () => {
   );
   await page.close();
 });
+
+it('runs the sandbox with a sample bot, also when LINE is down', async () => {
+  const { page, errors } = await open({ colorScheme: 'dark' });
+  const box = page.locator('iframe[title="The sandbox with a sample bot"]');
+  const frame = box.contentFrame();
+
+  expect(await box.getAttribute('src')).toBeNull();
+  await page.locator('iframe').last().scrollIntoViewIfNeeded(); // both open
+  const top = await page.evaluate(() => scrollY);
+  const input = frame.getByPlaceholder('Write as the customer');
+
+  await expect
+    .poll(() => page.locator('iframe').last().contentFrame().getByText('orderCard').count())
+    .toBeGreaterThan(0);
+  await expect.poll(() => frame.getByText('Which size?').first().isVisible()).toBe(true);
+  expect(await page.evaluate(() => scrollY)).toBe(top);
+  expect(await frame.locator('html').evaluate((node) => getComputedStyle(node).colorScheme)).toBe(
+    'light',
+  );
+
+  await frame.getByText('LINE is down').click();
+  await input.fill('order coffee');
+  await input.press('Enter');
+  await expect.poll(() => frame.getByText('500').count()).toBeGreaterThan(0);
+  expect(await frame.getByText('coffee', { exact: true }).count()).toBe(0);
+
+  await frame.getByText('No problem').click();
+  await expect
+    .poll(() => frame.getByText('coffee', { exact: true }).count(), { timeout: 8000 })
+    .toBe(1);
+  expect(errors).toEqual([]);
+  await page.close();
+}, 15_000);
+
+it('saves an edit of the card, and the bot sends the new card', async () => {
+  const { page, errors } = await open({ viewport: { width: 1120, height: 800 } });
+  const box = page.locator('iframe[title="The card editor of the sandbox"]');
+  const frame = box.contentFrame();
+
+  await box.scrollIntoViewIfNeeded();
+
+  await frame.getByRole('button', { name: 'Text Which size?' }).click();
+  await frame.getByRole('textbox', { name: 'Text', exact: true }).fill('Hot or iced?');
+  await frame.getByRole('button', { name: 'Save' }).click();
+  await expect.poll(() => frame.getByText('Saved in cards/order.ts.').count()).toBe(1);
+
+  await frame.getByRole('button', { name: 'Customer' }).click();
+  await frame.getByPlaceholder('Write as the customer').fill('order coffee');
+  await frame.getByPlaceholder('Write as the customer').press('Enter');
+  await expect.poll(() => frame.getByText('Hot or iced?').first().isVisible()).toBe(true);
+  expect(errors).toEqual([]);
+  await page.close();
+});
+
+it('takes a click in the small card editor', async () => {
+  const { page } = await open({ viewport: { width: 1440, height: 900 } });
+  const box = page.locator('iframe[title="The card editor of the sandbox"]');
+  const part = box.contentFrame().getByRole('button', { name: 'Text Which size?' });
+
+  await box.scrollIntoViewIfNeeded();
+  await part.waitFor();
+  // Playwright cannot click in a scaled frame, so this finds the place from the size in the frame.
+  const [frame, inner] = await Promise.all([
+    box.boundingBox(),
+    part.evaluate((node) => {
+      const { x, y } = node.getBoundingClientRect();
+
+      return { x: (x + 40) / innerWidth, y: (y + 15) / innerHeight };
+    }),
+  ]);
+
+  await page.mouse.click(
+    (frame?.x ?? 0) + inner.x * (frame?.width ?? 0),
+    (frame?.y ?? 0) + inner.y * (frame?.height ?? 0),
+  );
+  await expect.poll(() => part.getAttribute('aria-current')).toBe('true');
+  await page.close();
+});

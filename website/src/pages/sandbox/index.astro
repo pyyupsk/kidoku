@@ -1,0 +1,30 @@
+---
+import html from '@repo/packages/sandbox/dist/page/index.html?raw';
+import license from '@repo/packages/sandbox/dist/page/license.md?url';
+import script from '@repo/packages/sandbox/dist/page/page.js?url';
+// oxlint-disable-next-line import/default -- `?url` makes it an address
+import flex from 'line-flex-message-preview/bundle?url';
+
+import styles from '#styles/sandbox.css?url';
+import css from '@repo/packages/sandbox/dist/page/page.css?url';
+
+const page = html
+  .replace('/sandbox/page.css', css)
+  .replace('/sandbox/page.js', script)
+  .replace('/sandbox/flex.js', flex);
+
+// The sample must run before the scripts of the page.
+const place = page.indexOf('<script');
+---
+
+<Fragment set:html={page.slice(0, place)} />
+<meta name="robots" content="noindex" />
+<link rel="license" href={license} />
+<link rel="license" href="/licenses/line-flex-message-preview.txt" />
+<link rel="stylesheet" href={styles} />
+<script>
+  import { startSandbox } from '#lib/sandbox.ts';
+
+  startSandbox();
+</script>
+<Fragment set:html={page.slice(place)} />

@@ -1,0 +1,40 @@
+---
+interface Props {
+  title: string;
+  /** The part of the sandbox that opens first, such as `cards/order.ts/orderCard`. */
+  route?: string;
+  /** A small one shows the wide page at two thirds of its size, next to a text. */
+  size?: 'full' | 'small';
+}
+
+const { title, route = '', size = 'full' } = Astro.props;
+
+const SIZES = {
+  full: { box: 'h-176 lg:h-180', frame: 'size-full' },
+  small: {
+    box: 'h-176 lg:h-180 xl:h-120',
+    frame: 'size-full xl:size-3/2 xl:origin-top-left xl:scale-(--scale-two-thirds)',
+  },
+};
+---
+
+<div class:list={['overflow-hidden rounded-2xl bg-white', SIZES[size].box]}>
+  <iframe data-src={`/sandbox/#/${route}`} {title} class={SIZES[size].frame}></iframe>
+</div>
+
+<script>
+  // `loading="lazy"` starts too early: from 3500 px away, while the top of the page still loads.
+  const near = new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (isIntersecting && target instanceof HTMLIFrameElement) {
+          target.src = target.dataset.src ?? '';
+          near.unobserve(target);
+        }
+      }
+    },
+    { rootMargin: '100% 0px' },
+  );
+
+  document.querySelectorAll('iframe[data-src]').forEach((frame) => near.observe(frame));
+</script>

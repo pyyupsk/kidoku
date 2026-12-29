@@ -1,0 +1,9 @@
+/* The website is light, but the sandbox keeps its own font. A wheel at the end of a list moves the website. */
+html {
+  --font-sans: system-ui, sans-serif !important;
+  color-scheme: light !important;
+}
+
+* {
+  overscroll-behavior: auto !important;
+}

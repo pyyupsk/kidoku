@@ -5,6 +5,7 @@
   "compilerOptions": {
     "noEmit": true,
     "types": ["node"],
+    "exactOptionalPropertyTypes": false, // the code of the sandbox comes in here without it
     "paths": {
       "@repo/*": ["../*"]
     }

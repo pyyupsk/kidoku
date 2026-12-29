@@ -1,12 +1,7 @@
 ---
-import cards from '@repo/.github/assets/cards.png';
-import sandbox from '@repo/.github/assets/sandbox.png';
-import { Image } from 'astro:assets';
-
+import SandboxFrame from '#components/ui/sandbox-frame.astro';
 import TextLink from '#components/ui/text-link.astro';
 import { LINKS } from '#lib/links.ts';
-
-const SIZES = '(min-width: 1280px) 1216px, 100vw';
 ---
 
 <section class="bg-paper">
@@ -16,17 +11,14 @@ const SIZES = '(min-width: 1280px) 1216px, 100vw';
     </h2>
     <p class="mt-5 max-w-2xl text-lg text-pretty text-muted">
       The sandbox opens in your browser with <code class="font-mono text-base">bun run dev</code>.
-      It acts as LINE, shows each call that your bot makes, and can fail on purpose.
+      It acts as LINE, shows each call that your bot makes, and can fail on purpose. Try it here
+      with a sample bot: write <code class="font-mono text-base">order coffee</code>.
     </p>
-    <Image
-      src={sandbox}
-      alt="The sandbox: the calls that the bot made for each message, next to a chat with the bot"
-      widths={[640, 1216, 2432]}
-      sizes={SIZES}
-      class="mt-12 w-full rounded-2xl"
-    />
+    <div class="mt-12">
+      <SandboxFrame title="The sandbox with a sample bot" />
+    </div>
 
-    <div class="mt-20 grid items-center gap-10 lg:grid-cols-3">
+    <div class="mt-20 grid items-center gap-10 xl:grid-cols-3">
       <div>
         <h3 class="text-2xl font-semibold text-balance">Change a card, and save it in your code</h3>
         <p class="mt-4 text-lg text-pretty text-muted">
@@ -37,13 +29,13 @@ const SIZES = '(min-width: 1280px) 1216px, 100vw';
           <TextLink href={LINKS.sandbox}>Read about the sandbox</TextLink>
         </div>
       </div>
-      <Image
-        src={cards}
-        alt="The sandbox: the parts of a card, the card with one text selected, and the settings of that text"
-        widths={[640, 1216]}
-        sizes="(min-width: 1024px) 800px, 100vw"
-        class="w-full rounded-2xl lg:col-span-2"
-      />
+      <div class="xl:col-span-2">
+        <SandboxFrame
+          title="The card editor of the sandbox"
+          route="cards/order.ts/orderCard"
+          size="small"
+        />
+      </div>
     </div>
   </div>
 </section>

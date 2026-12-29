@@ -56,6 +56,7 @@
   :root {
     color-scheme: light;
     --rows-first-fits: auto 1fr;
+    --scale-two-thirds: calc(2 / 3);
 
     --astro-code-foreground: var(--color-paper);
     --astro-code-background: transparent;
