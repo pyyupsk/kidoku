@@ -1,0 +1,64 @@
+---
+import wordmark from '@repo/brand/wordmark-dark.svg';
+
+import { LINKS } from '#lib/links.ts';
+
+const GROUPS = [
+  {
+    title: 'Learn',
+    links: [
+      { name: 'Guide', href: LINKS.guide },
+      { name: 'AI answers', href: LINKS.ai },
+      { name: 'Handoff to a person', href: LINKS.handoff },
+      { name: 'Sandbox', href: LINKS.sandbox },
+    ],
+  },
+  {
+    title: 'Project',
+    links: [
+      { name: 'GitHub', href: LINKS.repo },
+      { name: 'npm', href: LINKS.npm },
+      { name: 'Examples', href: LINKS.examples },
+      { name: 'Releases', href: LINKS.releases },
+    ],
+  },
+];
+
+const LINK = 'underline-offset-4 hover:underline';
+---
+
+<footer class="bg-ink text-faint">
+  <div class="mx-auto max-w-7xl px-4 pt-16 pb-8 sm:px-8">
+    <div class="flex flex-col justify-between gap-12 md:flex-row">
+      <div>
+        <img src={wordmark.src} width="130" height="35" alt="kidoku" loading="lazy" />
+        <p class="mt-4 text-pretty">Never leave a customer on read.</p>
+      </div>
+      <nav aria-label="Footer" class="grid grid-cols-2 gap-x-8 sm:gap-x-20">
+        {GROUPS.map(({ title, links }) => (
+          <div>
+            <h2 class="text-sm">{title}</h2>
+            <ul class="mt-2 font-semibold text-paper">
+              {links.map(({ name, href }) => (
+                <li>
+                  <a href={href} class:list={['inline-flex min-h-11 items-center', LINK]}>
+                    {name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    </div>
+    <div class="mt-12 flex flex-col justify-between gap-x-10 gap-y-2 border-t border-paper/15 pt-6 text-sm md:flex-row">
+      <p>
+        © 2026 Pongsakorn Thipayanate.{' '}
+        <a href={LINKS.license} class:list={['text-paper', LINK]}>
+          MIT License
+        </a>
+      </p>
+      <p>Not affiliated with LINE or Cloudflare.</p>
+    </div>
+  </div>
+</footer>
