@@ -5,7 +5,10 @@ import { expect, it } from 'vitest';
 import { readTypes } from '#lib/types.ts';
 
 // What a short sample leaves out, because the page or the project already has it.
-const STAFF = 'declare global { interface Env { STAFF_GROUP: string } }';
+const PROJECT = `declare global { interface Env { STAFF_GROUP: string } }
+declare function createOrder(env: Env, item: string, id: string): Promise<number>;
+declare function sendReceipt(env: Env, id: number): Promise<void>;
+declare function saveItem(item: string): Promise<void>;`;
 
 const GIVEN = {
   bot: 'const bot = new Bot<Env>();',
@@ -35,7 +38,7 @@ function complete(code: string) {
     (name) => !own.includes(name),
   );
 
-  return [`import { ${names.join(', ')} } from 'kidoku';`, STAFF, ...given, sample].join('\n');
+  return [`import { ${names.join(', ')} } from 'kidoku';`, PROJECT, ...given, sample].join('\n');
 }
 
 it.each(samples)('has the right types in $file: $code', ({ code }) => {

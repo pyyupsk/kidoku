@@ -45,7 +45,7 @@ bot.text('call me', async ({ env, pushNow }) => {
 });
 ```
 
-`pushNow` also goes out once. When the handler runs again, kidoku counts the messages to each chat and does not compare their text. So if the choice of the message can change, make it in a [`step`](https://github.com/pyyupsk/kidoku/tree/main/packages/kidoku#do-work-once). LINE does not say if someone read the message, or if a person blocked you.
+`pushNow` also goes out once. When the handler runs again, kidoku counts the messages to each chat and does not compare their text. So if the choice of the message can change, make it in a [`step`](/docs/steps/). LINE does not say if someone read the message, or if a person blocked you.
 
 ## Hand a chat over to a person
 

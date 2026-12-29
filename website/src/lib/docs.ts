@@ -4,6 +4,7 @@ import { getEntry } from 'astro:content';
 const GROUPS = [
   { title: 'Start', ids: ['index', 'online', 'existing'] },
   { title: 'Build', ids: ['routes', 'answers', 'cards', 'memory', 'staff', 'plugins'] },
+  { title: 'Never lose a message', ids: ['reliability', 'steps', 'deploy'] },
 ];
 
 async function readPage(id: string) {

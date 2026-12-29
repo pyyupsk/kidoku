@@ -111,22 +111,29 @@ it('shows the commands of the package manager that a person picks, on every page
   await page.close();
 });
 
-it.each(['routes', 'answers', 'cards', 'memory', 'staff', 'plugins', 'existing'])(
-  'shows each line of the code in %s without scrolling',
-  async (path) => {
-    const page = await open(`/docs/${path}/`, { viewport: { width: 1440, height: 900 } });
-    const wide = await page
-      .locator('.code-frame pre:visible')
-      .evaluateAll((blocks) =>
-        blocks
-          .filter((block) => block.scrollWidth > block.clientWidth)
-          .map((block) => block.textContent),
-      );
+it.each([
+  'routes',
+  'answers',
+  'cards',
+  'memory',
+  'staff',
+  'plugins',
+  'steps',
+  'deploy',
+  'existing',
+])('shows each line of the code in %s without scrolling', async (path) => {
+  const page = await open(`/docs/${path}/`, { viewport: { width: 1440, height: 900 } });
+  const wide = await page
+    .locator('.code-frame pre:visible')
+    .evaluateAll((blocks) =>
+      blocks
+        .filter((block) => block.scrollWidth > block.clientWidth)
+        .map((block) => block.textContent),
+    );
 
-    expect(wide).toEqual([]);
-    await page.close();
-  },
-);
+  expect(wide).toEqual([]);
+  await page.close();
+});
 
 it('marks the section that a person reads', async () => {
   const page = await open('/docs/', { viewport: { width: 1440, height: 900 } });

@@ -107,18 +107,18 @@ bot
 
 An answer can be a function, which can be async. It gets one object with these values:
 
-| Name       | What it is                                                                  |
-| ---------- | --------------------------------------------------------------------------- |
-| `event`    | The event from LINE, with the message and the person who sent it            |
-| `params`   | The values from the pattern                                                 |
-| `env`      | The secrets and bindings of your Worker                                     |
-| `chat`     | The id of this chat, and what the bot [remembers](/docs/memory/) about it   |
-| `openChat` | Opens the memory of another chat                                            |
-| `push`     | Sends a message to [another chat](/docs/staff/), together with the answer   |
-| `pushNow`  | Sends a message to another chat at once, and tells you if LINE took it      |
-| `step`     | Saves the result of some work, so that it does not run again after an error |
+| Name       | What it is                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------- |
+| `event`    | The event from LINE, with the message and the person who sent it                            |
+| `params`   | The values from the pattern                                                                 |
+| `env`      | The secrets and bindings of your Worker                                                     |
+| `chat`     | The id of this chat, and what the bot [remembers](/docs/memory/) about it                   |
+| `openChat` | Opens the memory of another chat                                                            |
+| `push`     | Sends a message to [another chat](/docs/staff/), together with the answer                   |
+| `pushNow`  | Sends a message to another chat at once, and tells you if LINE took it                      |
+| `step`     | [Saves the result](/docs/steps/) of some work, so that it does not run again after an error |
 
-If a handler throws an error, kidoku runs it again later. Read [when something fails](https://github.com/pyyupsk/kidoku/tree/main/packages/kidoku#when-something-fails) before a handler takes an order or a payment.
+If a handler throws an error, kidoku runs it again later. Read [Do work once](/docs/steps/) before a handler takes an order or a payment.
 
 ## Split a bot in parts
 
