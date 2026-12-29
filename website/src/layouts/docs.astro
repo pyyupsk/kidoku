@@ -41,7 +41,7 @@ const { id, markdown, title, description, headings } = Astro.props;
   <div class="mx-auto flex max-w-7xl gap-12 px-4 sm:px-8">
     <nav
       aria-label="Docs"
-      class="sticky top-16 -ml-3 hidden h-(--height-side) w-56 shrink-0 flex-col gap-6 overflow-y-auto overscroll-contain py-10 lg:flex"
+      class="sticky top-16 -mr-6 -ml-3 hidden h-(--height-side) w-62 shrink-0 scrollbar-gutter-stable flex-col gap-6 overflow-y-auto overscroll-contain py-10 pr-3 lg:flex"
     >
       <Menu />
     </nav>
@@ -82,7 +82,7 @@ const { id, markdown, title, description, headings } = Astro.props;
     </div>
     <nav
       aria-label="On this page"
-      class="sticky top-16 hidden h-(--height-side) w-48 shrink-0 overflow-y-auto overscroll-contain py-12 xl:block"
+      class="sticky top-16 -mr-6 hidden h-(--height-side) w-54 shrink-0 scrollbar-gutter-stable overflow-y-auto overscroll-contain py-12 pr-3 xl:block"
     >
       <Contents headings={headings} />
     </nav>

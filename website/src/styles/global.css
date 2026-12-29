@@ -11,6 +11,7 @@
   --color-faint: #b9afa4;
   --color-ink-raised: #2c2622;
   --color-wrong: #ff8a75;
+  --color-thumb: rgb(26 22 19 / 50%);
 
   /* Only the daruma has this red. */
   --color-daruma: #e2401b;
@@ -76,6 +77,42 @@
     --astro-code-token-link: var(--color-paper);
   }
 
+  /* As in the sandbox. A touch screen keeps its own scrollbar, which takes no room. */
+  @media (pointer: fine) {
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--color-thumb);
+      background-clip: content-box;
+      border: 3px solid transparent;
+      border-radius: 5px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      border-width: 2px;
+    }
+
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    /* Keeps the ends of the scrollbar off the bar and out of round corners. */
+    :is(nav, pre, [popover], dialog ul)::-webkit-scrollbar-track {
+      margin: --spacing(3);
+    }
+  }
+
+  /* These two would turn off the one above. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-thumb) transparent;
+    }
+  }
+
   :focus-visible {
     outline: 3px solid currentColor;
     outline-offset: 3px;
@@ -103,6 +140,10 @@
       padding-left: 4ch;
       text-indent: -4ch;
     }
+  }
+
+  :is(.code-frame, .code-lines) {
+    --color-thumb: rgb(251 246 238 / 40%);
   }
 
   .code-lines [data-route] {
