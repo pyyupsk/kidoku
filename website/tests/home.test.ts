@@ -123,6 +123,81 @@ it.each([1440, 390])('keeps the text still while the font loads, at %i px', asyn
   await page.close();
 });
 
+it('shows the type of a name, as an editor does', async () => {
+  const { page, errors } = await open();
+  const code = page.getByRole('region', { name: 'Code' });
+  const tip = code.getByRole('tooltip');
+
+  await code.scrollIntoViewIfNeeded();
+  await expect.poll(() => tip.allInnerTexts()).toEqual(['(property) size: string']);
+
+  await code.getByRole('button', { name: 'follow' }).hover();
+  expect(await tip.innerText()).toContain('Answers a new friend');
+
+  await page.mouse.move(0, 0);
+  await expect.poll(() => tip.innerText()).toBe('(property) size: string');
+
+  await code.getByRole('button', { name: 'buttons' }).last().focus();
+  expect(await tip.innerText()).toContain('stay');
+  expect(errors).toEqual([]);
+  await page.close();
+});
+
+it('connects each route with its messages', async () => {
+  const { page } = await open();
+  const code = page.getByRole('region', { name: 'Code' });
+  const chat = page.getByRole('region', { name: 'Chat' });
+  const readActive = async () => [
+    await code.locator('.line[data-active]').innerText(),
+    await chat.locator('[data-active]').innerText(),
+  ];
+
+  expect(await code.locator('[data-route]').count()).toBe(
+    await chat.locator('[data-route]').count(),
+  );
+  await expect
+    .poll(readActive)
+    .toEqual([expect.stringContaining('.postback('), expect.stringContaining('Size M, got it.')]);
+
+  await chat.getByText('pong').hover();
+  expect(await readActive()).toEqual([
+    expect.stringContaining(".text('ping', 'pong')"),
+    expect.stringContaining('pong'),
+  ]);
+
+  await code.getByRole('button', { name: 'item' }).hover();
+  expect(await readActive()).toEqual([
+    expect.stringContaining("'order :item'"),
+    expect.stringContaining('One tea, got it.'),
+  ]);
+  await page.close();
+});
+
+it('shows the error of a wrong name', async () => {
+  const { page } = await open();
+
+  expect(await page.getByText("Did you mean 'item'?").isVisible()).toBe(true);
+  await page.close();
+});
+
+it('keeps each type on the screen of a phone', async () => {
+  const { page } = await open({ viewport: { width: 360, height: 800 }, hasTouch: true });
+  const code = page.getByRole('region', { name: 'Code' });
+
+  /* oxlint-disable no-await-in-loop -- one finger taps one name at a time */
+  for (const name of await code.getByRole('button').all()) {
+    await name.tap();
+
+    const box = await code.getByRole('tooltip').boundingBox();
+
+    expect(box?.x).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(360);
+  }
+  /* oxlint-enable no-await-in-loop */
+
+  await page.close();
+});
+
 it('copies the command', async () => {
   const { page } = await open({ permissions: ['clipboard-read', 'clipboard-write'] });
 

@@ -1,0 +1,55 @@
+---
+import CodeBlock from '#components/ui/code-block.astro';
+import { readTypes } from '#lib/types.ts';
+
+interface Props {
+  source: string;
+  /** The type that shows before a person points at a name. */
+  start: string;
+}
+
+const { source, start } = Astro.props;
+const { code, names } = readTypes(source);
+const first = names.findLastIndex(({ type }) => type === start);
+
+if (first === -1) {
+  throw new Error(`No name in the code has the type "${start}".`);
+}
+---
+
+<section aria-label="Code" data-code class="relative pb-16">
+  <CodeBlock
+    code={code}
+    hasRoutes
+    decorations={names.map(({ start: from, end }, index) => ({
+      start: from,
+      end,
+      tagName: 'span', // a real button lets the line break before the next sign
+      alwaysWrap: true,
+      properties: {
+        role: 'button',
+        tabindex: '0',
+        'aria-describedby': `type-${index}`,
+        'data-start': index === first ? '' : undefined,
+        class: 'type-name',
+      },
+    }))}
+  />
+  {names.map(({ type, docs }, index) => (
+    <div
+      id={`type-${index}`}
+      role="tooltip"
+      hidden
+      class="type-tip pointer-events-none absolute top-(--top) left-(--left) z-10 w-max max-w-full rounded-lg border border-paper/20 bg-ink-raised px-3.5 py-2 shadow-tip sm:max-w-xl"
+    >
+      <CodeBlock code={type} size="small" />
+      {docs && (
+        <p class="mt-1.5 border-t border-paper/15 pt-1.5 text-sm text-pretty text-faint">
+          {docs
+            .split('`')
+            .map((part, at) => (at % 2 ? <code class="font-mono text-paper">{part}</code> : part))}
+        </p>
+      )}
+    </div>
+  ))}
+</section>

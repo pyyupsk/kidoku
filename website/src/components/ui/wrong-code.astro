@@ -1,0 +1,27 @@
+---
+import CodeBlock from '#components/ui/code-block.astro';
+import { readTypes } from '#lib/types.ts';
+
+interface Props {
+  source: string;
+}
+
+const { code, errors } = readTypes(Astro.props.source);
+---
+
+<div>
+  <CodeBlock
+    code={code}
+    decorations={errors.map(({ start, end }) => ({
+      start,
+      end,
+      alwaysWrap: true,
+      properties: { class: 'type-wrong' },
+    }))}
+  />
+  {errors.map(({ text, number }) => (
+    <p class="mt-3 w-fit rounded-lg border border-wrong/50 bg-ink-raised px-3.5 py-2 font-mono text-sm text-paper">
+      {text} <span class="text-faint">ts({number})</span>
+    </p>
+  ))}
+</div>

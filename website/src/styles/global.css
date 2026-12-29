@@ -8,6 +8,8 @@
   --color-muted: #5c544d;
   --color-line: #e4ddd2;
   --color-faint: #b9afa4;
+  --color-ink-raised: #2c2622;
+  --color-wrong: #ff8a75;
 
   /* Only the daruma has this red. */
   --color-daruma: #e2401b;
@@ -17,6 +19,7 @@
   --color-on-sky: #1b2a3d;
   --color-pill: #4a6189;
   --color-mine: #78e27e;
+  --color-link: #2f5fa8;
   --color-button: #0b7a3b;
   --color-button-soft: #e3e6ea;
 
@@ -26,6 +29,7 @@
   --text-title--line-height: 1.06;
   --text-kanji: clamp(7rem, 4rem + 16vw, 18rem);
   --text-kanji--line-height: 1;
+  --shadow-tip: 0 12px 32px rgb(0 0 0 / 45%);
   --radius-bubble: 1.375rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --spacing-hero: calc(100svh - 5rem);
@@ -51,6 +55,7 @@
 @layer base {
   :root {
     color-scheme: light;
+    --rows-first-fits: auto 1fr;
 
     --astro-code-foreground: var(--color-paper);
     --astro-code-background: transparent;
@@ -75,6 +80,52 @@
   label {
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer components {
+  /* On a phone, a long line continues on the next one, a step to the right. */
+  @media (width < 52rem) {
+    .code-lines {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .code-lines .line {
+      display: inline-block;
+      width: 100%;
+      padding-left: 4ch;
+      text-indent: -4ch;
+    }
+  }
+
+  .code-lines [data-route] {
+    display: inline-block;
+    width: 100%;
+    border-radius: --spacing(1.5);
+    transition: background-color 150ms var(--ease-out);
+
+    &[data-active] {
+      background: color-mix(in srgb, var(--color-paper) 9%, transparent);
+    }
+  }
+
+  .type-name {
+    cursor: pointer;
+    border-radius: --spacing(1);
+    text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent);
+    text-underline-offset: 5px;
+    transition: background-color 120ms var(--ease-out);
+
+    &[data-open] {
+      background: color-mix(in srgb, var(--color-paper) 16%, transparent);
+      text-decoration-color: transparent;
+    }
+  }
+
+  .type-wrong {
+    text-decoration: underline wavy var(--color-wrong);
+    text-underline-offset: 5px;
   }
 }
 

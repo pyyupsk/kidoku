@@ -1,49 +1,61 @@
 ---
-import Bubble from '#components/ui/bubble.astro';
-import CodeBlock from '#components/ui/code-block.astro';
+import Chat from '#components/home/chat.astro';
 import TextLink from '#components/ui/text-link.astro';
+import TypedCode from '#components/ui/typed-code.astro';
+import WrongCode from '#components/ui/wrong-code.astro';
 import { LINKS } from '#lib/links.ts';
 
-const CODE = `import { Bot, choices } from 'kidoku';
+const CODE = `import { Bot, buttons } from 'kidoku';
 
 const bot = new Bot<Env>()
   .follow('Thanks for adding us!')
   .text('ping', 'pong')
   .text('order :item', ({ params }) => \`One \${params.item}, got it.\`)
-  .text('size', choices('Which size?', { S: 'size/S', M: 'size/M' }))
+  .text('size', buttons('Which size?', { S: 'size/S', M: 'size/M' }))
   .postback('size/:size', ({ params }) => \`Size \${params.size}, got it.\`);`;
+
+const WRONG = `// @errors: 2551
+import { Bot } from 'kidoku';
+const bot = new Bot<Env>();
+// ---cut---
+bot.text('order :item', ({ params }) => \`One \${params.itm}, got it.\`);`;
 ---
 
 <section class="bg-ink text-paper">
   <div class="mx-auto max-w-7xl px-4 py-24 sm:px-8 sm:py-32">
-    <h2 class="max-w-3xl text-title font-bold tracking-tight text-balance">
-      Routes for messages, as in Hono
-    </h2>
-    <p class="mt-5 max-w-2xl text-lg text-pretty text-faint">
-      A message goes to the first route that fits. TypeScript knows the names in the pattern, so it
-      finds a wrong one before your customer does.
-    </p>
-    <div class="mt-12 grid items-center gap-12 lg:grid-cols-3">
-      <div class="min-w-0 lg:col-span-2">
-        <CodeBlock code={CODE} />
+    <div data-types class="grid items-start gap-10 xl:grid-cols-3 xl:grid-rows-(--rows-first-fits)">
+      <div class="min-w-0 xl:col-span-2">
+        <h2 class="max-w-3xl text-title font-bold tracking-tight text-balance">
+          Routes for messages, as in Hono
+        </h2>
+        <p class="mt-5 max-w-2xl text-lg text-pretty text-faint">
+          A message goes to the first route that fits. Write{' '}
+          <code class="font-mono text-base text-paper">:size</code> in a route, and TypeScript knows{' '}
+          <code class="font-mono text-base text-paper">params.size</code>. Point at or tap a route
+          to see its messages, or an underlined name to see its type.
+        </p>
+        <div class="mt-12">
+          <TypedCode source={CODE} start="(property) size: string" />
+        </div>
       </div>
-      <div class="flex flex-col gap-3 rounded-3xl bg-sky p-5">
-        <div class="self-end">
-          <Bubble from="customer">order tea</Bubble>
-        </div>
-        <Bubble from="bot">One tea, got it.</Bubble>
-        <div class="self-end">
-          <Bubble from="customer">size</Bubble>
-        </div>
-        <Bubble from="bot">Which size?</Bubble>
-        <div class="self-end">
-          <Bubble from="customer">M</Bubble>
-        </div>
-        <Bubble from="bot">Size M, got it.</Bubble>
+      <div class="xl:row-span-2">
+        <Chat />
       </div>
-    </div>
-    <div class="mt-10">
-      <TextLink href={LINKS.guide}>Read about routes and answers</TextLink>
+      <div class="min-w-0 border-t border-paper/15 pt-8 xl:col-span-2">
+        <h3 class="text-2xl font-semibold text-balance">A wrong name fails before you deploy</h3>
+        <div class="mt-5">
+          <WrongCode source={WRONG} />
+        </div>
+        <div class="mt-8">
+          <TextLink href={LINKS.guide}>Read about routes and answers</TextLink>
+        </div>
+      </div>
     </div>
   </div>
 </section>
+
+<script>
+  import { showTypes } from '#lib/tips.ts';
+
+  document.querySelectorAll<HTMLElement>('[data-types]').forEach(showTypes);
+</script>

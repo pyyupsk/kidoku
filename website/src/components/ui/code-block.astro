@@ -1,15 +1,52 @@
 ---
 import { Code } from 'astro:components';
 
+type Decoration = {
+  start: number;
+  end: number;
+  alwaysWrap: boolean;
+  tagName?: string;
+  properties: Record<string, string | undefined>;
+};
+
 interface Props {
   code: string;
+  size?: 'normal' | 'small';
+  decorations?: Decoration[];
+  /** Gives each line that starts with a method a number, which its messages share. */
+  hasRoutes?: boolean;
 }
+
+const { code, size = 'normal', decorations, hasRoutes = false } = Astro.props;
+const routes = code
+  .split('\n')
+  .flatMap((line, index) => (line.startsWith('  .') ? [index + 1] : []));
+
+const SIZES = {
+  normal: 'code-lines overflow-x-auto text-sm leading-7 sm:text-base sm:leading-8',
+  small: 'text-sm leading-relaxed whitespace-pre-wrap',
+};
 ---
 
 <Code
-  code={Astro.props.code}
+  code={code}
   lang="ts"
   theme="css-variables"
-  tabindex="0"
-  class="overflow-x-auto font-mono text-sm leading-relaxed sm:text-base sm:leading-relaxed"
+  tabindex={size === 'normal' ? '0' : undefined}
+  class:list={['font-mono', SIZES[size]]}
+  transformers={[
+    {
+      name: 'decorations',
+      preprocess(_, options) {
+        options.decorations = decorations;
+      },
+      line(node, line) {
+        const route = routes.indexOf(line);
+
+        if (hasRoutes && route !== -1) {
+          node.properties['data-route'] = String(route);
+        }
+      },
+    },
+  ]}
 />

@@ -22,8 +22,12 @@
   "devDependencies": {
     "@astrojs/ts-content-mapper": "0.2.1",
     "@types/node": "catalog:",
+    "hono": "catalog:",
+    "kidoku": "workspace:*",
     "playwright": "1.65.2",
+    "twoslash": "0.3.10",
     "typescript": "7.1.2",
+    "typescript-6": "npm:typescript@6.0.3",
     "vitest": "catalog:"
   }
 }
