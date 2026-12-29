@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'preact/hooks';
+
 import { FlexCard, isCarousel } from '#components/chat/flex-card';
 import { type Draft, drawDraft, nameCard } from '#page/hooks/useDrafts';
 import type { Card } from '#shared/card';
@@ -7,12 +9,23 @@ import { NewCard } from './new-card';
 type Props = {
   cards?: Card[];
   drafts: Record<string, Draft>;
+  // The card that someone comes back from.
+  last?: string;
   onOpen: (name: string) => void;
 };
 
-export function CardList({ cards, drafts, onOpen }: Readonly<Props>) {
+export function CardList({ cards, drafts, last, onOpen }: Readonly<Props>) {
+  const list = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (last) {
+      list.current?.querySelector<HTMLElement>(`[data-card="${CSS.escape(last)}"]`)?.focus();
+    }
+  }, []);
+
   return (
     <section
+      ref={list}
       class="min-w-0 flex-1 overflow-y-auto overscroll-contain bg-panel px-4 pb-4 -outline-offset-2 lg:rounded-2xl lg:px-7"
       aria-labelledby="cards-title"
     >
@@ -50,6 +63,7 @@ export function CardList({ cards, drafts, onOpen }: Readonly<Props>) {
                     type="button"
                     class="ms-auto min-h-11 rounded-lg bg-soft px-3 text-note lg:min-h-8"
                     aria-label={`${readOnly ? 'View' : 'Edit'} ${name}`}
+                    data-card={nameCard(card)}
                     onClick={() => onOpen(nameCard(card))}
                   >
                     {readOnly ? 'View' : 'Edit'}

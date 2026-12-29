@@ -11,7 +11,7 @@ export function Segments<T extends string | boolean>({
   onChange,
 }: Readonly<Props<T>>) {
   return (
-    <div class="flex rounded-lg bg-soft p-0.75 text-note">
+    <div class="flex w-fit max-w-full rounded-lg bg-soft p-0.75 text-note">
       {options.map((option) => (
         <button
           key={String(option.value)}

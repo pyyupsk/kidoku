@@ -72,6 +72,7 @@ Write a name, such as `order`, and select "New card". The page makes the file `c
 
 Select "Edit" to change a card in the page. Select a part in the card or in the list of parts, then change its text, its colors or its sizes, or move and delete it. "Add a part" puts a text, a button, a box or a line below the picked part, beside it or inside it. "Save" writes the edits into the file of the card. It changes only what you edited, so your comments and your format stay, and your bot uses the new card at once.
 
+- The address of the page keeps the open card, so Back, a reload and a bookmark work. A reload drops the edits that you did not save, and the browser asks you first
 - Double-click a text to write in it. A click beside the card picks the whole card
 - Ctrl+S saves, Ctrl+Z undoes and Ctrl+Shift+Z does it again. On a Mac, use Cmd
 - The up and down keys pick another part, and with Alt they move it. Delete removes it, and Esc picks the box around it

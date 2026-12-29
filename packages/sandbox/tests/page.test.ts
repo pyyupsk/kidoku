@@ -473,6 +473,64 @@ it('edits a card with the mouse and the keyboard only', async () => {
   }
 });
 
+it('keeps the open card and chat in the address', async () => {
+  const { card, editor, remove } = await openCard(EDIT_CARD);
+
+  try {
+    await card.getByText('first').waitFor();
+    await vi.waitFor(async () =>
+      expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('editCard'),
+    );
+    await page.reload();
+    await card.getByText('first').waitFor();
+
+    await page.goBack();
+    const button = page.getByRole('button', { name: 'Edit editCard' });
+    await button.waitFor();
+    await page.goForward();
+    await editor.getByRole('button', { name: 'All cards' }).click();
+    await vi.waitFor(async () =>
+      expect(await button.evaluate((item) => item === document.activeElement)).toBe(true),
+    );
+
+    const staff = person(/^Staff/).last();
+    await staff.click();
+    const heading = page.locator('#room');
+    const name = await heading.innerText();
+    expect(name).toMatch(/^Staff/);
+    await page.reload();
+    await vi.waitFor(async () => expect(await heading.innerText()).toBe(name));
+    await page.goBack();
+    await button.waitFor();
+  } finally {
+    await remove();
+  }
+});
+
+it('shows the fields of a new part, and one panel on a narrow screen', async () => {
+  const { card, field, click, editor, remove } = await openCard(EDIT_CARD);
+
+  try {
+    await card.getByText('first').click();
+    await click('Add button');
+    await vi.waitFor(async () =>
+      expect(await field('Label').evaluate((item) => item === document.activeElement)).toBe(true),
+    );
+    await page.keyboard.type('Go');
+    expect(await field('Label').inputValue()).toBe('Go');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await editor.getByRole('heading', { name: 'Parts' }).isVisible()).toBe(false);
+    await click('Parts');
+    expect(await field('Label').isVisible()).toBe(false);
+    await click('Text first');
+    expect(await field('Text').inputValue()).toBe('first');
+    expect(await field('Text').isVisible()).toBe(true);
+  } finally {
+    await remove();
+  }
+});
+
 it('says where a new part goes, and checks a color before it saves', async () => {
   const { card, click, editor, remove } = await openCard(EDIT_CARD);
 

@@ -99,7 +99,7 @@ export function CardCanvas({ message, path, onPick, onWrite }: Readonly<Props>) 
           onPick(ROOT);
         }
       }}
-      class={`${isCarousel(message.contents) ? '' : 'px-4'} flex max-h-2/5 shrink-0 overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl bg-sky py-4 scheme-light lg:max-h-none lg:flex-1 lg:shrink lg:py-8`}
+      class={`${isCarousel(message.contents) ? '' : 'px-4'} flex max-h-2/5 shrink-0 overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl bg-sky py-4 scheme-light max-lg:order-first lg:max-h-none lg:flex-1 lg:shrink lg:py-8`}
     >
       <div
         class={`${isCarousel(message.contents) ? 'flex w-full' : ''} relative m-auto min-w-0 lg:mt-0`}

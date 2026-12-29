@@ -1,5 +1,5 @@
 import { render } from 'preact';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { CallList } from '#components/calls/call-list';
 import { CardsPage } from '#components/cards/cards-page';
@@ -7,14 +7,25 @@ import { ChatRoom } from '#components/chat/chat-room';
 import { Sidebar } from '#components/sidebar/sidebar';
 import { useChats } from '#page/hooks/useChats';
 import { useDrafts } from '#page/hooks/useDrafts';
+import { useRoute } from '#page/hooks/useRoute';
+import { listChats } from '#page/state';
 
 function App() {
   const { state, change, status } = useChats();
   const [isListOpen, setIsListOpen] = useState(false);
-  const [isCardsOpen, setIsCardsOpen] = useState(false);
-  const [openedCard, setOpenedCard] = useState<string>();
+  const { route, go } = useRoute();
+  const isCardsOpen = route.page === 'cards';
+  const wanted = (route.page === 'chat' && route.name) || state.customer;
+  const isListed = listChats(state).includes(wanted);
   const drafts = useDrafts((card) => change({ type: 'card', card }));
   const input = useRef<HTMLInputElement>(null);
+
+  // A chat can come after the page opens, because the server sends the messages again.
+  useEffect(() => {
+    if (isListed && !isCardsOpen) {
+      change({ type: 'open', chat: wanted });
+    }
+  }, [wanted, isListed, isCardsOpen]);
 
   return (
     <>
@@ -24,14 +35,11 @@ function App() {
         isListOpen={isListOpen}
         isCardsOpen={isCardsOpen}
         onView={setIsListOpen}
-        onCards={() => {
-          setIsCardsOpen(true);
-          setOpenedCard(undefined);
-        }}
+        onCards={() => go('cards')}
         onOpen={(chat) => {
           change({ type: 'open', chat });
           setIsListOpen(false);
-          setIsCardsOpen(false);
+          go(chat === state.customer ? '' : 'chat', chat === state.customer ? '' : chat);
           // The list can hide the input until the next frame.
           requestAnimationFrame(() => input.current?.focus());
         }}
@@ -40,9 +48,9 @@ function App() {
         {isCardsOpen ? (
           <CardsPage
             cards={state.cards}
-            opened={openedCard}
+            opened={route.name}
             drafts={drafts}
-            onOpen={setOpenedCard}
+            onOpen={(name) => go('cards', name)}
           />
         ) : (
           <CallList state={state} isOpen={isListOpen} />

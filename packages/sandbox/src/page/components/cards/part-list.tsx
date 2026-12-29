@@ -3,12 +3,17 @@ import { useEffect, useRef } from 'preact/hooks';
 import { listRows } from '#page/parts';
 import type { CardMessage } from '#shared/card';
 
-type Props = { message: CardMessage; path: string; onPick: (path: string) => void };
+type Props = {
+  message: CardMessage;
+  path: string;
+  isHidden: boolean;
+  onPick: (path: string) => void;
+};
 
 // Tailwind needs whole class names. LINE takes deeper boxes, and they stay at the last step.
 const INDENTS = ['ps-2', 'ps-5', 'ps-8', 'ps-11', 'ps-14'];
 
-export function PartList({ message, path, onPick }: Readonly<Props>) {
+export function PartList({ message, path, isHidden, onPick }: Readonly<Props>) {
   const list = useRef<HTMLUListElement>(null);
 
   // The focus follows the arrow keys.
@@ -19,8 +24,11 @@ export function PartList({ message, path, onPick }: Readonly<Props>) {
   }, [path]);
 
   return (
-    <section class="lg:order-first lg:w-48 lg:shrink-0 lg:overflow-y-auto" aria-labelledby="parts">
-      <h3 id="parts" class="px-2 pb-1.5 text-xs font-medium text-muted">
+    <section
+      class={`${isHidden ? 'max-lg:hidden' : ''} min-h-0 flex-1 overflow-y-auto overscroll-contain lg:w-48 lg:flex-none`}
+      aria-labelledby="parts"
+    >
+      <h3 id="parts" class="px-2 pb-1.5 text-xs font-medium text-muted max-lg:sr-only">
         Parts
       </h3>
       <ul ref={list} class="grid gap-0.5">

@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'preact/hooks';
+
 import { nameCard, type useDrafts } from '#page/hooks/useDrafts';
 import type { Card } from '#shared/card';
 
@@ -13,9 +15,14 @@ type Props = {
 
 export function CardsPage({ cards, opened, drafts, onOpen }: Readonly<Props>) {
   const card = cards?.find((item) => nameCard(item) === opened);
+  const last = useRef<string>(undefined);
+
+  useEffect(() => {
+    last.current = opened || last.current;
+  }, [opened]);
 
   if (!card?.message) {
-    return <CardList cards={cards} drafts={drafts.drafts} onOpen={onOpen} />;
+    return <CardList last={last.current} cards={cards} drafts={drafts.drafts} onOpen={onOpen} />;
   }
 
   return (
