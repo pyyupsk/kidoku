@@ -1,11 +1,11 @@
+import { watchSeen } from '#lib/seen.ts';
+
 const STILL = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function play(stage: HTMLElement) {
   let timers: number[] = [];
-  let isStarted = false;
 
   const start = () => {
-    isStarted = true;
     timers.forEach(clearTimeout);
     delete stage.dataset['done'];
 
@@ -40,18 +40,5 @@ export function play(stage: HTMLElement) {
   stage.querySelector('[data-again]')?.addEventListener('click', start);
 
   // On a phone, the demo is below the first screen.
-  const observer = new IntersectionObserver(
-    ([entry]) => {
-      if (entry?.isIntersecting) {
-        observer.disconnect();
-
-        if (!isStarted) {
-          start();
-        }
-      }
-    },
-    { threshold: 0.5 },
-  );
-
-  observer.observe(stage);
+  watchSeen(stage, { onSee: start });
 }

@@ -184,6 +184,7 @@
 
   [data-play]:not([data-played]) .step-done {
     background-size: 0% 100%;
+    transition: none;
   }
 
   [data-played] .step-fails {
@@ -196,6 +197,7 @@
 
   [data-play='eye']:not([data-played]) [data-eye] {
     scale: 0;
+    transition: none;
   }
 
   [data-play='eye'][data-played] svg {

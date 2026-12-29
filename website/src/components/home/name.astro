@@ -30,7 +30,7 @@ import Daruma from '#components/ui/daruma.astro';
 </section>
 
 <script>
-  import { playOnce } from '#lib/once.ts';
+  import { playSeen } from '#lib/seen.ts';
 
-  playOnce(document.querySelectorAll<HTMLElement>('[data-play="eye"]'));
+  document.querySelectorAll<HTMLElement>('[data-play="eye"]').forEach(playSeen);
 </script>

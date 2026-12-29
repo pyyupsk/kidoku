@@ -401,7 +401,7 @@ it('keeps the focus on "Play again" while the demo plays', async () => {
   await page.close();
 });
 
-it('plays each motion once, when a person sees it', async () => {
+it('plays each motion when a person sees it, and again on the way back', async () => {
   const { page } = await open();
   const order = page.locator('[data-play="order"]');
   const eye = page.locator('[data-play="eye"] [data-eye]');
@@ -414,7 +414,21 @@ it('plays each motion once, when a person sees it', async () => {
   expect(await readFill()).toBe('0% 100%');
   expect(await eye.evaluate((node) => getComputedStyle(node).scale)).toBe('0');
 
-  await order.scrollIntoViewIfNeeded();
+  const scrollTo = (share: number) =>
+    order.evaluate((node, part) => {
+      window.scrollBy(0, node.getBoundingClientRect().top - window.innerHeight * part);
+    }, share);
+
+  // At the bottom edge it waits, because nobody looks there yet.
+  await scrollTo(0.75);
+  await page.waitForTimeout(600);
+  expect(await order.getAttribute('data-played')).toBeNull();
+
+  await scrollTo(0.3);
+  await expect.poll(readFill, { timeout: 4000 }).toBe('100% 100%');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(readFill).toBe('0% 100%');
+  await scrollTo(0.3);
   await expect.poll(readFill, { timeout: 4000 }).toBe('100% 100%');
   await eye.evaluate((node) => node.closest('section')?.scrollIntoView());
   await expect

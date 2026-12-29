@@ -69,7 +69,7 @@ const ORDERS = [
 </section>
 
 <script>
-  import { playOnce } from '#lib/once.ts';
+  import { playSeen } from '#lib/seen.ts';
 
-  playOnce(document.querySelectorAll<HTMLElement>('[data-play="order"]'));
+  document.querySelectorAll<HTMLElement>('[data-play="order"]').forEach(playSeen);
 </script>
