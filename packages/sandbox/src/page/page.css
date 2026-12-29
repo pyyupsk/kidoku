@@ -82,16 +82,31 @@
   button {
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    transition: scale 150ms var(--ease-out);
-  }
-
-  button:active {
-    scale: 0.96;
   }
 
   button:disabled {
     cursor: default;
-    scale: none;
+  }
+
+  button,
+  summary,
+  label {
+    transition:
+      color 120ms var(--ease-out),
+      background-color 120ms var(--ease-out),
+      scale 150ms var(--ease-out);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    button:enabled:active {
+      scale: 0.96;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    button:enabled:active {
+      opacity: 0.8;
+    }
   }
 
   input[type='range'] {

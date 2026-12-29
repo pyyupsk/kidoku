@@ -33,6 +33,8 @@ export function CardCanvas({ message, path, onPick, onWrite }: Readonly<Props>) 
   const box = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<string>();
   const [frames, setFrames] = useState<{ hovered?: Frame; picked?: Frame }>({});
+  // The line slides to another part, but stays on its part when that one moves.
+  const [isSliding, setIsSliding] = useState(false);
 
   const findCard = () => box.current?.querySelector<FlexMessageElement>('flex-message');
 
@@ -61,7 +63,13 @@ export function CardCanvas({ message, path, onPick, onWrite }: Readonly<Props>) 
     measure();
   }
 
+  function follow() {
+    setIsSliding(false);
+    measure();
+  }
+
   function showCard() {
+    setIsSliding(false);
     // The renderer sets its own cursor in here, where our styles do not reach.
     findCard()
       ?.shadowRoot?.querySelector<HTMLElement>('.root')
@@ -69,7 +77,10 @@ export function CardCanvas({ message, path, onPick, onWrite }: Readonly<Props>) 
     showPicked();
   }
 
-  useEffect(showPicked, [path]);
+  useEffect(() => {
+    setIsSliding(true);
+    showPicked();
+  }, [path]);
   useEffect(measure, [hovered]);
 
   useEffect(() => {
@@ -83,11 +94,11 @@ export function CardCanvas({ message, path, onPick, onWrite }: Readonly<Props>) 
     // Pictures that load and a carousel that scrolls move the parts.
     const sizes = new ResizeObserver(measure);
     sizes.observe(card);
-    root.addEventListener('scroll', measure, true);
+    root.addEventListener('scroll', follow, true);
 
     return () => {
       sizes.disconnect();
-      root.removeEventListener('scroll', measure, true);
+      root.removeEventListener('scroll', follow, true);
     };
   }, [path, hovered]);
 
@@ -127,6 +138,9 @@ export function CardCanvas({ message, path, onPick, onWrite }: Readonly<Props>) 
                 key={name}
                 class={cn(
                   FRAMES[name],
+                  name === 'picked' &&
+                    isSliding &&
+                    'transition-all duration-150 ease-out motion-reduce:transition-none',
                   'pointer-events-none absolute top-(--top) left-(--left) h-(--height) w-(--width) rounded-(--corners)',
                 )}
                 data-frame={name}

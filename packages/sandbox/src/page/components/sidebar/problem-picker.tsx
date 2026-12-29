@@ -14,7 +14,7 @@ export function ProblemPicker({ problem }: Readonly<{ problem: Problem }>) {
               <input
                 type="radio"
                 name="problem"
-                class="size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-muted checked:border-5 checked:border-ink"
+                class="size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-muted transition-all duration-120 ease-out checked:border-5 checked:border-ink motion-reduce:transition-none"
                 aria-describedby={isPicked ? 'problem-hint' : undefined}
                 checked={isPicked}
                 onChange={() => void simulate(value)}

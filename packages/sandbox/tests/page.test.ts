@@ -642,3 +642,100 @@ it('says when the server is gone', async () => {
     expect(await page.getByRole('banner').innerText()).toContain('Not connected'),
   );
 });
+
+// Keeps the name of each property that moves in the elements of `selector`.
+async function watchMotion(selector: string) {
+  const seen = await page.evaluateHandle((wanted) => {
+    const names: string[] = [];
+    document.addEventListener('transitionrun', ({ target, propertyName }) => {
+      if (target instanceof Element && target.matches(wanted)) {
+        names.push(propertyName);
+      }
+    });
+
+    return names;
+  }, selector);
+
+  return () => seen.jsonValue();
+}
+
+const readTop = async (part: Locator) => (await part.boundingBox())?.y ?? 0;
+const readStart = async (part: Locator) => (await part.boundingBox())?.x ?? 0;
+
+it('slides the block of a choice, and keeps the choices in place', async () => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const log = page.getByRole('region', { name: 'What happened' });
+  const block = log.locator('[data-block]');
+  const choice = (name: RegExp) => log.getByRole('button', { name });
+  const failed = choice(/^Failed/);
+  const before = await readStart(failed);
+  const readMotion = await watchMotion('[data-block]');
+  // The block stands on a whole pixel, and a button can start between two.
+  const isBehind = async (part: Locator) =>
+    Math.abs((await readStart(block)) - (await readStart(part))) < 1;
+
+  expect(await isBehind(choice(/^All/))).toBe(true);
+  await failed.click();
+  await vi.waitFor(async () => expect(await isBehind(failed)).toBe(true));
+  await vi.waitFor(async () => expect(await readStart(failed)).toBe(before));
+  expect(await readMotion()).toContain('translate');
+});
+
+it('moves the line to another part, but not while someone types', async () => {
+  const { card, editor, remove } = await openCard(EDIT_CARD);
+  const line = editor.locator('[data-frame="picked"]');
+  const text = card.locator('[data-path="/body/contents/1"]');
+
+  try {
+    await line.waitFor();
+    const readMotion = await watchMotion('[data-frame]');
+    await text.click();
+    await vi.waitFor(async () =>
+      expect(await readTop(line)).toBeCloseTo((await readTop(text)) - 4, 0),
+    );
+    expect(await readMotion()).toContain('top');
+
+    await editor.getByLabel('Text', { exact: true }).fill('one\ntwo\nthree');
+    await card.getByText('three').waitFor();
+    const count = (await readMotion()).length;
+    await editor.getByLabel('Text', { exact: true }).fill('one');
+    await card.getByText('three').waitFor({ state: 'detached' });
+    expect(await readMotion()).toHaveLength(count);
+  } finally {
+    await remove();
+  }
+});
+
+it('says that the code is copied, then is ready to copy again', async () => {
+  const { editor, remove } = await openCard(EDIT_CARD);
+  const copy = editor.getByRole('button', { name: /^Cop/ });
+
+  try {
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: async () => undefined },
+      }),
+    );
+    const before = await copy.boundingBox();
+    await copy.click();
+    await editor.getByRole('button', { name: 'Copied' }).waitFor();
+    await vi.waitFor(async () => expect(await copy.boundingBox()).toEqual(before));
+    await editor.getByRole('button', { name: 'Copy', exact: true }).waitFor();
+  } finally {
+    await remove();
+  }
+});
+
+it('keeps the colors but not the moves for someone who wants less motion', async () => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const log = page.getByRole('region', { name: 'What happened' });
+  const readMotion = await watchMotion('button, [data-block]');
+
+  await log.getByRole('button', { name: /^Failed/ }).click();
+  await vi.waitFor(async () => expect(await readMotion()).toContain('color'));
+  const moves = (await readMotion()).filter((name) =>
+    ['translate', 'scale', 'width'].includes(name),
+  );
+  expect(moves).toEqual([]);
+});

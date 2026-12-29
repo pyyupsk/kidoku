@@ -24,13 +24,13 @@ export function PartField({ field, value, isLocked, onChange }: Readonly<Props>)
         <span class="relative grid">
           <input
             type="checkbox"
-            class="peer size-4 appearance-none rounded-sm border border-muted checked:border-ink checked:bg-ink disabled:border-line disabled:checked:bg-muted"
+            class="peer size-4 appearance-none rounded-sm border border-muted transition-colors duration-120 ease-out checked:border-ink checked:bg-ink disabled:border-line disabled:checked:bg-muted"
             checked={value === true}
             disabled={isLocked}
             onChange={({ currentTarget }) => onChange(currentTarget.checked || undefined)}
           />
           <IconCheck
-            class="pointer-events-none absolute inset-0 m-auto hidden text-panel peer-checked:block"
+            class="pointer-events-none absolute inset-0 m-auto scale-50 text-panel opacity-0 transition duration-120 ease-out peer-checked:scale-100 peer-checked:opacity-100 motion-reduce:transition-opacity"
             size={12}
             stroke={3}
             aria-hidden="true"
