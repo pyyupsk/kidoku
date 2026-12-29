@@ -2,7 +2,15 @@
 import Check from '@tabler/icons/outline/check.svg';
 import Down from '@tabler/icons/outline/chevron-down.svg';
 import Copy from '@tabler/icons/outline/copy.svg';
+import Files from '@tabler/icons/outline/files.svg';
+import List from '@tabler/icons/outline/list.svg';
+import Markdown from '@tabler/icons/outline/markdown.svg';
 
+import ClaudeCode from '#icons/claude-code.svg';
+import Claude from '#icons/claude.svg';
+import Codex from '#icons/codex.svg';
+import Cursor from '#icons/cursor.svg';
+import OpenAI from '#icons/openai.svg';
 import { LINKS } from '#lib/links.ts';
 import type { Agent } from '#utils/agent.ts';
 
@@ -13,27 +21,34 @@ interface Props {
 
 const { id, markdown } = Astro.props;
 
-const CHATS: Record<string, Agent> = { ChatGPT: 'chatgpt', Claude: 'claude' };
-const AGENTS: Record<string, Agent> = {
-  'Claude Code': 'claude-code',
-  Codex: 'codex',
-  Cursor: 'cursor',
-};
 const ASK = [
-  { title: 'Ask about this page in', agents: CHATS },
-  { title: 'Start a coding agent on your computer', agents: AGENTS },
-];
+  {
+    title: 'Ask about this page in',
+    agents: [
+      { name: 'ChatGPT', agent: 'chatgpt', icon: OpenAI },
+      { name: 'Claude', agent: 'claude', icon: Claude },
+    ],
+  },
+  {
+    title: 'Start a coding agent on your computer',
+    agents: [
+      { name: 'Claude Code', agent: 'claude-code', icon: ClaudeCode },
+      { name: 'Codex', agent: 'codex', icon: Codex },
+      { name: 'Cursor', agent: 'cursor', icon: Cursor },
+    ],
+  },
+] satisfies { title: string; agents: { name: string; agent: Agent; icon: typeof OpenAI }[] }[];
 const FILES = [
-  { name: 'This page as Markdown', href: `/docs/${id}.md` },
-  { name: 'List of all pages, llms.txt', href: LINKS.llms },
-  { name: 'All pages in one file, llms-full.txt', href: LINKS.llmsFull },
+  { name: 'This page as Markdown', href: `/docs/${id}.md`, icon: Markdown },
+  { name: 'List of all pages, llms.txt', href: LINKS.llms, icon: List },
+  { name: 'All pages in one file, llms-full.txt', href: LINKS.llmsFull, icon: Files },
 ];
 
 const TOOL =
   'inline-flex min-h-11 items-center gap-2 rounded-full bg-paper px-4 font-medium text-ink transition-colors hover:bg-line';
 const TITLE = 'px-3 text-sm text-muted';
 const LINK =
-  'flex min-h-11 items-center rounded-xl px-3 font-medium outline-offset-[-3px] transition-colors hover:bg-paper';
+  'flex min-h-11 items-center gap-3 rounded-xl px-3 font-medium outline-offset-[-3px] transition-colors hover:bg-paper';
 ---
 
 <div data-pagefind-ignore class="mt-6 flex flex-wrap gap-2">
@@ -52,9 +67,10 @@ const LINK =
       <div class="mb-3 noscript:hidden">
         <h2 class={TITLE}>{title}</h2>
         <ul>
-          {Object.entries(agents).map(([name, agent]) => (
+          {agents.map(({ name, agent, icon: Icon }) => (
             <li>
               <a data-agent={agent} target="_blank" rel="noopener" class={LINK}>
+                <Icon class="size-5 shrink-0" aria-hidden="true" />
                 {name}
               </a>
             </li>
@@ -64,9 +80,10 @@ const LINK =
     ))}
     <h2 class={TITLE}>Read as text</h2>
     <ul>
-      {FILES.map(({ name, href }) => (
+      {FILES.map(({ name, href, icon: Icon }) => (
         <li>
           <a href={href} class={LINK}>
+            <Icon class="size-5 shrink-0" aria-hidden="true" />
             {name}
           </a>
         </li>

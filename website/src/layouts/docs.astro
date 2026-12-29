@@ -23,6 +23,7 @@ const { id, markdown, title, description, headings } = Astro.props;
 
 <Page title={`${title} | kidoku`} description={description}>
   <link slot="head" rel="alternate" type="text/markdown" href={`/docs/${id}.md`} />
+  <link slot="head" rel="license" href="/licenses/lobe-icons.txt" />
   <script is:inline slot="head">
     // Before the first paint, so the commands do not change in front of the reader.
     try {
