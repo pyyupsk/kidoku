@@ -105,7 +105,7 @@ export function CardCanvas({ message, path, onPick, onWrite }: Readonly<Props>) 
   return (
     <div
       ref={box}
-      role="presentation"
+      role="none"
       onClick={({ target, currentTarget }) => {
         if (target === currentTarget) {
           onPick(ROOT);

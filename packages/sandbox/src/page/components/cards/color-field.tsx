@@ -48,7 +48,7 @@ export function ColorField({ label, value, isLocked, onChange }: Readonly<Props>
         LINE takes a color such as #0B7A3B.
       </p>
       <div>
-        <div class="flex flex-wrap gap-1.5" role="group" aria-label={`Colors for ${label}`}>
+        <fieldset class="flex min-w-0 flex-wrap gap-1.5" aria-label={`Colors for ${label}`}>
           {Object.entries(COLORS).map(([name, color]) => (
             <button
               key={name}
@@ -71,7 +71,7 @@ export function ColorField({ label, value, isLocked, onChange }: Readonly<Props>
           >
             <IconAdjustmentsHorizontal size={14} aria-hidden="true" />
           </button>
-        </div>
+        </fieldset>
         <Reveal isOpen={isOpen && !isLocked}>
           <div class="pt-2">
             <ColorSliders value={value} onChange={onChange} />

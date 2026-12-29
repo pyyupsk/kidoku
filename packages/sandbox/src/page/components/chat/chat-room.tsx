@@ -201,9 +201,9 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
         </ol>
       </div>
       <div class="flex shrink-0 gap-2 overflow-x-auto overscroll-x-contain px-3 pt-1 pb-3 empty:hidden">
-        {quickReplies.map(({ action }, index) => (
+        {quickReplies.map(({ action }) => (
           <button
-            key={index}
+            key={JSON.stringify(action)}
             type="button"
             class="min-h-9 shrink-0 rounded-full bg-pill px-4 text-theirs"
             onClick={() => {
@@ -271,6 +271,7 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
           spellcheck={false}
         />
         <button
+          type="submit"
           class="grid size-10 place-items-center rounded-full bg-ink text-theirs peer-placeholder-shown:bg-muted"
           aria-label="Send"
         >

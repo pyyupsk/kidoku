@@ -626,7 +626,7 @@ it('edits a card with the mouse and the keyboard only', async () => {
     await card.getByText('ready').click();
     await page.keyboard.press('Escape');
     expect(await readPicked()).toBe('Body');
-    await editor.locator('[role="presentation"]').click({ position: { x: 5, y: 5 } });
+    await editor.locator('[role="none"]').click({ position: { x: 5, y: 5 } });
     expect(await readPicked()).toBe('Bubble');
     expect(await field('Size').count()).toBe(1);
   } finally {

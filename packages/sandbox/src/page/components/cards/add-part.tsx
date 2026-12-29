@@ -22,7 +22,7 @@ export function AddPart({ message, path, onAdd }: Readonly<Props>) {
   }
 
   return (
-    <div class="grid gap-2 border-t border-line pt-4" role="group" aria-labelledby="add-part">
+    <fieldset class="grid min-w-0 gap-2 border-t border-line pt-4" aria-labelledby="add-part">
       <h3 id="add-part" class="text-note text-muted">
         Add a part{places.length === 1 && `: ${place.label.toLowerCase()}`}
       </h3>
@@ -45,6 +45,6 @@ export function AddPart({ message, path, onAdd }: Readonly<Props>) {
           </Button>
         ))}
       </div>
-    </div>
+    </fieldset>
   );
 }
