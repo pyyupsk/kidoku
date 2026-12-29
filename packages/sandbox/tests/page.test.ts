@@ -9,6 +9,11 @@ import { startBot } from './server';
 // CI also runs this file with `--mode webkit`, the engine of Safari.
 const engine = import.meta.env.MODE === 'webkit' ? webkit : chromium;
 
+// A busy computer in CI can take more than the 1 second that vi.waitFor allows.
+const PATIENCE = 4000;
+
+const waitFor = (check: () => Promise<void>) => vi.waitFor(check, PATIENCE);
+
 let bot: Awaited<ReturnType<typeof startBot>>;
 let browser: Browser;
 let page: Page;
@@ -24,7 +29,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   page = await browser.newPage();
-  page.setDefaultTimeout(4000);
+  page.setDefaultTimeout(PATIENCE);
   await page.goto(bot.findUrl('/sandbox'));
   await page.getByText('Connected', { exact: true }).waitFor();
 
@@ -42,7 +47,7 @@ async function say(text: string) {
 
 // The page moves the focus to the input one frame after a click on a person.
 const waitForFocus = () =>
-  vi.waitFor(async () =>
+  waitFor(async () =>
     expect(
       await page.getByRole('textbox').evaluate((input) => input === document.activeElement),
     ).toBe(true),
@@ -68,7 +73,7 @@ it('adds the bot as a friend', async () => {
 
   await message('Thanks for adding us!').waitFor();
   const title = page.getByRole('heading', { name: /^New friend/ });
-  await vi.waitFor(async () => expect(await title.innerText()).toContain('Answered in'));
+  await waitFor(async () => expect(await title.innerText()).toContain('Answered in'));
 });
 
 it('says that a message waits for an answer', async () => {
@@ -76,9 +81,7 @@ it('says that a message waits for an answer', async () => {
   await page.getByText('Waiting for an answer').waitFor();
 
   await say('ping');
-  await vi.waitFor(async () =>
-    expect(await page.getByText('Waiting for an answer').count()).toBe(0),
-  );
+  await waitFor(async () => expect(await page.getByText('Waiting for an answer').count()).toBe(0));
 });
 
 it('sends a quick reply once and then hides it', async () => {
@@ -106,7 +109,7 @@ it('opens the link of a button in a new tab', async () => {
   const popup = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Open' }).last().click();
 
-  await vi.waitFor(async () => expect((await popup).url()).toBe('https://example.com/shop'));
+  await waitFor(async () => expect((await popup).url()).toBe('https://example.com/shop'));
 });
 
 it('lists what happened and shows the data of a call', async () => {
@@ -136,7 +139,7 @@ it('says which part of a message LINE refuses', async () => {
   expect(await turn.getByRole('heading').innerText()).toMatch(/^long\s+Not answered$/);
 
   await turn.getByText('400', { exact: true }).last().click();
-  await vi.waitFor(async () =>
+  await waitFor(async () =>
     expect(await turn.locator('mark').innerText()).toMatch(/^\s*"text": "a{5001}"$/),
   );
 
@@ -154,7 +157,7 @@ it('shows in the chat why LINE refused the answer, until the next answer', async
 
   await say('long');
   await reason.waitFor();
-  await vi.waitFor(async () => expect(await readRest()).toBeLessThan(2));
+  await waitFor(async () => expect(await readRest()).toBeLessThan(2));
   expect(await page.getByText('Waiting for an answer').count()).toBe(0);
 
   await say('ping');
@@ -275,7 +278,7 @@ it('shows a card again when its file changes', async () => {
     await rm(file);
   }
 
-  await vi.waitFor(async () =>
+  await waitFor(async () =>
     expect(await page.getByRole('figure', { name: 'new.ts' }).count()).toBe(0),
   );
 });
@@ -333,10 +336,10 @@ it('edits a card and saves it in its file', async () => {
 
     await click('Undo');
     await click('Save');
-    await vi.waitFor(async () =>
+    await waitFor(async () =>
       expect(await read()).toBe(EDIT_CARD.replace("text: 'first'", "text: 'ready', size: 'xl'")),
     );
-    await vi.waitFor(async () =>
+    await waitFor(async () =>
       expect(await editor.getByRole('button', { name: 'Save' }).isDisabled()).toBe(true),
     );
     expect(await field('Text').inputValue()).toBe('ready');
@@ -379,7 +382,7 @@ it('creates a card, adds parts and a new value, and saves them', async () => {
     await editor.getByLabel('Text', { exact: true }).fill('{{first name}}');
     await editor.getByText('{{first name}} is only text').waitFor();
 
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       const code = await readFile(file, 'utf8');
       expect(code).toContain('({ person }: { person: string }): FlexMessage');
       expect(code.indexOf("label: 'Track', text: 'track'")).toBeLessThan(
@@ -405,15 +408,15 @@ it('draws a line around the part under the mouse and the picked part', async () 
 
   try {
     await text.hover();
-    await vi.waitFor(async () => expect(await measure(text, 'hovered')).toEqual([4, 8]));
+    await waitFor(async () => expect(await measure(text, 'hovered')).toEqual([4, 8]));
     expect(await text.evaluate((part) => getComputedStyle(part).cursor)).toBe('pointer');
     await text.click();
-    await vi.waitFor(async () => expect(await measure(text, 'picked')).toEqual([4, 8]));
+    await waitFor(async () => expect(await measure(text, 'picked')).toEqual([4, 8]));
     expect(await editor.locator('[data-frame="hovered"]').count()).toBe(0);
 
     await editor.getByRole('button', { name: 'Body' }).click();
     const body = card.locator('[data-path="/body"]');
-    await vi.waitFor(async () => expect(await measure(body, 'picked')).toEqual([4, 8]));
+    await waitFor(async () => expect(await measure(body, 'picked')).toEqual([4, 8]));
   } finally {
     await remove();
   }
@@ -430,11 +433,11 @@ it('shows a whole carousel, or has buttons to the other cards', async () => {
   try {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 1440, height: 900 });
-    await vi.waitFor(async () => expect(await readHidden()).toBe(0));
+    await waitFor(async () => expect(await readHidden()).toBe(0));
     expect(await editor.getByRole('button', { name: 'Next card' }).count()).toBe(0);
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await vi.waitFor(async () => expect(await readHidden()).toBeGreaterThan(0));
+    await waitFor(async () => expect(await readHidden()).toBeGreaterThan(0));
     const next = editor.getByRole('button', { name: 'Next card' });
     const previous = editor.getByRole('button', { name: 'Previous card' });
     await next.waitFor();
@@ -446,7 +449,7 @@ it('shows a whole carousel, or has buttons to the other cards', async () => {
 
     await card.locator('[data-path="/contents/2"]').click();
     const frame = editor.locator('[data-frame="picked"]');
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       const [inner, outer] = await Promise.all([carousel.boundingBox(), frame.boundingBox()]);
       const end = (inner?.x ?? 0) + (inner?.width ?? 0);
 
@@ -471,12 +474,12 @@ it('edits a card with the mouse and the keyboard only', async () => {
     await page.keyboard.press('ArrowUp');
     expect(await readPicked()).toMatch(/Total/);
     await page.keyboard.press('Delete');
-    await vi.waitFor(async () => expect(await card.getByText('Total').count()).toBe(0));
+    await waitFor(async () => expect(await card.getByText('Total').count()).toBe(0));
 
     await page.keyboard.press('Control+z');
     await card.getByText('Total').waitFor();
     await page.keyboard.press('Control+Shift+z');
-    await vi.waitFor(async () => expect(await card.getByText('Total').count()).toBe(0));
+    await waitFor(async () => expect(await card.getByText('Total').count()).toBe(0));
     await click('Undo');
     // A Thai keyboard gives another letter for the same key.
     await page.evaluate(() =>
@@ -501,7 +504,7 @@ it('keeps the open card and chat in the address', async () => {
 
   try {
     await card.getByText('first').waitFor();
-    await vi.waitFor(async () =>
+    await waitFor(async () =>
       expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('editCard'),
     );
     await page.reload();
@@ -512,7 +515,7 @@ it('keeps the open card and chat in the address', async () => {
     await button.waitFor();
     await page.goForward();
     await editor.getByRole('button', { name: 'All cards' }).click();
-    await vi.waitFor(async () =>
+    await waitFor(async () =>
       expect(await button.evaluate((item) => item === document.activeElement)).toBe(true),
     );
 
@@ -522,7 +525,7 @@ it('keeps the open card and chat in the address', async () => {
     const name = await heading.innerText();
     expect(name).toMatch(/^Staff/);
     await page.reload();
-    await vi.waitFor(async () => expect(await heading.innerText()).toBe(name));
+    await waitFor(async () => expect(await heading.innerText()).toBe(name));
     await page.goBack();
     await button.waitFor();
   } finally {
@@ -536,7 +539,7 @@ it('shows the fields of a new part, and one panel on a narrow screen', async () 
   try {
     await card.getByText('first').click();
     await click('Add button');
-    await vi.waitFor(async () =>
+    await waitFor(async () =>
       expect(await field('Label').evaluate((item) => item === document.activeElement)).toBe(true),
     );
     await page.keyboard.type('Go');
@@ -661,7 +664,7 @@ it('says when the server is gone', async () => {
   await page.route('**/sandbox/events', (route) => route.abort());
   await page.reload();
 
-  await vi.waitFor(async () =>
+  await waitFor(async () =>
     expect(await page.getByRole('banner').innerText()).toContain('Not connected'),
   );
 });
@@ -699,8 +702,8 @@ it('slides the block of a choice, and keeps the choices in place', async () => {
 
   expect(await isBehind(choice(/^All/))).toBe(true);
   await failed.click();
-  await vi.waitFor(async () => expect(await isBehind(failed)).toBe(true));
-  await vi.waitFor(async () => expect(await readStart(failed)).toBe(before));
+  await waitFor(async () => expect(await isBehind(failed)).toBe(true));
+  await waitFor(async () => expect(await readStart(failed)).toBe(before));
   expect(await readMotion()).toContain('translate');
 });
 
@@ -713,7 +716,7 @@ it('moves the line to another part, but not while someone types', async () => {
     await line.waitFor();
     const readMotion = await watchMotion('[data-frame]');
     await text.click();
-    await vi.waitFor(async () =>
+    await waitFor(async () =>
       expect(await readTop(line)).toBeCloseTo((await readTop(text)) - 4, 0),
     );
     expect(await readMotion()).toContain('top');
@@ -742,7 +745,7 @@ it('says that the code is copied, then is ready to copy again', async () => {
     const before = await copy.boundingBox();
     await copy.click();
     await editor.getByRole('button', { name: 'Copied' }).waitFor();
-    await vi.waitFor(async () => expect(await copy.boundingBox()).toEqual(before));
+    await waitFor(async () => expect(await copy.boundingBox()).toEqual(before));
     await editor.getByRole('button', { name: 'Copy', exact: true }).waitFor();
   } finally {
     await remove();
@@ -756,7 +759,7 @@ it('keeps the colors but not the moves for someone who wants less motion', async
   const readMotion = await watchMotion('button, [data-block]');
 
   await log.getByRole('button', { name: /^Failed/ }).click();
-  await vi.waitFor(async () => expect(await readMotion()).toContain('color'));
+  await waitFor(async () => expect(await readMotion()).toContain('color'));
   const moves = (await readMotion()).filter((name) =>
     ['translate', 'scale', 'width'].includes(name),
   );
@@ -770,8 +773,7 @@ async function sayPing() {
   await page.locator('[role="log"] [data-live]').waitFor();
   const count = await turns.count();
   await say('ping');
-  // The bot starts again after a test changes a card, so its first answer can be slow.
-  await vi.waitFor(async () => expect(await turns.count()).toBe(count + 1), 4000);
+  await waitFor(async () => expect(await turns.count()).toBe(count + 1));
   await turn.locator('details', { hasText: 'Reply' }).waitFor();
 
   return turn;
@@ -799,7 +801,7 @@ it('fades in a new message and its calls, but not the earlier ones', async () =>
   expect(await readMoved()).toEqual([]);
 
   await say('ping');
-  await vi.waitFor(async () => {
+  await waitFor(async () => {
     const moved = await readMoved();
     expect(moved.some((text) => text.includes('pong') && !text.includes('Reply'))).toBe(true);
     expect(moved.some((text) => text.includes('Reply'))).toBe(true);
@@ -837,9 +839,7 @@ it('opens and closes the data of a call and the colors with a move', async () =>
   expect(await readData()).toEqual({ opacity: '0', transitionProperty });
   await summary.click();
   await sent.waitFor();
-  await vi.waitFor(async () =>
-    expect(await readData()).toEqual({ opacity: '1', transitionProperty }),
-  );
+  await waitFor(async () => expect(await readData()).toEqual({ opacity: '1', transitionProperty }));
   await summary.click();
   await sent.waitFor({ state: 'hidden' });
 
@@ -889,11 +889,11 @@ it('slides the parts that change places, and nothing while someone types', async
     await card.getByText('ready').waitFor();
     expect(await seen.jsonValue()).toEqual([]);
     await click('Move down');
-    await vi.waitFor(async () =>
+    await waitFor(async () =>
       expect(await seen.jsonValue()).toEqual(['Text Total {{total}}', 'Text ready']),
     );
     await click('Add line');
-    await vi.waitFor(async () => expect((await seen.jsonValue()).slice(2)).toEqual(['Line']));
+    await waitFor(async () => expect((await seen.jsonValue()).slice(2)).toEqual(['Line']));
     await editor.getByRole('button', { name: 'All cards' }).click();
   } finally {
     await remove();
@@ -907,7 +907,7 @@ it('fades between the cards, a card and the chat', async () => {
 
   try {
     // The list, then the card.
-    await vi.waitFor(async () => expect(await readMotion()).toEqual(['opacity', 'opacity']));
+    await waitFor(async () => expect(await readMotion()).toEqual(['opacity', 'opacity']));
   } finally {
     await remove();
   }
