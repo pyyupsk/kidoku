@@ -117,6 +117,8 @@ new Bot<Env>()
 
 LINE refuses a whole message when one part is too long, so the customer gets no answer. `choices` takes 13 buttons and `buttons` takes 4, with labels of up to 20 characters. The text of `buttons` has up to 160 characters, and a Flex carousel has up to 12 bubbles. TypeScript shows a mistake in the text that you write in your code. For values that only the running code knows, `choices`, `buttons` and `image` throw an error, and kidoku runs the handler again later, as for any error in a handler. A Thai letter with its marks counts as one character.
 
+If you write a Flex Message in its own function or file, use the type `FlexMessage` from `kidoku`.
+
 `action` names the data of a button once. TypeScript then checks the button and `params` in `.postback()` against the same pattern, and a value can contain `/`. A plain string such as `'size/S'` works too, but TypeScript does not check it, and you must write `/` in a value as `%2F`.
 
 ## Remember something
@@ -349,3 +351,5 @@ kidoku is not affiliated with LINE or Cloudflare.
 ## License
 
 [MIT](https://github.com/pyyupsk/kidoku/blob/main/LICENSE) License © 2026 [Pongsakorn Thipayanate](https://github.com/pyyupsk)
+
+The types of the LINE messages come from [@line/bot-sdk](https://github.com/line/line-bot-sdk-nodejs), and the build keeps only the ones that kidoku uses. They have the Apache License 2.0, which is in `dist/line-bot-sdk.LICENSE`.

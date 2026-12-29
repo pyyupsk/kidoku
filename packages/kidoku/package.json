@@ -56,11 +56,9 @@
     "test": "vitest run",
     "typecheck": "cf workers types && tsc"
   },
-  "dependencies": {
-    "@line/bot-sdk": "^11.5.0"
-  },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "catalog:",
+    "@line/bot-sdk": "^11.5.0",
     "cf": "catalog:",
     "hono": "catalog:",
     "publint": "catalog:",

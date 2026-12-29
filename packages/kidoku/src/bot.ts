@@ -23,10 +23,10 @@ export { buttons, choices, image } from './message';
 
 type Bubbles = { 0?: messagingApi.FlexBubble; 12?: 'LINE takes 12 bubbles at most' };
 
-type Message =
-  | string
-  | Exclude<messagingApi.Message, { type: 'flex' }>
-  | (messagingApi.FlexMessage & { contents: { contents?: Bubbles } });
+/** A Flex Message, for a card that you write in its own function or file. */
+export type FlexMessage = messagingApi.FlexMessage & { contents: { contents?: Bubbles } };
+
+type Message = string | Exclude<messagingApi.Message, { type: 'flex' }> | FlexMessage;
 
 // The keys make TypeScript count the items of a written list, and key 5 is the error it shows.
 type Messages = Message[] & { 0?: Message; 5?: 'LINE takes five messages at most' };

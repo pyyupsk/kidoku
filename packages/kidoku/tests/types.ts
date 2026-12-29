@@ -1,6 +1,6 @@
 import type { messagingApi } from '@line/bot-sdk';
 
-import { action, Bot, buttons, choices, image } from '#bot';
+import { action, Bot, buttons, choices, type FlexMessage, image } from '#bot';
 import { handoff } from '#handoff';
 
 // Only `tsc` reads this file. Each line marked as an error must stay one.
@@ -209,3 +209,15 @@ buttons(
   'This text is much too long for the card, because LINE takes 160 characters at most above the buttons, and it refuses the whole message when the text has more than that.',
   { a: 'a' },
 );
+
+const hours: FlexMessage = {
+  type: 'flex',
+  altText: 'Opening hours',
+  contents: { type: 'bubble', body: { type: 'box', layout: 'vertical', contents: [] } },
+};
+bot.text('hours', hours);
+export const wrong: FlexMessage = {
+  ...hours,
+  // @ts-expect-error LINE has no such layout
+  contents: { type: 'bubble', body: { type: 'box', layout: 'grid', contents: [] } },
+};
