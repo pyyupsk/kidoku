@@ -234,7 +234,10 @@
       }
     },
     {
-      "files": ["packages/kidoku/cloudflare.config.ts"],
+      "files": [
+        "packages/kidoku/cloudflare.config.ts",
+        "packages/create-kidoku/template/src/index.ts"
+      ],
       "rules": {
         "no-restricted-imports": "off"
       }

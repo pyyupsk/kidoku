@@ -1,14 +1,12 @@
 import { Hono } from 'hono';
-import { action, Bot, choices } from 'kidoku';
+import { Bot } from 'kidoku';
 
-const size = action('size/:size');
+import { orderCard, size } from '../cards/order';
 
 const bot = new Bot<Env>()
   .follow('Thanks for adding us!')
   .text('ping', 'pong')
-  .text('order :item', ({ params }) =>
-    choices(`Which size of ${params.item}?`, { S: size({ size: 'S' }), M: size({ size: 'M' }) }),
-  )
+  .text('order :item', ({ params }) => orderCard(params))
   .postback(size, ({ params }) => `Size ${params.size}, got it.`)
   .text(({ event }) => `You said: ${event.message.text}`);
 

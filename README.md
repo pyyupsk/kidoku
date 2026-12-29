@@ -22,6 +22,10 @@ The command creates a bot. Run `bun run dev` in its folder and chat with it in y
 
 ![The sandbox: the calls that the bot made for each message, next to a chat with the bot](.github/assets/sandbox.png)
 
+The bot starts with a sample card in `cards/order.ts`. Change a card in the browser, and the sandbox writes your edits into its file:
+
+![The sandbox: the parts of a card, the card with one text selected, and the settings of that text](.github/assets/cards.png)
+
 A bot looks like this:
 
 ```ts

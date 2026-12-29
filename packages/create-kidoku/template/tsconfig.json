@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "*.ts", ".cloudflare/types"]
+  "include": ["src", "cards", "*.ts", ".cloudflare/types"]
 }

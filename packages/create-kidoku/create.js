@@ -114,4 +114,4 @@ note(
   { format: (line) => line },
 );
 
-outro('Send "ping" to your bot. It answers "pong".');
+outro('Send "ping" to your bot, or "order tea" to see the card in cards/order.ts.');

@@ -26,6 +26,7 @@ Never leave a customer on read. kidoku is a TypeScript framework for LINE bots o
 - 🙋 Hands a chat over to a person, and stays silent until they are done
 - 🧹 Deletes a message from storage once the answer is out
 - 🧪 Runs in a [sandbox](https://github.com/pyyupsk/kidoku/tree/main/packages/sandbox#readme) in your browser, without a LINE account
+- 🎨 Shows your Flex Messages in the sandbox, where you can change them and save them in your code
 - 🪶 No `nodejs_compat`
 
 ## Start a bot
@@ -37,7 +38,7 @@ bun install
 bun run dev
 ```
 
-Open the URL after "Sandbox" and send `ping`. The bot answers `pong`. `npm create kidoku my-bot` works too.
+Open the URL after "Sandbox" and send `ping`. The bot answers `pong`. Send `order tea` to get a card with buttons. `npm create kidoku my-bot` works too.
 
 The [sandbox](https://github.com/pyyupsk/kidoku/tree/main/packages/sandbox#readme) acts as LINE on your computer. It shows each call to LINE, refuses a message that LINE refuses, and can simulate a problem, for example that LINE is down.
 
@@ -59,16 +60,14 @@ In Thailand, an account that uses the Reply API must [register with LINE](https:
 ```ts
 // src/index.ts
 import { Hono } from 'hono';
-import { action, Bot, choices } from 'kidoku';
+import { Bot } from 'kidoku';
 
-const size = action('size/:size');
+import { orderCard, size } from '../cards/order';
 
 const bot = new Bot<Env>()
   .follow('Thanks for adding us!')
   .text('ping', 'pong')
-  .text('order :item', ({ params }) =>
-    choices(`Which size of ${params.item}?`, { S: size({ size: 'S' }), M: size({ size: 'M' }) }),
-  )
+  .text('order :item', ({ params }) => orderCard(params))
   .postback(size, ({ params }) => `Size ${params.size}, got it.`)
   .text(({ event }) => `You said: ${event.message.text}`);
 
@@ -79,6 +78,51 @@ app.post('/webhook', bot.webhook);
 export const Inbox = bot.inbox; // the name must be Inbox
 
 export default app;
+```
+
+The card is in its own file, so you can also change it in the browser. Select "Cards" in the [sandbox](https://github.com/pyyupsk/kidoku/tree/main/packages/sandbox#see-your-cards), and "Save" writes your edits into this file:
+
+```ts
+// cards/order.ts
+import { action, type FlexMessage } from 'kidoku';
+
+export const size = action('size/:size');
+
+export const orderCard = ({ item }: { item: string }): FlexMessage => ({
+  type: 'flex',
+  altText: `Which size of ${item}?`,
+  contents: {
+    type: 'bubble',
+    body: {
+      type: 'box',
+      layout: 'vertical',
+      spacing: 'sm',
+      contents: [
+        { type: 'text', text: item, weight: 'bold', size: 'xl', wrap: true },
+        { type: 'text', text: 'Which size?', color: '#5B6470' },
+      ],
+    },
+    footer: {
+      type: 'box',
+      layout: 'horizontal',
+      spacing: 'sm',
+      contents: [
+        {
+          type: 'button',
+          style: 'primary',
+          color: '#0B7A3B',
+          action: { type: 'postback', label: 'S', data: size({ size: 'S' }), displayText: 'S' },
+        },
+        {
+          type: 'button',
+          style: 'primary',
+          color: '#0B7A3B',
+          action: { type: 'postback', label: 'M', data: size({ size: 'M' }), displayText: 'M' },
+        },
+      ],
+    },
+  },
+});
 ```
 
 To add kidoku to an app that you have, run `bun add kidoku` and copy the `Inbox` export and the settings in `cloudflare.config.ts` from the [template](https://github.com/pyyupsk/kidoku/tree/main/packages/create-kidoku/template). To chat with it in the browser, also [add the sandbox](https://github.com/pyyupsk/kidoku/tree/main/packages/sandbox#set-up). If "Verify" in the console shows an error, read the log of the Worker: kidoku says there when `Inbox` is missing.
@@ -117,7 +161,7 @@ new Bot<Env>()
 
 LINE refuses a whole message when one part is too long, so the customer gets no answer. `choices` takes 13 buttons and `buttons` takes 4, with labels of up to 20 characters. The text of `buttons` has up to 160 characters, and a Flex carousel has up to 12 bubbles. TypeScript shows a mistake in the text that you write in your code. For values that only the running code knows, `choices`, `buttons` and `image` throw an error, and kidoku runs the handler again later, as for any error in a handler. A Thai letter with its marks counts as one character.
 
-If you write a Flex Message in its own function or file, use the type `FlexMessage` from `kidoku`.
+If you write a Flex Message in its own function or file, use the type `FlexMessage` from `kidoku`, as `cards/order.ts` does.
 
 `action` names the data of a button once. TypeScript then checks the button and `params` in `.postback()` against the same pattern, and a value can contain `/`. A plain string such as `'size/S'` works too, but TypeScript does not check it, and you must write `/` in a value as `%2F`.
 

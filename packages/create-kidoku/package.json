@@ -34,6 +34,7 @@
     "template/_*",
     "template/*.json",
     "template/*.ts",
+    "template/cards",
     "template/src"
   ],
   "type": "module",
