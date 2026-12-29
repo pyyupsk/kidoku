@@ -180,6 +180,37 @@ it('shows the open page in the menu on a low screen', async () => {
   await page.close();
 });
 
+it('finds a section, and opens it with the keyboard', async () => {
+  const page = await open();
+  const dialog = page.getByRole('dialog', { name: 'Search the docs' });
+
+  await page.keyboard.press('/');
+  await page.keyboard.type('group id');
+  await expect.poll(() => dialog.getByRole('status').textContent()).toMatch(/^\d+ results?$/);
+  expect(await dialog.getByRole('link').first().innerText()).toContain('Get the id of the group');
+
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.waitForURL('**/docs/staff/#get-the-id-of-the-group');
+  await page.close();
+});
+
+it('says when the search finds nothing, and gives the focus back', async () => {
+  const page = await open('/docs/', { viewport: { width: 390, height: 844 } });
+  const button = page.getByRole('button', { name: 'Search', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'Search the docs' });
+
+  await button.click();
+  await page.keyboard.type('xylophone');
+  await expect
+    .poll(() => dialog.getByRole('status').textContent())
+    .toBe('Nothing has "xylophone". Try another word.');
+  await page.keyboard.press('Escape');
+  expect(await dialog.isVisible()).toBe(false);
+  expect(await button.evaluate((node) => node === document.activeElement)).toBe(true);
+  await page.close();
+});
+
 it('opens the menu on a phone', async () => {
   const page = await open('/docs/', { viewport: { width: 390, height: 844 } });
   const menu = page.getByRole('navigation', { name: 'Docs' });

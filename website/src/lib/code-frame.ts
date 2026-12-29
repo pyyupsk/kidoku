@@ -20,6 +20,9 @@ const createCopy = (code: string, name: string) => [
   create('output', { class: 'sr-only' }),
 ];
 
+// The search finds the code, but not its buttons and not each command four times.
+const HIDDEN = { 'data-pagefind-ignore': '' };
+
 const readElements = (root: Root) => root.children.filter((node) => node.type === 'element');
 
 const lines: Transformer = {
@@ -45,7 +48,7 @@ export const codeFrame: Transformer = {
 
     if (!isCommand) {
       const name = title ?? (this.options.lang === 'sh' ? 'Terminal' : 'Code');
-      const bar = create('div', { class: 'code-bar' }, [
+      const bar = create('div', { class: 'code-bar', ...HIDDEN }, [
         create('span', {}, [createText(name)]),
         ...createCopy(this.source, name),
       ]);
@@ -56,7 +59,7 @@ export const codeFrame: Transformer = {
 
     const picker = create(
       'div',
-      { class: 'manager-picker', role: 'group', 'aria-label': 'Package manager' },
+      { ...HIDDEN, class: 'manager-picker', role: 'group', 'aria-label': 'Package manager' },
       MANAGERS.map((manager) =>
         create('button', { type: 'button', 'data-pick': manager }, [createText(manager)]),
       ),
@@ -67,7 +70,7 @@ export const codeFrame: Transformer = {
       const code = writeFor(manager, this.source);
       const block = this.codeToHast(code, { ...this.options, transformers: [lines] });
 
-      return create('div', { 'data-manager': manager }, [
+      return create('div', { 'data-manager': manager, ...(manager !== 'bun' && HIDDEN) }, [
         ...createCopy(code, `commands for ${manager}`),
         ...readElements(block),
       ]);

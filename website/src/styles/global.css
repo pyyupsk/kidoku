@@ -59,6 +59,7 @@
     color-scheme: light;
     --rows-first-fits: auto 1fr;
     --height-side: calc(100dvh - 4rem);
+    --height-search: calc(100dvh - 12rem);
     --scale-two-thirds: calc(2 / 3);
 
     --astro-code-foreground: var(--color-paper);
