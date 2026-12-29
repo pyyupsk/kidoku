@@ -24,7 +24,7 @@
   "options": {
     "typeAware": true
   },
-  "ignorePatterns": ["**/.cloudflare", "**/dist"],
+  "ignorePatterns": ["**/.astro", "**/.cloudflare", "**/dist"],
   "rules": {
     "filename/single-dash": "error",
     "spacing/padding": "error",
@@ -240,6 +240,13 @@
       ],
       "rules": {
         "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": ["**/*.astro"],
+      "rules": {
+        "import/no-unassigned-import": "off",
+        "sonarjs/unused-import": "off"
       }
     },
     {

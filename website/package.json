@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "website",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#*": "./src/*"
+  },
+  "scripts": {
+    "build": "astro build",
+    "dev": "astro dev",
+    "test": "astro build && vitest run",
+    "typecheck": "astro sync && tsc -p tsconfig.astro.json --runExternalCode"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "6.0.0",
+    "@tabler/icons": "3.58.0",
+    "@tailwindcss/vite": "4.3.5",
+    "astro": "7.5.4",
+    "tailwindcss": "4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/ts-content-mapper": "0.2.1",
+    "@types/node": "catalog:",
+    "playwright": "1.65.2",
+    "typescript": "7.1.2",
+    "vitest": "catalog:"
+  }
+}

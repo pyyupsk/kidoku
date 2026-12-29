@@ -1,0 +1,28 @@
+---
+import Command from '#components/ui/command.astro';
+import Daruma from '#components/ui/daruma.astro';
+---
+
+<section class="overflow-hidden bg-sky text-ink">
+  <div class="mx-auto grid max-w-7xl gap-12 px-4 py-24 sm:px-8 sm:py-32 lg:grid-cols-2 lg:items-center">
+    <p class="flex items-end gap-4 text-kanji font-bold sm:gap-8" aria-hidden="true">
+      <span lang="ja" class="whitespace-nowrap">
+        既読
+      </span>
+    </p>
+    <div>
+      <Daruma class="size-28" />
+      <h2 class="mt-8 text-title font-bold tracking-tight text-balance">
+        <span lang="ja">既読</span>, kidoku, means “read”
+      </h2>
+      <p class="mt-5 max-w-lg text-lg text-pretty text-on-sky">
+        It is the mark that LINE shows in Japan when someone read your message. The logo is a
+        daruma. People paint its second eye when a wish comes true. Here, the wish is an answer for
+        the customer.
+      </p>
+      <div class="mt-8">
+        <Command />
+      </div>
+    </div>
+  </div>
+</section>

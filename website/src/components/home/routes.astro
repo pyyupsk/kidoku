@@ -1,0 +1,49 @@
+---
+import Bubble from '#components/ui/bubble.astro';
+import CodeBlock from '#components/ui/code-block.astro';
+import TextLink from '#components/ui/text-link.astro';
+import { LINKS } from '#lib/links.ts';
+
+const CODE = `import { Bot, choices } from 'kidoku';
+
+const bot = new Bot<Env>()
+  .follow('Thanks for adding us!')
+  .text('ping', 'pong')
+  .text('order :item', ({ params }) => \`One \${params.item}, got it.\`)
+  .text('size', choices('Which size?', { S: 'size/S', M: 'size/M' }))
+  .postback('size/:size', ({ params }) => \`Size \${params.size}, got it.\`);`;
+---
+
+<section class="bg-ink text-paper">
+  <div class="mx-auto max-w-7xl px-4 py-24 sm:px-8 sm:py-32">
+    <h2 class="max-w-3xl text-title font-bold tracking-tight text-balance">
+      Routes for messages, as in Hono
+    </h2>
+    <p class="mt-5 max-w-2xl text-lg text-pretty text-faint">
+      A message goes to the first route that fits. TypeScript knows the names in the pattern, so it
+      finds a wrong one before your customer does.
+    </p>
+    <div class="mt-12 grid items-center gap-12 lg:grid-cols-3">
+      <div class="min-w-0 lg:col-span-2">
+        <CodeBlock code={CODE} />
+      </div>
+      <div class="flex flex-col gap-3 rounded-3xl bg-sky p-5">
+        <div class="self-end">
+          <Bubble from="customer">order tea</Bubble>
+        </div>
+        <Bubble from="bot">One tea, got it.</Bubble>
+        <div class="self-end">
+          <Bubble from="customer">size</Bubble>
+        </div>
+        <Bubble from="bot">Which size?</Bubble>
+        <div class="self-end">
+          <Bubble from="customer">M</Bubble>
+        </div>
+        <Bubble from="bot">Size M, got it.</Bubble>
+      </div>
+    </div>
+    <div class="mt-10">
+      <TextLink href={LINKS.guide}>Read about routes and answers</TextLink>
+    </div>
+  </div>
+</section>

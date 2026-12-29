@@ -1,0 +1,18 @@
+---
+import Arrow from '@tabler/icons/outline/arrow-right.svg';
+
+interface Props {
+  href: string;
+}
+---
+
+<a
+  href={Astro.props.href}
+  class="group inline-flex min-h-11 w-fit items-center gap-1.5 font-semibold underline decoration-current/30 decoration-2 underline-offset-4 transition-colors hover:decoration-current"
+>
+  <slot />
+  <Arrow
+    class="size-5 transition-transform duration-200 ease-out group-hover:translate-x-0.5"
+    aria-hidden="true"
+  />
+</a>

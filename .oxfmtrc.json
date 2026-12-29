@@ -12,5 +12,16 @@
   "sortPackageJson": {
     "sortScripts": true
   },
-  "ignorePatterns": ["**/.cloudflare", "bun.lock", "**/dist"]
+  "overrides": [
+    {
+      "files": ["website/**"],
+      "options": {
+        "sortTailwindcss": {
+          "stylesheet": "./website/src/styles/global.css",
+          "attributes": ["class", "class:list"]
+        }
+      }
+    }
+  ],
+  "ignorePatterns": ["**/.astro", "**/.cloudflare", "bun.lock", "**/dist"]
 }

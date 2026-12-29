@@ -1,0 +1,36 @@
+---
+import Bubble from '#components/ui/bubble.astro';
+import type { Scene } from '#lib/scenes.ts';
+
+interface Props {
+  scene: Scene;
+}
+
+const { question, steps, answer, id } = Astro.props.scene;
+---
+
+<div data-scene={id} class="col-start-1 row-start-1 flex flex-col">
+  <div data-at="100" class="flex items-end justify-end gap-2">
+    <span data-at="600" class="pb-1 text-sm font-medium text-on-sky">
+      Read
+    </span>
+    <Bubble from="customer" size="large">
+      {question}
+    </Bubble>
+  </div>
+
+  <ol class="mt-7 mb-7 flex flex-col items-center gap-2 sm:mb-14">
+    {steps.map(({ at, time, text }) => (
+      <li data-at={at} class="rounded-full bg-pill px-4 py-1.5 text-sm font-medium text-white">
+        {time && <span class="mr-1.5 tabular-nums opacity-85">{time}</span>}
+        {text}
+      </li>
+    ))}
+  </ol>
+
+  <div data-at={answer.at} class="mt-auto pb-16 pl-32 sm:pb-24 sm:pl-52">
+    <Bubble from="bot" size="large">
+      {answer.text}
+    </Bubble>
+  </div>
+</div>

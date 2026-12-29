@@ -1,0 +1,66 @@
+---
+const FAILURES = [
+  ['LINE is down', 'Tries again after 1 second, then 2, then 4, for about 18 hours'],
+  ['The reply token expired', 'Sends a push message, which counts toward your message quota'],
+  ['The Worker stops in the middle of an answer', 'Starts again from the stored message'],
+  ['Your handler throws', 'Runs it again, and keeps the results of the steps that finished'],
+  ['LINE delivers the same event twice', 'Answers once'],
+] as const;
+
+const ORDERS = [
+  { name: 'Many bots', steps: ['Tell LINE “got it”', 'Do the work', 'Send the answer'], lost: 1 },
+  {
+    name: 'kidoku',
+    steps: [
+      'Store the message',
+      'Tell LINE “got it”',
+      'Do the work, again if it fails',
+      'Send the answer',
+    ],
+    lost: -1,
+  },
+];
+---
+
+<section class="mx-auto max-w-7xl px-4 py-24 sm:px-8 sm:py-32">
+  <h2 class="max-w-3xl text-title font-bold tracking-tight text-balance">
+    It stores the message before it says “got it”
+  </h2>
+  <p class="mt-5 max-w-2xl text-lg text-pretty text-muted">
+    Many bots do it the other way round. If the work then fails, the message is gone. The customer
+    sees that you read it, and gets no answer.
+  </p>
+
+  <div class="mt-12 grid gap-8">
+    {ORDERS.map(({ name, steps, lost }) => (
+      <div class="grid gap-3 lg:grid-cols-6 lg:items-center">
+        <h3 class="text-lg font-semibold">{name}</h3>
+        <ol class="grid gap-2 sm:grid-cols-4 lg:col-span-5">
+          {steps.map((step, index) => (
+            <li
+              class:list={[
+                'flex min-h-16 items-center rounded-2xl px-5 py-3 font-medium',
+                lost === -1 && 'bg-mine',
+                lost !== -1 && index < lost && 'bg-paper',
+                lost !== -1 && index >= lost && 'border-2 border-dashed border-line text-muted',
+              ]}
+            >
+              {step}
+              {index === lost && ', and fail'}
+            </li>
+          ))}
+        </ol>
+      </div>
+    ))}
+  </div>
+
+  <h3 class="mt-20 text-2xl font-semibold">What kidoku does when something fails</h3>
+  <dl class="mt-5 border-t border-line">
+    {FAILURES.map(([problem, action]) => (
+      <div class="grid gap-x-8 gap-y-1 border-b border-line py-5 text-lg md:grid-cols-2">
+        <dt class="font-semibold">{problem}</dt>
+        <dd class="text-muted">{action}</dd>
+      </div>
+    ))}
+  </dl>
+</section>

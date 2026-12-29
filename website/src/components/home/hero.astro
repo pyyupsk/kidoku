@@ -1,0 +1,25 @@
+---
+import Demo from '#components/home/demo.astro';
+import Command from '#components/ui/command.astro';
+import TextLink from '#components/ui/text-link.astro';
+import { LINKS } from '#lib/links.ts';
+---
+
+<div class="bg-sky">
+  <div class="mx-auto grid max-w-7xl gap-14 px-4 pt-10 pb-12 sm:px-8 lg:min-h-hero lg:grid-cols-2 lg:items-center lg:gap-16 lg:pt-4">
+    <div>
+      <h1 class="max-w-xl text-display font-bold tracking-tight text-balance text-ink">
+        Never leave a customer on read
+      </h1>
+      <p class="mt-6 max-w-lg text-lg text-pretty text-on-sky sm:text-xl">
+        kidoku is a TypeScript framework for LINE bots on Cloudflare Workers. It stores each message
+        first, so the answer still goes out when LINE is down, the AI is slow or the Worker stops.
+      </p>
+      <div class="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3 text-ink">
+        <Command />
+        <TextLink href={LINKS.guide}>Read the guide</TextLink>
+      </div>
+    </div>
+    <Demo />
+  </div>
+</div>

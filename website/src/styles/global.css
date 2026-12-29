@@ -1,0 +1,125 @@
+@import 'tailwindcss' source('..');
+@import '@fontsource-variable/figtree';
+
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-paper: #fbf6ee;
+  --color-ink: #1a1613;
+  --color-muted: #5c544d;
+  --color-line: #e4ddd2;
+  --color-faint: #b9afa4;
+
+  /* Only the daruma has this red. */
+  --color-daruma: #e2401b;
+
+  /* The chat looks like LINE in its light theme, as in the sandbox. */
+  --color-sky: #8cabd8;
+  --color-on-sky: #1b2a3d;
+  --color-pill: #4a6189;
+  --color-mine: #78e27e;
+  --color-button: #0b7a3b;
+  --color-button-soft: #e3e6ea;
+
+  --font-sans: 'Figtree Variable', 'Noto Sans JP', system-ui, sans-serif;
+  --text-display: clamp(2.75rem, 1.6rem + 4.6vw, 5.5rem);
+  --text-display--line-height: 0.98;
+  --text-title: clamp(2rem, 1.5rem + 1.9vw, 3.25rem);
+  --text-title--line-height: 1.06;
+  --text-kanji: clamp(7rem, 4rem + 16vw, 18rem);
+  --text-kanji--line-height: 1;
+  --radius-bubble: 1.375rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --spacing-hero: calc(100svh - 5rem);
+  --animate-rock: rock 900ms 380ms ease-in-out;
+
+  @keyframes rock {
+    0%,
+    100% {
+      rotate: 0deg;
+    }
+    20% {
+      rotate: -9deg;
+    }
+    48% {
+      rotate: 6deg;
+    }
+    74% {
+      rotate: -2.5deg;
+    }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+
+    --astro-code-foreground: var(--color-paper);
+    --astro-code-background: transparent;
+    --astro-code-token-keyword: #f3a78f;
+    --astro-code-token-string: #a4dca7;
+    --astro-code-token-string-expression: #a4dca7;
+    --astro-code-token-function: #a9c6f2;
+    --astro-code-token-constant: #f0cf8e;
+    --astro-code-token-parameter: var(--color-paper);
+    --astro-code-token-punctuation: #b9afa4;
+    --astro-code-token-comment: #a1968a;
+    --astro-code-token-link: var(--color-paper);
+  }
+
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  button,
+  summary,
+  label {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* With JavaScript, each step of the demo waits for its turn. Without it, all of them show. */
+@media (scripting: enabled) {
+  [data-at] {
+    transition:
+      opacity 260ms var(--ease-out),
+      translate 260ms var(--ease-out);
+  }
+
+  [data-at]:not([data-shown]) {
+    opacity: 0;
+    translate: 0 --spacing(2);
+  }
+
+  /* Filled in place, as people paint the second eye of a daruma. */
+  [data-eye] {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: scale 600ms ease-in-out;
+  }
+
+  [data-stage]:not([data-done]) [data-eye] {
+    scale: 0;
+    transition: none;
+  }
+
+  [data-stage]:not([data-done]) [data-again] {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-at],
+  [data-eye] {
+    transition: none;
+  }
+}
+
+/* The scene of the selected problem. The others keep their room, so the page does not jump. */
+[data-stage]:not(:has([value='down']:checked)) [data-scene='down'],
+[data-stage]:not(:has([value='slow']:checked)) [data-scene='slow'],
+[data-stage]:not(:has([value='stop']:checked)) [data-scene='stop'] {
+  visibility: hidden;
+}

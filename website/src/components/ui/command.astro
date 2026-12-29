@@ -1,0 +1,25 @@
+---
+import Check from '@tabler/icons/outline/check.svg';
+import Copy from '@tabler/icons/outline/copy.svg';
+
+const COMMAND = 'bun create kidoku my-bot';
+---
+
+<div class="flex h-13 w-fit max-w-full items-center rounded-full bg-ink pr-1.5 pl-6 text-paper">
+  <code class="truncate font-mono text-sm sm:text-base">{COMMAND}</code>
+  <button
+    type="button"
+    data-copy={COMMAND}
+    aria-label="Copy the command"
+    class="group ml-3 grid size-10 shrink-0 place-items-center rounded-full transition-colors hover:bg-paper/15 active:bg-paper/25"
+  >
+    <Copy class="size-5 group-data-copied:hidden" aria-hidden="true" />
+    <Check class="hidden size-5 group-data-copied:block" aria-hidden="true" />
+  </button>
+</div>
+
+<script>
+  import { copy } from '#lib/copy.ts';
+
+  document.querySelectorAll<HTMLElement>('[data-copy]').forEach(copy);
+</script>

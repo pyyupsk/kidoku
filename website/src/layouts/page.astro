@@ -1,0 +1,73 @@
+---
+import '#styles/global.css';
+import icon from '@repo/brand/mark-small.svg';
+import wordmark from '@repo/brand/wordmark.svg';
+import GitHub from '@tabler/icons/outline/brand-github.svg';
+
+import { LINKS } from '#lib/links.ts';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const NAV = 'flex min-h-11 items-center rounded-full px-3 transition-colors hover:bg-white/30';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#8cabd8" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href={icon.src} type="image/svg+xml" />
+  </head>
+  <body class="bg-white font-sans text-ink antialiased">
+    <header class="bg-sky">
+      <div class="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-8">
+        <a href="/" class="flex min-h-11 items-center">
+          <img src={wordmark.src} width="130" height="35" alt="kidoku" />
+        </a>
+        <nav aria-label="Main" class="-mr-3 flex text-base font-semibold text-ink">
+          <a href={LINKS.guide} class={NAV}>
+            Guide
+          </a>
+          <a href={LINKS.examples} class={NAV}>
+            Examples
+          </a>
+          <a href={LINKS.repo} class={NAV} aria-label="GitHub">
+            <GitHub class="size-6" aria-hidden="true" />
+          </a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="bg-ink text-faint">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-10 gap-y-4 px-4 py-10 sm:px-8">
+        <p class="max-w-xl text-pretty">
+          MIT License © 2026 Pongsakorn Thipayanate. kidoku is not affiliated with LINE or
+          Cloudflare.
+        </p>
+        <nav aria-label="Links" class="-mx-3 flex flex-wrap font-semibold text-paper">
+          <a href={LINKS.repo} class="flex min-h-11 items-center px-3 hover:underline">
+            GitHub
+          </a>
+          <a href={LINKS.npm} class="flex min-h-11 items-center px-3 hover:underline">
+            npm
+          </a>
+          <a href={LINKS.license} class="flex min-h-11 items-center px-3 hover:underline">
+            License
+          </a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

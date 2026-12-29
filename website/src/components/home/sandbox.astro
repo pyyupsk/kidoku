@@ -1,0 +1,49 @@
+---
+import cards from '@repo/.github/assets/cards.png';
+import sandbox from '@repo/.github/assets/sandbox.png';
+import { Image } from 'astro:assets';
+
+import TextLink from '#components/ui/text-link.astro';
+import { LINKS } from '#lib/links.ts';
+
+const SIZES = '(min-width: 1280px) 1216px, 100vw';
+---
+
+<section class="bg-paper">
+  <div class="mx-auto max-w-7xl px-4 py-24 sm:px-8 sm:py-32">
+    <h2 class="max-w-3xl text-title font-bold tracking-tight text-balance">
+      Chat with your bot before you have a LINE account
+    </h2>
+    <p class="mt-5 max-w-2xl text-lg text-pretty text-muted">
+      The sandbox opens in your browser with <code class="font-mono text-base">bun run dev</code>.
+      It acts as LINE, shows each call that your bot makes, and can fail on purpose.
+    </p>
+    <Image
+      src={sandbox}
+      alt="The sandbox: the calls that the bot made for each message, next to a chat with the bot"
+      widths={[640, 1216, 2432]}
+      sizes={SIZES}
+      class="mt-12 w-full rounded-2xl"
+    />
+
+    <div class="mt-20 grid items-center gap-10 lg:grid-cols-3">
+      <div>
+        <h3 class="text-2xl font-semibold text-balance">Change a card, and save it in your code</h3>
+        <p class="mt-4 text-lg text-pretty text-muted">
+          Select a part of a Flex Message, change it, and save. The sandbox writes your edit into
+          the TypeScript file of the card.
+        </p>
+        <div class="mt-4">
+          <TextLink href={LINKS.sandbox}>Read about the sandbox</TextLink>
+        </div>
+      </div>
+      <Image
+        src={cards}
+        alt="The sandbox: the parts of a card, the card with one text selected, and the settings of that text"
+        widths={[640, 1216]}
+        sizes="(min-width: 1024px) 800px, 100vw"
+        class="w-full rounded-2xl lg:col-span-2"
+      />
+    </div>
+  </div>
+</section>

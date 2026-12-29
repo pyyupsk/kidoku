@@ -1,0 +1,21 @@
+---
+import Approval from '#components/home/approval.astro';
+import Failures from '#components/home/failures.astro';
+import Hero from '#components/home/hero.astro';
+import Name from '#components/home/name.astro';
+import Routes from '#components/home/routes.astro';
+import Sandbox from '#components/home/sandbox.astro';
+import Page from '#layouts/page.astro';
+---
+
+<Page
+  title="kidoku: a TypeScript framework for LINE bots"
+  description="Never leave a customer on read. kidoku stores each LINE message first, so the answer still goes out when LINE is down, the AI is slow or the Worker stops."
+>
+  <Hero />
+  <Failures />
+  <Routes />
+  <Sandbox />
+  <Approval />
+  <Name />
+</Page>

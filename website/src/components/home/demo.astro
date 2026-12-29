@@ -1,0 +1,55 @@
+---
+import Again from '@tabler/icons/outline/refresh.svg';
+
+import Scene from '#components/home/scene.astro';
+import Daruma from '#components/ui/daruma.astro';
+import { SCENES } from '#lib/scenes.ts';
+---
+
+<section aria-label="Demo" data-stage class="group/stage">
+  <fieldset>
+    <legend class="sr-only">Select a problem</legend>
+    <div class="flex rounded-full bg-on-sky/12 p-1">
+      {SCENES.map(({ id, name }, index) => (
+        <label class="flex min-h-11 flex-1 items-center justify-center rounded-full px-2 text-center text-sm leading-tight font-semibold text-on-sky transition-colors hover:bg-white/30 has-checked:bg-white has-focus-visible:outline-3 sm:text-base">
+          <input
+            type="radio"
+            name="problem"
+            value={id}
+            checked={index === 0}
+            autocomplete="off"
+            class="sr-only"
+          />
+          {name}
+        </label>
+      ))}
+    </div>
+  </fieldset>
+
+  <div class="relative mt-8">
+    <div class="grid">
+      {SCENES.map((scene) => (
+        <Scene scene={scene} />
+      ))}
+    </div>
+    <Daruma class="pointer-events-none absolute bottom-0 left-0 size-28 origin-bottom motion-safe:group-data-done/stage:animate-rock sm:size-48" />
+    <button
+      type="button"
+      data-again
+      class="absolute right-0 bottom-0 flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-on-sky transition-colors hover:bg-white/30 active:bg-white/45"
+    >
+      <Again class="size-4.5" aria-hidden="true" />
+      Play again
+    </button>
+  </div>
+</section>
+
+<script>
+  import { play } from '#lib/play.ts';
+
+  const stage = document.querySelector<HTMLElement>('[data-stage]');
+
+  if (stage) {
+    play(stage);
+  }
+</script>
