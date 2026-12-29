@@ -1,0 +1,117 @@
+import { readdir } from 'node:fs/promises';
+
+import { preview } from 'astro';
+import { type Browser, type BrowserContextOptions, chromium } from 'playwright';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+
+let server: Awaited<ReturnType<typeof preview>>;
+let browser: Browser;
+
+beforeAll(async () => {
+  [server, browser] = await Promise.all([
+    preview({ root: '.', server: { port: 4398 }, logLevel: 'error' }),
+    chromium.launch(),
+  ]);
+});
+
+afterAll(async () => {
+  await browser.close();
+  await server.stop();
+});
+
+async function open(path = '/docs/', options: BrowserContextOptions = {}) {
+  const page = await browser.newPage(options);
+
+  await page.goto(`http://localhost:${server.port}${path}`);
+
+  return page;
+}
+
+it('has each page in the menu, and no link that goes nowhere', async () => {
+  const page = await open();
+  const menu = page.getByRole('navigation', { name: 'Docs' }).getByRole('link');
+  const paths = await menu.evaluateAll((links) =>
+    links.map((link) => (link as HTMLAnchorElement).pathname),
+  );
+
+  expect(paths).toHaveLength((await readdir('src/content/docs')).length);
+  await page.close();
+
+  await Promise.all(
+    paths.map(async (path) => {
+      const docs = await open(path);
+      const broken = await docs.evaluate(async () => {
+        const links = [...document.querySelectorAll<HTMLAnchorElement>('a[href]')].filter(
+          ({ origin }) => origin === location.origin,
+        );
+        const checks = links.map(async ({ href, hash }) => {
+          const answer = await fetch(href);
+          const target = new DOMParser().parseFromString(await answer.text(), 'text/html');
+
+          return answer.ok && (!hash || target.getElementById(hash.slice(1))) ? [] : [href];
+        });
+
+        return (await Promise.all(checks)).flat();
+      });
+
+      expect(broken).toEqual([]);
+      expect(await docs.locator('nav [aria-current="page"]:visible').count()).toBe(1);
+      await docs.close();
+    }),
+  );
+});
+
+it('goes through the pages with "Next" and "Previous"', async () => {
+  const page = await open();
+  const pager = page.getByRole('navigation', { name: 'Other pages' });
+
+  expect(await pager.getByRole('link').count()).toBe(1);
+  await pager.getByRole('link', { name: 'Next' }).click();
+  await page.waitForURL('**/docs/online/');
+  await pager.getByRole('link', { name: 'Previous' }).click();
+  await page.waitForURL('**/docs/');
+  await page.close();
+});
+
+it('copies the code of a block', async () => {
+  const page = await open('/docs/', { permissions: ['clipboard-read', 'clipboard-write'] });
+
+  await page.getByRole('button', { name: 'Copy: Terminal' }).click();
+  await expect.poll(() => page.getByRole('status').first().innerText()).toBe('Copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+    'bun create kidoku my-bot\ncd my-bot',
+  );
+  await page.close();
+});
+
+it('marks the section that a person reads', async () => {
+  const page = await open('/docs/', { viewport: { width: 1440, height: 900 } });
+  const contents = page.getByRole('navigation', { name: 'On this page' });
+
+  await contents.getByRole('link', { name: 'Change an answer' }).click();
+  await expect
+    .poll(() => contents.locator('[aria-current]').allInnerTexts())
+    .toEqual(['Change an answer']);
+  await page.close();
+});
+
+it.each([1440, 1024, 390, 320])('fits a screen of %i px', async (width) => {
+  const page = await open('/docs/existing/', { viewport: { width, height: 844 } });
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    width,
+  );
+  await page.close();
+});
+
+it('opens the menu on a phone', async () => {
+  const page = await open('/docs/', { viewport: { width: 390, height: 844 } });
+  const menu = page.getByRole('navigation', { name: 'Docs' });
+  const link = menu.getByRole('link', { name: 'Put it online' });
+
+  expect(await menu.isVisible()).toBe(false);
+  await page.getByText('All pages').click();
+  await link.click();
+  await page.waitForURL('**/docs/online/');
+  await page.close();
+});

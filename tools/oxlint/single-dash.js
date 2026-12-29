@@ -30,7 +30,8 @@ const singleDashFilename = {
           return;
         }
 
-        if (!KEBAB_SINGLE_DASH.test(name)) {
+        // Astro names a page with a parameter `[page].astro` or `[...page].astro`.
+        if (!KEBAB_SINGLE_DASH.test(name.replace(/^\[(?:\.{3})?([^\]]+)\]/, '$1'))) {
           context.report({
             node,
             messageId: 'notKebab',

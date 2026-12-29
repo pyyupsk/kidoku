@@ -1,0 +1,59 @@
+---
+title: Start a bot
+description: Make a LINE bot and chat with it in your browser, without a LINE account.
+---
+
+You need [Bun](https://bun.sh) or Node.js. You do not need a LINE account yet, because the sandbox acts as LINE on your computer.
+
+## Create the project
+
+```sh
+bun create kidoku my-bot
+cd my-bot
+bun install
+bun run dev
+```
+
+With npm, run `npm create kidoku my-bot`, and use `npm` in place of `bun` in the other commands.
+
+## Send a message
+
+Open the URL that the terminal shows after "Sandbox". Write `ping` in the chat, and the bot answers `pong`. Then write `order tea` to get a card with two buttons, and select one of them.
+
+The list "What happened" shows each message that your bot got, and the calls that it made to LINE for it.
+
+## Change an answer
+
+The whole bot is in one file. Each line gives the answer to one kind of message:
+
+```ts title="src/index.ts"
+const bot = new Bot<Env>()
+  .follow('Thanks for adding us!')
+  .text('ping', 'pong')
+  .text('order :item', ({ params }) => orderCard(params))
+  .postback(size, ({ params }) => `Size ${params.size}, got it.`)
+  .text(({ event }) => `You said: ${event.message.text}`);
+```
+
+A message goes to the first line that matches, and the last line takes every other text. Add an answer above it:
+
+```ts title="src/index.ts"
+  .text('ping', 'pong')
+  .text('hours', 'We are open from 9:00 to 18:00.')
+```
+
+Save the file and write `hours` in the sandbox. The bot gives your new answer.
+
+## Change the card
+
+The card of `order tea` is in `cards/order.ts`. Select "Cards" in the sandbox, open the card and select a part of it. When you select "Save", the sandbox writes your edits into the file.
+
+## What is in the project
+
+| File                   | What it does                                                        |
+| ---------------------- | ------------------------------------------------------------------- |
+| `src/index.ts`         | The bot and its webhook                                             |
+| `cards/order.ts`       | The card, which you can also change in the sandbox                  |
+| `cloudflare.config.ts` | The name of your Worker, its secrets and the storage for messages   |
+| `.dev.vars`            | The secrets of your LINE account. Git ignores this file             |
+| `vite.config.ts`       | Adds the sandbox when you develop. It is not in the code you deploy |

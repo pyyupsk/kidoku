@@ -1,0 +1,25 @@
+---
+import type { InferGetStaticPropsType } from 'astro';
+import { render } from 'astro:content';
+
+import Docs from '#layouts/docs.astro';
+import { readMenu } from '#lib/docs.ts';
+
+export async function getStaticPaths() {
+  const pages = (await readMenu()).flatMap((group) => group.pages);
+
+  return pages.map(({ entry }) => ({
+    params: { page: entry.id === 'index' ? undefined : entry.id },
+    props: { entry },
+  }));
+}
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+---
+
+<Docs {...entry.data} headings={headings}>
+  <Content />
+</Docs>

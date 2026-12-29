@@ -1,0 +1,40 @@
+---
+import Left from '@tabler/icons/outline/arrow-left.svg';
+import Right from '@tabler/icons/outline/arrow-right.svg';
+
+import { readMenu } from '#lib/docs.ts';
+
+const pages = (await readMenu()).flatMap((group) => group.pages);
+const index = pages.findIndex(({ href }) => href === Astro.url.pathname);
+const previous = pages[index - 1];
+const next = pages[index + 1];
+
+const LINK =
+  'group flex min-h-16 items-center gap-3 rounded-2xl px-5 py-3 text-lg font-semibold transition-colors';
+const ICON = 'size-5 shrink-0 transition-transform duration-200 ease-out';
+---
+
+<nav aria-label="Other pages" class="mt-16 grid gap-3 sm:grid-cols-2">
+  {previous && (
+    <a href={previous.href} rel="prev" class:list={[LINK, 'bg-paper hover:bg-line']}>
+      <Left class:list={[ICON, 'group-hover:-translate-x-0.5']} aria-hidden="true" />
+      <span>
+        <span class="block text-sm font-normal text-muted">Previous</span>
+        {previous.title}
+      </span>
+    </a>
+  )}
+  {next && (
+    <a
+      href={next.href}
+      rel="next"
+      class:list={[LINK, 'justify-end bg-sky/30 text-right hover:bg-sky/50 sm:col-start-2']}
+    >
+      <span>
+        <span class="block text-sm font-normal text-on-sky">Next</span>
+        {next.title}
+      </span>
+      <Right class:list={[ICON, 'group-hover:translate-x-0.5']} aria-hidden="true" />
+    </a>
+  )}
+</nav>

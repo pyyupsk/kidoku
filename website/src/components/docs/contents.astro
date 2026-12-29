@@ -1,0 +1,29 @@
+---
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+---
+
+<h2 class="text-sm text-muted">On this page</h2>
+<ul data-contents class="mt-2">
+  {Astro.props.headings
+    .filter(({ depth }) => depth === 2)
+    .map(({ slug, text }) => (
+      <li>
+        <a
+          href={`#${slug}`}
+          class="block py-1.5 text-pretty text-muted transition-colors hover:text-ink aria-current:font-semibold aria-current:text-ink"
+        >
+          {text}
+        </a>
+      </li>
+    ))}
+</ul>
+
+<script>
+  import { markSection } from '#lib/contents.ts';
+
+  document.querySelectorAll<HTMLElement>('[data-contents]').forEach(markSection);
+</script>

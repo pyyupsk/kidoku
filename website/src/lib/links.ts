@@ -1,6 +1,7 @@
 const REPO = 'https://github.com/pyyupsk/kidoku';
 
 export const LINKS = {
+  docs: '/docs/',
   repo: REPO,
   guide: `${REPO}/tree/main/packages/kidoku#readme`,
   ai: `${REPO}/tree/main/packages/ai#readme`,

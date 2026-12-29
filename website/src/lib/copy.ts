@@ -16,7 +16,7 @@ export function copy(button: HTMLElement) {
       button.dataset['copied'] = '';
       say('Copied');
     } catch {
-      say('The browser did not copy the command'); // it can refuse, and the command stays readable
+      say('The browser did not copy it'); // it can refuse, and the text stays readable
     }
 
     timer = window.setTimeout(() => {

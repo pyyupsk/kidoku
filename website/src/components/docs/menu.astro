@@ -1,0 +1,24 @@
+---
+import { readMenu } from '#lib/docs.ts';
+
+const groups = await readMenu();
+---
+
+{groups.map(({ title, pages }) => (
+  <div>
+    <h2 class="px-3 text-sm text-muted">{title}</h2>
+    <ul class="mt-1">
+      {pages.map((page) => (
+        <li>
+          <a
+            href={page.href}
+            aria-current={page.href === Astro.url.pathname ? 'page' : undefined}
+            class="flex min-h-11 items-center rounded-xl px-3 font-medium transition-colors hover:bg-paper aria-[current=page]:bg-sky/30 aria-[current=page]:font-semibold lg:min-h-10"
+          >
+            {page.title}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+))}

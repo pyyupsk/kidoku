@@ -2,6 +2,8 @@ import { fonts } from '@pyyupsk/vite-fonts/astro';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 
+import { codeFrame } from './src/lib/code-frame.ts';
+
 export default defineConfig({
   integrations: [
     fonts({
@@ -12,5 +14,6 @@ export default defineConfig({
       },
     }),
   ],
+  markdown: { shikiConfig: { theme: 'css-variables', transformers: [codeFrame] } },
   vite: { plugins: [tailwindcss()] },
 });
