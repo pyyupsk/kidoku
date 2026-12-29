@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 
 import { follow, send, tap } from '#page/send';
 import { findFailure, nameChat, type State } from '#page/state';
+import { cn } from '#page/utils/cn';
 import { readReasons } from '#shared/call';
 import type { Action } from '#shared/message';
 
@@ -53,11 +54,14 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
 
   return (
     <section
-      class={`${isHidden ? 'hidden lg:flex' : 'flex'} mx-auto min-h-0 w-full flex-1 flex-col overflow-hidden bg-sky text-on-chat scheme-light md:max-w-102.5 lg:w-93 lg:flex-none lg:rounded-2xl`}
+      class={cn(
+        isHidden ? 'hidden lg:flex' : 'flex',
+        'mx-auto min-h-0 w-full flex-1 flex-col overflow-hidden bg-sky text-on-chat scheme-light md:max-w-102.5 lg:w-93 lg:flex-none lg:rounded-2xl',
+      )}
       aria-labelledby="room"
     >
       <div class="flex h-13 shrink-0 items-center gap-2.5 px-3.5">
-        <BotFace size="size-7.5" isWaiting={isWaiting} />
+        <BotFace isWaiting={isWaiting} />
         <h2 id="room" class="text-base font-semibold">
           {isCustomer ? 'Your bot' : nameChat(state, current)}
         </h2>

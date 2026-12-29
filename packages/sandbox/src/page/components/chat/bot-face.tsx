@@ -1,8 +1,13 @@
-type Props = { size: string; isWaiting?: boolean };
+import { cn } from '#page/utils/cn';
 
-export function BotFace({ size, isWaiting = false }: Readonly<Props>) {
+type Props = { isAvatar?: boolean; isWaiting?: boolean };
+
+export function BotFace({ isAvatar = false, isWaiting = false }: Readonly<Props>) {
   return (
-    <svg class={size} aria-hidden="true">
+    <svg
+      class={cn('shrink-0', isAvatar ? 'size-8.5 rounded-full bg-paper p-1' : 'size-7.5')}
+      aria-hidden="true"
+    >
       <use href={isWaiting ? '#face-waiting' : '#face-done'} />
     </svg>
   );

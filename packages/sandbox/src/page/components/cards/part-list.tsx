@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 
 import { listRows } from '#page/parts';
+import { cn } from '#page/utils/cn';
 import type { CardMessage } from '#shared/card';
 
 type Props = {
@@ -25,7 +26,10 @@ export function PartList({ message, path, isHidden, onPick }: Readonly<Props>) {
 
   return (
     <section
-      class={`${isHidden ? 'max-lg:hidden' : ''} min-h-0 flex-1 overflow-y-auto overscroll-contain lg:w-48 lg:flex-none`}
+      class={cn(
+        isHidden && 'max-lg:hidden',
+        'min-h-0 flex-1 overflow-y-auto overscroll-contain lg:w-48 lg:flex-none',
+      )}
       aria-labelledby="parts"
     >
       <h3 id="parts" class="px-2 pb-1.5 text-xs font-medium text-muted max-lg:sr-only">
@@ -36,7 +40,10 @@ export function PartList({ message, path, isHidden, onPick }: Readonly<Props>) {
           <li key={row.path} class="min-w-0">
             <button
               type="button"
-              class={`${INDENTS[row.depth] ?? 'ps-14'} flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg pe-2 text-start text-note hover:bg-soft aria-[current]:bg-soft aria-[current]:font-semibold lg:min-h-8`}
+              class={cn(
+                INDENTS[row.depth] ?? 'ps-14',
+                'flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg pe-2 text-start text-note hover:bg-soft aria-[current]:bg-soft aria-[current]:font-semibold lg:min-h-8',
+              )}
               aria-current={row.path === path ? 'true' : undefined}
               onClick={() => onPick(row.path)}
             >

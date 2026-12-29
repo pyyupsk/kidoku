@@ -6,7 +6,8 @@
   },
   "sortTailwindcss": {
     "stylesheet": "./packages/sandbox/src/page/page.css",
-    "attributes": ["class"]
+    "attributes": ["class"],
+    "functions": ["cn"]
   },
   "sortPackageJson": {
     "sortScripts": true

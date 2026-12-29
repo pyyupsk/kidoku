@@ -1,3 +1,4 @@
+import { cn } from '#page/utils/cn';
 import type { Action, ChatMessage } from '#shared/message';
 
 import { BotFace } from './bot-face';
@@ -35,24 +36,31 @@ export function MessageItem({ message, isRead, isFirst, onRender, onTap }: Reado
 
   return (
     <li
-      class={`${from === 'user' ? 'flex-row-reverse' : ''} ${isWide ? '-me-3 flex-wrap' : ''} flex gap-2`}
+      class={cn('flex gap-2', from === 'user' && 'flex-row-reverse', isWide && '-me-3 flex-wrap')}
     >
       {from === 'bot' && (
-        <span class={isFirst ? 'shrink-0' : 'invisible shrink-0'}>
-          <BotFace size="size-8.5 rounded-full bg-paper p-1" />
+        <span class={cn('shrink-0', !isFirst && 'invisible')}>
+          <BotFace isAvatar />
         </span>
       )}
       {card ? (
         <FlexCard card={card} label={text} onRender={onRender} onTap={onTap} />
       ) : (
         <p
-          class={`rounded-bubble ${bubbles[from][isFirst ? 'first' : 'next']} max-w-61.5 px-3 py-2 text-message wrap-anywhere whitespace-pre-wrap`}
+          class={cn(
+            'rounded-bubble',
+            bubbles[from][isFirst ? 'first' : 'next'],
+            'max-w-61.5 px-3 py-2 text-message wrap-anywhere whitespace-pre-wrap',
+          )}
         >
           {text}
         </p>
       )}
       <time
-        class={`${isWide ? 'w-full pe-3' : ''} shrink-0 self-end text-end text-time text-on-sky tabular-nums`}
+        class={cn(
+          isWide && 'w-full pe-3',
+          'shrink-0 self-end text-end text-time text-on-sky tabular-nums',
+        )}
         dateTime={new Date(time).toISOString()}
       >
         {isRead && (

@@ -1,13 +1,15 @@
 import { IconAdjustmentsHorizontal } from '@tabler/icons-preact';
 import { useId, useState } from 'preact/hooks';
 
+import { Input } from '#components/ui/field';
+import { cn } from '#page/utils/cn';
+
 import { ColorSliders } from './color-sliders';
 
 type Props = {
   label: string;
   value: string;
   isLocked: boolean;
-  boxClass: string;
   onChange: (value: string) => void;
 };
 
@@ -24,7 +26,7 @@ const COLORS = {
 const SWATCH =
   'relative size-9 rounded-full border border-muted outline-offset-2 aria-pressed:outline-2 aria-pressed:outline-ink disabled:opacity-40 lg:size-6';
 
-export function ColorField({ label, value, isLocked, boxClass, onChange }: Readonly<Props>) {
+export function ColorField({ label, value, isLocked, onChange }: Readonly<Props>) {
   const hint = useId();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -32,15 +34,12 @@ export function ColorField({ label, value, isLocked, boxClass, onChange }: Reado
     <div class="group grid gap-2 text-note">
       <label class="grid gap-1">
         <span class="text-muted">{label}</span>
-        <input
-          class={`${boxClass} h-11 user-invalid:border-error lg:h-9`}
+        <Input
           value={value}
           disabled={isLocked}
           placeholder="Default"
           aria-describedby={hint}
           pattern="#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?|\{\{.+\}\}"
-          autocomplete="off"
-          spellcheck={false}
           onInput={({ currentTarget }) => onChange(currentTarget.value)}
         />
       </label>
@@ -62,7 +61,7 @@ export function ColorField({ label, value, isLocked, boxClass, onChange }: Reado
         ))}
         <button
           type="button"
-          class={`${SWATCH} grid place-items-center text-muted hover:text-ink`}
+          class={cn(SWATCH, 'grid place-items-center text-muted hover:text-ink')}
           aria-label={`Another color for ${label}`}
           aria-expanded={isOpen}
           disabled={isLocked}

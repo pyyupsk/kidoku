@@ -1,4 +1,5 @@
 import { type Change, findTwin, listFields, nameRow, removePart } from '#page/parts';
+import { cn } from '#page/utils/cn';
 import { type Card, type CardMessage, type Edit, readPart } from '#shared/card';
 
 import { AddPart } from './add-part';
@@ -20,7 +21,10 @@ export function PartForm({ card, message, path, isHidden, onEdit, onChange }: Re
 
   return (
     <form
-      class={`${isHidden ? 'max-lg:hidden' : ''} min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 lg:w-64 lg:flex-none`}
+      class={cn(
+        isHidden && 'max-lg:hidden',
+        'min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 lg:w-64 lg:flex-none',
+      )}
       onSubmit={(event) => event.preventDefault()}
     >
       <fieldset class="grid gap-3 pb-1" disabled={Boolean(card.readOnly)} aria-label="Picked part">

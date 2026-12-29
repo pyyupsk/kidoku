@@ -1,7 +1,8 @@
 import { IconPlus } from '@tabler/icons-preact';
 import { useState } from 'preact/hooks';
 
-import { Segments } from '#components/segments';
+import { Button } from '#components/ui/button';
+import { Segments } from '#components/ui/segments';
 import { listNewParts, listPlaces, TITLES } from '#page/parts';
 import type { CardMessage, NewPart } from '#shared/card';
 
@@ -10,9 +11,6 @@ type Props = {
   path: string;
   onAdd: (place: string, kind: NewPart) => void;
 };
-
-export const SMALL_BUTTON =
-  'inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-soft px-3 text-note disabled:text-muted lg:min-h-8';
 
 export function AddPart({ message, path, onAdd }: Readonly<Props>) {
   const places = listPlaces(message, path);
@@ -37,16 +35,14 @@ export function AddPart({ message, path, onAdd }: Readonly<Props>) {
       )}
       <div class="flex flex-wrap gap-2">
         {listNewParts(message, place.path).map((kind) => (
-          <button
+          <Button
             key={kind}
-            type="button"
-            class={SMALL_BUTTON}
             aria-label={`Add ${TITLES[kind]?.toLowerCase()}`}
             onClick={() => onAdd(place.path, kind)}
           >
             <IconPlus size={16} aria-hidden="true" />
             {TITLES[kind]}
-          </button>
+          </Button>
         ))}
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { BotFace } from '#components/chat/bot-face';
 import { nameChat, type State } from '#page/state';
 import { isWebhook, readTurn, type Turn } from '#page/turns';
+import { cn } from '#page/utils/cn';
 import { type Call, readPreview } from '#shared/call';
 
 import { CallItem } from './call-item';
@@ -41,13 +42,16 @@ export function TurnItem({ turn, state }: Readonly<{ turn: Turn; state: State }>
         class="absolute start-3.5 top-9 bottom-1 w-0.5 bg-line group-last/turn:hidden"
         aria-hidden="true"
       />
-      <BotFace size="size-7.5 shrink-0" isWaiting={hasWebhook && result !== 'answered'} />
+      <BotFace isWaiting={hasWebhook && result !== 'answered'} />
       <div class="min-w-0 flex-1">
         <h3 class="flex min-h-7.5 items-center gap-2.5">
           <span class="truncate text-base font-semibold">{readTitle(first)}</span>
           {hasWebhook && (
             <span
-              class={`shrink-0 text-note ${result === 'failed' ? 'font-semibold text-error' : 'text-muted'}`}
+              class={cn(
+                'shrink-0 text-note',
+                result === 'failed' ? 'font-semibold text-error' : 'text-muted',
+              )}
             >
               {[from, readStatus(turn)].filter(Boolean).join(' · ')}
             </span>

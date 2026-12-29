@@ -1,8 +1,9 @@
 import { IconLayoutCards, IconMenu2 } from '@tabler/icons-preact';
 import { useRef } from 'preact/hooks';
 
-import { Segments } from '#components/segments';
+import { Segments } from '#components/ui/segments';
 import type { State } from '#page/state';
+import { cn } from '#page/utils/cn';
 import { PROBLEMS } from '#shared/problem';
 
 import { NavItem } from './nav-item';
@@ -82,7 +83,10 @@ export function Sidebar({ state, status, ...props }: Readonly<Props>) {
         <ProblemPicker problem={state.problem} />
       </div>
       <output
-        class={`basis-full pb-2 text-xs lg:mt-auto lg:basis-auto lg:px-2 lg:pt-4 lg:pb-0 ${isTrouble || !isConnected ? 'font-semibold text-error' : 'text-muted max-lg:sr-only'}`}
+        class={cn(
+          'basis-full pb-2 text-xs lg:mt-auto lg:basis-auto lg:px-2 lg:pt-4 lg:pb-0',
+          isTrouble || !isConnected ? 'font-semibold text-error' : 'text-muted max-lg:sr-only',
+        )}
       >
         {isTrouble ? PROBLEMS[state.problem].name : status}
       </output>

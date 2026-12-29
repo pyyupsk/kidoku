@@ -1,4 +1,5 @@
 import { findWrong, type JsonLine, readBody } from '#page/json-lines';
+import { cn } from '#page/utils/cn';
 import type { Call } from '#shared/call';
 
 type Props = { title: string; lines: JsonLine[]; wrong?: Set<string> };
@@ -21,7 +22,7 @@ function Json({ title, lines, wrong }: Readonly<Props>) {
                     {': '}
                   </>
                 )}
-                <span class={isText ? 'text-good' : ''}>{value}</span>
+                <span class={cn(isText && 'text-good')}>{value}</span>
               </Line>
             );
           })}

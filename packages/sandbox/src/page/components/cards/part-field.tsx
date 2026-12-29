@@ -1,5 +1,6 @@
-import { IconCheck, IconChevronDown } from '@tabler/icons-preact';
+import { IconCheck } from '@tabler/icons-preact';
 
+import { Input, Select, Textarea } from '#components/ui/field';
 import type { Field } from '#page/parts';
 
 import { ColorField } from './color-field';
@@ -10,9 +11,6 @@ type Props = {
   isLocked: boolean;
   onChange: (value?: string | boolean) => void;
 };
-
-const box =
-  'w-full min-w-0 rounded-lg border border-muted bg-panel px-2.5 text-base disabled:border-line disabled:text-muted lg:text-note';
 
 export function PartField({ field, value, isLocked, onChange }: Readonly<Props>) {
   const { label, kind, options, isNeeded } = field;
@@ -46,13 +44,7 @@ export function PartField({ field, value, isLocked, onChange }: Readonly<Props>)
 
   if (kind === 'color') {
     return (
-      <ColorField
-        label={`${label}${hint}`}
-        value={text}
-        isLocked={isLocked}
-        boxClass={box}
-        onChange={change}
-      />
+      <ColorField label={`${label}${hint}`} value={text} isLocked={isLocked} onChange={change} />
     );
   }
 
@@ -63,42 +55,30 @@ export function PartField({ field, value, isLocked, onChange }: Readonly<Props>)
         {hint}
       </span>
       {options && (
-        <span class="relative grid">
-          <select
-            class={`${box} h-11 pe-9 lg:h-9`}
-            value={text}
-            disabled={isLocked}
-            onChange={({ currentTarget }) => change(currentTarget.value)}
-          >
-            {!isNeeded && <option value="">Default</option>}
-            {[...new Set([...options, ...(text ? [text] : [])])].map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-          <IconChevronDown
-            class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-muted"
-            size={16}
-            aria-hidden="true"
-          />
-        </span>
+        <Select
+          value={text}
+          disabled={isLocked}
+          onChange={({ currentTarget }) => change(currentTarget.value)}
+        >
+          {!isNeeded && <option value="">Default</option>}
+          {[...new Set([...options, ...(text ? [text] : [])])].map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </Select>
       )}
       {!options && kind === 'long' && (
-        <textarea
-          class={`${box} field-sizing-content min-h-16 resize-none py-2`}
+        <Textarea
           value={text}
           disabled={isLocked}
           onInput={({ currentTarget }) => change(currentTarget.value)}
         />
       )}
       {!options && !kind && (
-        <input
-          class={`${box} h-11 lg:h-9`}
+        <Input
           value={text}
           disabled={isLocked}
-          autocomplete="off"
-          spellcheck={false}
           onInput={({ currentTarget }) => change(currentTarget.value)}
         />
       )}

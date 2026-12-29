@@ -1,6 +1,7 @@
 import { IconCheck } from '@tabler/icons-preact';
 
 import type { Draft } from '#page/hooks/useDrafts';
+import { cn } from '#page/utils/cn';
 import { type Card, type CardMessage, findBadNames, listNames } from '#shared/card';
 
 type Props = { card: Card; message: CardMessage; draft?: Draft; isOld: boolean };
@@ -66,7 +67,10 @@ export function CardStatus(props: Readonly<Props>) {
 
   return (
     <output
-      class={`${tone ? TONES[tone] : 'text-muted'} flex items-center gap-1.5 pb-3 text-note wrap-anywhere`}
+      class={cn(
+        tone ? TONES[tone] : 'text-muted',
+        'flex items-center gap-1.5 pb-3 text-note wrap-anywhere',
+      )}
     >
       {tone === 'saved' && (
         <IconCheck class="text-good" size={16} stroke={2.5} aria-hidden="true" />

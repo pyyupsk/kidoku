@@ -1,9 +1,8 @@
 import { IconCheck, IconCopy } from '@tabler/icons-preact';
 import { useState } from 'preact/hooks';
 
+import { Button } from '#components/ui/button';
 import { type Card, type CardMessage, listNames } from '#shared/card';
-
-import { SMALL_BUTTON } from './add-part';
 
 // The code that someone writes in the bot to send this card.
 function printUse({ file, name, values }: Card, message: CardMessage) {
@@ -35,14 +34,14 @@ export function CardUse({ card, message }: Readonly<{ card: Card; message: CardM
       <pre class="hidden min-w-0 flex-1 overflow-x-auto font-mono text-xs/relaxed lg:block">
         <code>{lines.join('\n')}</code>
       </pre>
-      <button type="button" class={SMALL_BUTTON} onClick={() => void copy()}>
+      <Button onClick={() => void copy()}>
         {isCopied ? (
           <IconCheck size={16} aria-hidden="true" />
         ) : (
           <IconCopy size={16} aria-hidden="true" />
         )}
         <span aria-live="polite">{isCopied ? 'Copied' : 'Copy'}</span>
-      </button>
+      </Button>
     </section>
   );
 }

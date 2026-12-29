@@ -3,6 +3,8 @@ import type { FlexMessageElement } from 'line-flex-message-preview/element';
 import type { RefObject } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 
+import { cn } from '#page/utils/cn';
+
 type Props = { card: RefObject<FlexMessageElement | null> };
 
 const SIDES = [
@@ -70,7 +72,10 @@ export function CarouselButtons({ card }: Readonly<Props>) {
         <button
           key={label}
           type="button"
-          class={`${place} absolute inset-y-0 my-auto grid size-10 place-items-center rounded-full bg-theirs text-on-chat shadow-md lg:size-8`}
+          class={cn(
+            place,
+            'absolute inset-y-0 my-auto grid size-10 place-items-center rounded-full bg-theirs text-on-chat shadow-md lg:size-8',
+          )}
           aria-label={label}
           onClick={() => {
             const carousel = findCarousel(card.current);

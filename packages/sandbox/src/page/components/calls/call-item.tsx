@@ -13,6 +13,7 @@ import {
 import { useState } from 'preact/hooks';
 
 import { nameChat, type State } from '#page/state';
+import { cn } from '#page/utils/cn';
 import { type Call, isFailed, readPreview, readReasons } from '#shared/call';
 
 import { CallData } from './call-data';
@@ -56,7 +57,7 @@ export function CallItem({ call, state }: Readonly<{ call: Call; state: State }>
             >
               {clock.format(time)}
             </time>
-            <span class={`tabular-nums ${failed ? 'font-semibold text-error' : 'text-good'}`}>
+            <span class={cn('tabular-nums', failed ? 'font-semibold text-error' : 'text-good')}>
               {status ?? 'No answer'}
             </span>
             <IconChevronRight

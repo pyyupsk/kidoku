@@ -1,10 +1,12 @@
 import { IconArrowBackUp, IconArrowForwardUp, IconChevronLeft } from '@tabler/icons-preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
-import { Segments } from '#components/segments';
+import { Button } from '#components/ui/button';
+import { Segments } from '#components/ui/segments';
 import { type Draft, drawDraft } from '#page/hooks/useDrafts';
 import { useKeys } from '#page/hooks/useKeys';
 import { addEdit, type Change, listRows, movePart, removePart } from '#page/parts';
+import { cn } from '#page/utils/cn';
 import { type Card, type CardMessage, type Edit, readPart, splitPath } from '#shared/card';
 
 import { CardCanvas } from './card-canvas';
@@ -138,14 +140,9 @@ export function CardEditor({ card, draft, onEdit, onSave, onClose }: Readonly<Pr
       aria-labelledby="card-title"
     >
       <div class="flex items-center gap-x-2 py-3 lg:gap-x-3">
-        <button
-          type="button"
-          class="-ms-2 grid size-11 place-items-center rounded-lg text-muted hover:text-ink lg:size-8"
-          aria-label="All cards"
-          onClick={onClose}
-        >
+        <Button tone="quiet" shape="icon" class="-ms-2" aria-label="All cards" onClick={onClose}>
           <IconChevronLeft size={20} aria-hidden="true" />
-        </button>
+        </Button>
         <h2
           ref={title}
           id="card-title"
@@ -156,35 +153,27 @@ export function CardEditor({ card, draft, onEdit, onSave, onClose }: Readonly<Pr
         </h2>
         <span class="truncate text-xs text-muted max-lg:hidden">cards/{card.file}</span>
         <div class="ms-auto flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            class="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-soft px-3 text-note disabled:text-muted lg:min-h-8"
-            disabled={edits.length === 0}
-            aria-keyshortcuts="Control+Z"
-            onClick={undo}
-          >
+          <Button disabled={edits.length === 0} aria-keyshortcuts="Control+Z" onClick={undo}>
             <IconArrowBackUp size={16} aria-hidden="true" />
-            <span class={isOld ? '' : 'max-lg:sr-only'}>{isOld ? 'Drop my edits' : 'Undo'}</span>
-          </button>
-          <button
-            type="button"
-            class="grid size-11 place-items-center rounded-lg bg-soft disabled:text-muted lg:size-8"
+            <span class={cn(!isOld && 'max-lg:sr-only')}>{isOld ? 'Drop my edits' : 'Undo'}</span>
+          </Button>
+          <Button
+            shape="icon"
             disabled={undone.length === 0 || !canEdit}
             aria-label="Redo"
             aria-keyshortcuts="Control+Shift+Z"
             onClick={redo}
           >
             <IconArrowForwardUp size={16} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            class="min-h-11 rounded-lg bg-ink px-4 text-note font-semibold text-panel disabled:bg-soft disabled:text-muted lg:min-h-8"
+          </Button>
+          <Button
+            tone="strong"
             disabled={edits.length === 0 || isOld}
             aria-keyshortcuts="Control+S"
             onClick={save}
           >
             Save
-          </button>
+          </Button>
         </div>
       </div>
       <CardStatus card={card} message={message} draft={draft} isOld={isOld} />

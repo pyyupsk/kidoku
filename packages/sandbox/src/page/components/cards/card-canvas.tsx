@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { FlexCard, isCarousel } from '#components/chat/flex-card';
 import { type Frame, measureFrame } from '#page/frame';
+import { cn } from '#page/utils/cn';
 import type { CardMessage } from '#shared/card';
 
 type Props = {
@@ -99,10 +100,13 @@ export function CardCanvas({ message, path, onPick, onWrite }: Readonly<Props>) 
           onPick(ROOT);
         }
       }}
-      class={`${isCarousel(message.contents) ? '' : 'px-4'} flex max-h-2/5 shrink-0 overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl bg-sky py-4 scheme-light max-lg:order-first lg:max-h-none lg:flex-1 lg:shrink lg:py-8`}
+      class={cn(
+        !isCarousel(message.contents) && 'px-4',
+        'flex max-h-2/5 shrink-0 overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl bg-sky py-4 scheme-light max-lg:order-first lg:max-h-none lg:flex-1 lg:shrink lg:py-8',
+      )}
     >
       <div
-        class={`${isCarousel(message.contents) ? 'flex w-full' : ''} relative m-auto min-w-0 lg:mt-0`}
+        class={cn(isCarousel(message.contents) && 'flex w-full', 'relative m-auto min-w-0 lg:mt-0')}
       >
         <FlexCard
           card={message.contents}
@@ -121,7 +125,7 @@ export function CardCanvas({ message, path, onPick, onWrite }: Readonly<Props>) 
             frames[name] && (
               <div
                 key={name}
-                class={`${FRAMES[name]} pointer-events-none absolute`}
+                class={cn(FRAMES[name], 'pointer-events-none absolute')}
                 data-frame={name}
                 style={frames[name]}
               />

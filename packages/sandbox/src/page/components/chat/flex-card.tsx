@@ -2,6 +2,7 @@ import type { FlexMessageElement } from 'line-flex-message-preview/element';
 import type { HTMLAttributes, TargetedEvent } from 'preact';
 import { useRef } from 'preact/hooks';
 
+import { cn } from '#page/utils/cn';
 import type { Action } from '#shared/message';
 
 import { CarouselButtons } from './carousel-buttons';
@@ -68,7 +69,7 @@ export function FlexCard({ card, label, onRender, onTap, ...props }: Readonly<Pr
   const message = (
     <flex-message
       ref={element}
-      class={isCarousel(card) ? '' : 'w-75 min-w-0'}
+      class={cn(!isCarousel(card) && 'w-75 min-w-0')}
       message={card}
       annotate={props.isAnnotated}
       onClick={props.onClick}

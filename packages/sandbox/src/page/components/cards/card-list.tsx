@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'preact/hooks';
 
 import { FlexCard, isCarousel } from '#components/chat/flex-card';
+import { Button } from '#components/ui/button';
 import { type Draft, drawDraft, nameCard } from '#page/hooks/useDrafts';
+import { cn } from '#page/utils/cn';
 import type { Card } from '#shared/card';
 
 import { NewCard } from './new-card';
@@ -59,20 +61,22 @@ export function CardList({ cards, drafts, last, onOpen }: Readonly<Props>) {
                   </span>
                 )}
                 {message && (
-                  <button
-                    type="button"
-                    class="ms-auto min-h-11 rounded-lg bg-soft px-3 text-note lg:min-h-8"
+                  <Button
+                    class="ms-auto"
                     aria-label={`${readOnly ? 'View' : 'Edit'} ${name}`}
                     data-card={nameCard(card)}
                     onClick={() => onOpen(nameCard(card))}
                   >
                     {readOnly ? 'View' : 'Edit'}
-                  </button>
+                  </Button>
                 )}
               </figcaption>
               {drawn ? (
                 <div
-                  class={`${isCarousel(drawn.contents) ? '' : 'px-4'} flex justify-center overflow-hidden rounded-2xl bg-sky py-4 scheme-light`}
+                  class={cn(
+                    'flex justify-center overflow-hidden rounded-2xl bg-sky py-4 scheme-light',
+                    !isCarousel(drawn.contents) && 'px-4',
+                  )}
                 >
                   <FlexCard card={drawn.contents} label={drawn.altText} />
                 </div>

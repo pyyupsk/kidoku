@@ -1,5 +1,6 @@
 import { IconArrowDown, IconArrowUp, IconTrash } from '@tabler/icons-preact';
 
+import { Button } from '#components/ui/button';
 import { type Change, movePart, removePart } from '#page/parts';
 import type { CardMessage } from '#shared/card';
 
@@ -26,17 +27,16 @@ export function PartActions({ message, path, onChange }: Readonly<Props>) {
   return (
     <div class="flex gap-1">
       {actions.map(({ label, keys, Icon, change }) => (
-        <button
+        <Button
           key={label}
-          type="button"
-          class="grid size-11 place-items-center rounded-lg bg-soft disabled:text-muted disabled:opacity-50 lg:size-8"
+          shape="icon"
           aria-label={label}
           aria-keyshortcuts={keys}
           disabled={!change}
           onClick={() => change && onChange(change)}
         >
           <Icon size={16} aria-hidden="true" />
-        </button>
+        </Button>
       ))}
     </div>
   );

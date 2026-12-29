@@ -1,8 +1,9 @@
 import { useState } from 'preact/hooks';
 
-import { Segments } from '#components/segments';
+import { Segments } from '#components/ui/segments';
 import type { State } from '#page/state';
 import { groupCalls, isUnresolved } from '#page/turns';
+import { cn } from '#page/utils/cn';
 
 import { TurnItem } from './turn-item';
 
@@ -18,7 +19,10 @@ export function CallList({ state, isOpen }: Readonly<{ state: State; isOpen: boo
 
   return (
     <section
-      class={`${isOpen ? 'block' : 'hidden lg:block'} min-w-0 flex-1 overflow-y-auto overscroll-contain bg-panel px-4 pb-4 -outline-offset-2 lg:scrollbar-gutter-stable lg:rounded-2xl lg:px-7`}
+      class={cn(
+        isOpen ? 'block' : 'hidden lg:block',
+        'min-w-0 flex-1 overflow-y-auto overscroll-contain bg-panel px-4 pb-4 -outline-offset-2 lg:scrollbar-gutter-stable lg:rounded-2xl lg:px-7',
+      )}
       aria-labelledby="calls-title"
     >
       <div class="mx-auto max-w-4xl">
