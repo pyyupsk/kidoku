@@ -14,6 +14,11 @@ const PATIENCE = 4000;
 
 const waitFor = (check: () => Promise<void>) => vi.waitFor(check, PATIENCE);
 
+const PICTURE = {
+  contentType: 'image/svg+xml',
+  body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120"><rect width="200" height="120" fill="tomato"/></svg>',
+};
+
 let bot: Awaited<ReturnType<typeof startBot>>;
 let browser: Browser;
 let page: Page;
@@ -90,6 +95,40 @@ it('sends a quick reply once and then hides it', async () => {
 
   await message('Size S').waitFor();
   expect(await page.getByRole('button', { name: 'S', exact: true }).count()).toBe(0);
+});
+
+it('shows an image that opens the whole image, and says when it does not load', async () => {
+  await page.route('https://example.com/menu.jpg', (route) => route.fulfill(PICTURE));
+  await say('menu');
+  const image = chat().getByRole('link', { name: 'Image from your bot' }).last();
+  await waitFor(async () => expect((await image.boundingBox())?.width).toBe(200));
+  expect(await image.getAttribute('href')).toBe('https://example.com/menu.jpg');
+  await waitFor(async () => expect(await readRest()).toBeLessThan(2));
+
+  await page.route('https://example.com/menu.jpg', (route) => route.abort());
+  await page.reload(); // the page keeps an image that it loaded before
+  await message('The image did not load: https://example.com/menu.jpg').waitFor();
+  await waitFor(async () => expect(await readRest()).toBeLessThan(2));
+});
+
+it('shows a sticker', async () => {
+  await page.route('https://stickershop.line-scdn.net/**', (route) => route.fulfill(PICTURE));
+  await say('sticker');
+
+  const sticker = chat().getByRole('img', { name: 'Sticker from your bot' });
+  await waitFor(async () => expect(await sticker.count()).toBe(1));
+});
+
+it('answers a tap on a card of a carousel', async () => {
+  await say('shelf');
+  await chat().getByText('Tea of the day').last().waitFor();
+  await chat().getByRole('button', { name: 'Buy Tea' }).last().click();
+  await message('buy Tea').waitFor();
+
+  await page.route('https://example.com/shop.jpg', (route) => route.fulfill(PICTURE));
+  await say('gallery');
+  await chat().getByText('Front', { exact: true }).last().click();
+  await waitFor(async () => expect(await message('see Front').isVisible()).toBe(true));
 });
 
 it('counts the new messages of the staff and answers their card with the keyboard', async () => {
@@ -237,7 +276,8 @@ it('follows an address that changes while the page starts', async () => {
   await page.goto(bot.findUrl('/sandbox#/calls'));
   await page.reload();
 
-  await page.getByRole('textbox', { name: 'Message' }).waitFor();
+  const input = page.getByRole('textbox', { name: 'Message' });
+  await waitFor(async () => expect(await input.isVisible()).toBe(true));
 });
 
 it('goes back to the end of the chat from the list on a phone', async () => {

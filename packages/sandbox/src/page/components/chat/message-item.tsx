@@ -3,6 +3,7 @@ import type { Action, ChatMessage } from '#shared/message';
 
 import { BotFace } from './bot-face';
 import { FlexCard, isCarousel } from './flex-card';
+import { Picture } from './picture';
 
 type Props = {
   message: ChatMessage;
@@ -21,7 +22,7 @@ const bubbles = {
 };
 
 export function MessageItem({ message, isRead, isFirst, onRender, onTap }: Readonly<Props>) {
-  const { from, text, card, time } = message;
+  const { from, text, card, picture, time } = message;
 
   if (from === 'error') {
     return (
@@ -33,6 +34,24 @@ export function MessageItem({ message, isRead, isFirst, onRender, onTap }: Reado
 
   // A carousel runs to the edge of the chat, so its time goes below it.
   const isWide = card !== undefined && isCarousel(card);
+
+  let content = (
+    <p
+      class={cn(
+        'rounded-bubble',
+        bubbles[from][isFirst ? 'first' : 'next'],
+        'max-w-61.5 px-3 py-2 text-message wrap-anywhere whitespace-pre-wrap',
+      )}
+    >
+      {text}
+    </p>
+  );
+
+  if (card) {
+    content = <FlexCard card={card} label={text} onRender={onRender} onTap={onTap} />;
+  } else if (picture) {
+    content = <Picture picture={picture} onRender={onRender} />;
+  }
 
   return (
     <li
@@ -47,19 +66,7 @@ export function MessageItem({ message, isRead, isFirst, onRender, onTap }: Reado
           <BotFace isAvatar />
         </span>
       )}
-      {card ? (
-        <FlexCard card={card} label={text} onRender={onRender} onTap={onTap} />
-      ) : (
-        <p
-          class={cn(
-            'rounded-bubble',
-            bubbles[from][isFirst ? 'first' : 'next'],
-            'max-w-61.5 px-3 py-2 text-message wrap-anywhere whitespace-pre-wrap',
-          )}
-        >
-          {text}
-        </p>
-      )}
+      {content}
       <time
         class={cn(
           isWide && 'w-full pe-3',

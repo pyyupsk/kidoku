@@ -8,15 +8,23 @@ export type Action = {
   clipboardText?: string;
 };
 
-type Template = {
-  type: string;
+type Column = {
   text: string;
   title?: string;
   thumbnailImageUrl?: string;
-  imageAspectRatio?: string;
-  imageSize?: string;
+  imageBackgroundColor?: string;
+  defaultAction?: Action;
   actions: Action[];
 };
+
+type ImageStyle = { imageAspectRatio?: string; imageSize?: string };
+
+type Template = ImageStyle &
+  (
+    | ({ type: 'buttons' | 'confirm' } & Column)
+    | { type: 'carousel'; columns: Column[] }
+    | { type: 'image_carousel'; columns: { imageUrl: string; action: Action }[] }
+  );
 
 export type LineMessage = {
   type: string;
@@ -24,16 +32,14 @@ export type LineMessage = {
   altText?: string;
   contents?: object;
   template?: Template;
+  previewImageUrl?: string;
+  originalContentUrl?: string;
+  stickerId?: string;
   quickReply?: { items: { action: Action }[] };
 };
 
-// LINE draws these templates like a Flex card, so one renderer draws both.
-function convertTemplate(template: Template) {
-  const { type, text, title, thumbnailImageUrl, actions } = template;
-
-  if (type !== 'buttons' && type !== 'confirm') {
-    return undefined;
-  }
+function convertColumn(column: Column, style: ImageStyle, layout = 'vertical') {
+  const { text, title, thumbnailImageUrl, imageBackgroundColor, defaultAction, actions } = column;
 
   return {
     type: 'bubble',
@@ -42,13 +48,16 @@ function convertTemplate(template: Template) {
         type: 'image',
         url: thumbnailImageUrl,
         size: 'full',
-        aspectRatio: template.imageAspectRatio === 'square' ? '1:1' : '1.51:1',
-        aspectMode: template.imageSize === 'contain' ? 'fit' : 'cover',
+        aspectRatio: style.imageAspectRatio === 'square' ? '1:1' : '1.51:1',
+        aspectMode: style.imageSize === 'contain' ? 'fit' : 'cover',
+        backgroundColor: imageBackgroundColor,
+        action: defaultAction,
       },
     }),
     body: {
       type: 'box',
       layout: 'vertical',
+      action: defaultAction,
       contents: [
         ...(title ? [{ type: 'text', text: title, weight: 'bold', wrap: true }] : []),
         { type: 'text', text, size: title ? 'sm' : 'md', wrap: true },
@@ -56,11 +65,72 @@ function convertTemplate(template: Template) {
     },
     footer: {
       type: 'box',
-      layout: type === 'confirm' ? 'horizontal' : 'vertical',
+      layout,
       contents: actions.map((action) => ({ type: 'button', height: 'sm', action })),
     },
     styles: { footer: { separator: true } },
   };
+}
+
+function convertImage({ imageUrl, action }: { imageUrl: string; action: Action }) {
+  const label = {
+    type: 'box',
+    layout: 'vertical',
+    position: 'absolute',
+    offsetBottom: '12px',
+    offsetStart: '12px',
+    offsetEnd: '12px',
+    paddingAll: '6px',
+    cornerRadius: '16px',
+    backgroundColor: '#00000080',
+    contents: [{ type: 'text', text: action.label, size: 'sm', color: '#ffffff', align: 'center' }],
+  };
+
+  return {
+    type: 'bubble',
+    size: 'kilo',
+    body: {
+      type: 'box',
+      layout: 'vertical',
+      paddingAll: '0px',
+      action,
+      contents: [
+        { type: 'image', url: imageUrl, size: 'full', aspectRatio: '1:1', aspectMode: 'cover' },
+        ...(action.label ? [label] : []),
+      ],
+    },
+  };
+}
+
+// LINE draws a template like a Flex card, so one renderer draws both.
+function convertTemplate(template: Template) {
+  switch (template.type) {
+    case 'buttons':
+      return convertColumn(template, template);
+    case 'confirm':
+      return convertColumn(template, template, 'horizontal');
+    case 'carousel':
+      return {
+        type: 'carousel',
+        contents: template.columns.map((column) => convertColumn(column, template)),
+      };
+    case 'image_carousel':
+      return { type: 'carousel', contents: template.columns.map(convertImage) };
+    default:
+      return undefined;
+  }
+}
+
+function readPicture({ type, previewImageUrl, originalContentUrl, stickerId }: LineMessage) {
+  if (type === 'image' && previewImageUrl) {
+    return { url: previewImageUrl, link: originalContentUrl };
+  }
+
+  return type === 'sticker'
+    ? {
+        url: `https://stickershop.line-scdn.net/stickershop/v1/sticker/${stickerId}/android/sticker.png`,
+      }
+    : undefined;
 }
 
 export const readText = ({ type, text, altText }: LineMessage) => text ?? altText ?? `[${type}]`;
@@ -71,6 +141,7 @@ export function readMessage(message: LineMessage) {
   return {
     text: readText(message),
     card: type === 'flex' ? contents : template && convertTemplate(template),
+    picture: readPicture(message),
     quickReply,
   };
 }

@@ -28,6 +28,29 @@ const bot = new Bot<Env>({ plugins: [person] })
   .postback(size, ({ params }) => `Size ${params.size}`)
   .text('contact', buttons('Contact us', { Call: 'tel:021234567' }))
   .text('site', buttons('Our site', { Open: 'https://example.com/shop' }))
+  .text('sticker', { type: 'sticker', packageId: '446', stickerId: '1988' })
+  .text('shelf', {
+    type: 'template',
+    altText: 'Our drinks',
+    template: {
+      type: 'carousel',
+      columns: ['Tea', 'Coffee', 'Cocoa'].map((name) => ({
+        text: `${name} of the day`,
+        actions: [{ type: 'message', label: `Buy ${name}`, text: `buy ${name}` }],
+      })),
+    },
+  })
+  .text('gallery', {
+    type: 'template',
+    altText: 'Our shop',
+    template: {
+      type: 'image_carousel',
+      columns: ['Front', 'Garden'].map((label) => ({
+        imageUrl: 'https://example.com/shop.jpg',
+        action: { type: 'message', label, text: `see ${label}` },
+      })),
+    },
+  })
   .text('silent', null)
   .text('later', ({ push }) => {
     push('C-other', 'for another group');
