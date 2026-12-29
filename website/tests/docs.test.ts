@@ -206,6 +206,22 @@ it('marks the right section after a jump, and the last one at the end', async ()
   await page.close();
 });
 
+it('shows where a message is for each problem', async () => {
+  const page = await open('/docs/reliability/', { reducedMotion: 'reduce' });
+  const timeline = page.locator('.timeline');
+  const text = timeline.locator('p:visible');
+
+  expect(await text.innerText()).toContain('runs once');
+  await timeline.getByRole('radio', { name: 'No problem' }).focus();
+  await page.keyboard.press('ArrowRight');
+  expect(await text.innerText()).toContain('LINE fails two times');
+  expect(await timeline.locator('.timeline-failed:visible').allInnerTexts()).toEqual([
+    '500',
+    '500',
+  ]);
+  await page.close();
+});
+
 it('lets the messages of a chat arrive when a person sees it', async () => {
   const page = await open('/docs/memory/', { viewport: { width: 1440, height: 700 } });
   const last = page.locator('.chat-lines').first().locator('> *').last();

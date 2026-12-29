@@ -34,6 +34,15 @@ export function playSeen(part: HTMLElement) {
   });
 }
 
+/** Plays the motion of a part the first time that a person sees it. */
+export function playOnce(part: HTMLElement) {
+  watchSeen(part, {
+    onSee: () => {
+      part.dataset['played'] = '';
+    },
+  });
+}
+
 /** Lets the messages of a chat arrive one by one, once, so nothing moves when a reader comes back. */
 export function playChat(lines: HTMLElement) {
   const messages = [...lines.children] as HTMLElement[];

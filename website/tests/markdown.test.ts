@@ -56,7 +56,7 @@ it('has each page in llms.txt, and each link goes to a file', () => {
   expect(links.filter((path) => ![...files, '/llms.txt', '/llms-full.txt'].includes(path))).toEqual(
     [],
   );
-  expect(pages.filter((page) => page.includes('text chat'))).toEqual([]);
+  expect(pages.filter((page) => /```text (chat|timeline)/.test(page))).toEqual([]);
 });
 
 it('has each page in the skill for AI agents', () => {

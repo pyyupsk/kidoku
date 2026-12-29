@@ -1,6 +1,7 @@
 @import 'tailwindcss' source('..');
 @import './docs.css';
 @import './prose.css';
+@import './timeline.css';
 
 @theme {
   --color-*: initial;

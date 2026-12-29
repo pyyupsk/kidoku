@@ -25,6 +25,7 @@ export function writePage({
 }: Record<'title' | 'description' | 'body', string>) {
   const text = body
     .replaceAll(/^```text chat\n[^`]+```/gm, writeChat)
+    .replaceAll(/^```text timeline\n([^`]+)\n```/gm, '$1') // the picture shows what the page says
     .replaceAll(
       /\]\(\/docs\/(\w*)\/?(#[\w-]+)?\)/g,
       (_, page: string, hash = '') => `](/docs/${page || 'index'}.md${hash})`,

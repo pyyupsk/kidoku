@@ -16,6 +16,10 @@ kidoku stores the message before it says "got it", so it can start again from th
 5. kidoku saves the answer, together with the changes of the [memory](/docs/memory/) and the messages to [other chats](/docs/staff/).
 6. kidoku sends the answer to LINE. When LINE takes it, kidoku deletes the message.
 
+```text timeline
+The message stays in the storage until LINE takes the answer, also when something fails.
+```
+
 If step 4 fails, your handler runs again. If step 6 fails, kidoku sends the saved answer again, and your handler does not run a second time.
 
 ## When something fails

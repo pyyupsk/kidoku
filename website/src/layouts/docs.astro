@@ -94,9 +94,10 @@ const { id, markdown, title, description, headings } = Astro.props;
 <script>
   import { copy } from '#lib/copy.ts';
   import { pickManager } from '#lib/manager.ts';
-  import { playChat } from '#lib/seen.ts';
+  import { playChat, playOnce } from '#lib/seen.ts';
 
   document.querySelectorAll<HTMLElement>('[data-copy]').forEach(copy);
   document.querySelectorAll<HTMLElement>('.chat-lines').forEach(playChat);
+  document.querySelectorAll<HTMLElement>('.timeline').forEach(playOnce);
   pickManager([...document.querySelectorAll<HTMLElement>('[data-pick]')]);
 </script>

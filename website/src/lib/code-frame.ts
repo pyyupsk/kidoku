@@ -1,6 +1,7 @@
 import type { ShikiConfig } from 'astro';
 
 import { drawChat } from '#lib/chat.ts';
+import { drawTimeline } from '#lib/timeline.ts';
 import { MANAGERS, writeFor } from '#utils/manager.ts';
 
 type Transformer = NonNullable<ShikiConfig['transformers']>[number];
@@ -23,6 +24,9 @@ const createCopy = (code: string, name: string) => [
 // The search finds the code, but not its buttons and not each command four times.
 const HIDDEN = { 'data-pagefind-ignore': '' };
 
+// Astro writes the HTML as it is.
+const DRAW: Record<string, (source: string) => string> = { chat: drawChat, timeline: drawTimeline };
+
 const readElements = (root: Root) => root.children.filter((node) => node.type === 'element');
 
 const lines: Transformer = {
@@ -37,8 +41,10 @@ export const codeFrame: Transformer = {
   ...lines,
   name: 'code-frame',
   root(root) {
-    if (this.options.meta?.['__raw'] === 'chat') {
-      root.children = [{ type: 'raw', value: drawChat(this.source) } as never]; // Astro writes it as it is
+    const draw = DRAW[this.options.meta?.['__raw'] ?? ''];
+
+    if (draw) {
+      root.children = [{ type: 'raw', value: draw(this.source) } as never];
 
       return;
     }
