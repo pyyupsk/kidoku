@@ -1,7 +1,7 @@
 import type { Action, ChatMessage } from '#shared/message';
 
 import { BotFace } from './bot-face';
-import { FlexCard } from './flex-card';
+import { FlexCard, isCarousel } from './flex-card';
 
 type Props = {
   message: ChatMessage;
@@ -30,8 +30,13 @@ export function MessageItem({ message, isRead, isFirst, onRender, onTap }: Reado
     );
   }
 
+  // A carousel runs to the edge of the chat, so its time goes below it.
+  const isWide = card !== undefined && isCarousel(card);
+
   return (
-    <li class={from === 'user' ? 'flex flex-row-reverse gap-2' : 'flex gap-2'}>
+    <li
+      class={`${from === 'user' ? 'flex-row-reverse' : ''} ${isWide ? '-me-3 flex-wrap' : ''} flex gap-2`}
+    >
       {from === 'bot' && (
         <span class={isFirst ? 'shrink-0' : 'invisible shrink-0'}>
           <BotFace size="size-8.5 rounded-full bg-paper p-1" />
@@ -47,7 +52,7 @@ export function MessageItem({ message, isRead, isFirst, onRender, onTap }: Reado
         </p>
       )}
       <time
-        class="shrink-0 self-end text-end text-time text-on-sky tabular-nums"
+        class={`${isWide ? 'w-full pe-3' : ''} shrink-0 self-end text-end text-time text-on-sky tabular-nums`}
         dateTime={new Date(time).toISOString()}
       >
         {isRead && (

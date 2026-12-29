@@ -347,6 +347,44 @@ it('draws a line around the part under the mouse and the picked part', async () 
   }
 });
 
+it('shows a whole carousel, or has buttons to the other cards', async () => {
+  const bubble = `{ type: 'bubble', size: 'micro', body: { type: 'box', layout: 'vertical', contents: [{ type: 'text', text: 'Tea' }] } }`;
+  const { card, editor, remove } = await openCard(
+    `export const editCard = { type: 'flex', altText: 'Menu', contents: { type: 'carousel', contents: [${bubble}, ${bubble}, ${bubble}] } };`,
+  );
+  const carousel = card.locator('.carousel');
+  const readHidden = () => carousel.evaluate((box) => box.scrollWidth - box.clientWidth);
+
+  try {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await vi.waitFor(async () => expect(await readHidden()).toBe(0));
+    expect(await editor.getByRole('button', { name: 'Next card' }).count()).toBe(0);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await vi.waitFor(async () => expect(await readHidden()).toBeGreaterThan(0));
+    const next = editor.getByRole('button', { name: 'Next card' });
+    const previous = editor.getByRole('button', { name: 'Previous card' });
+    await next.waitFor();
+    expect(await previous.count()).toBe(0);
+    await next.click();
+    await previous.waitFor();
+    await next.click();
+    await next.waitFor({ state: 'detached' });
+
+    await card.locator('[data-path="/contents/2"]').click();
+    const frame = editor.locator('[data-frame="picked"]');
+    await vi.waitFor(async () => {
+      const [inner, outer] = await Promise.all([carousel.boundingBox(), frame.boundingBox()]);
+      const end = (inner?.x ?? 0) + (inner?.width ?? 0);
+
+      expect((outer?.x ?? 0) + (outer?.width ?? 0)).toBeLessThanOrEqual(end);
+    });
+  } finally {
+    await remove();
+  }
+});
+
 it('keeps the edits of a card while the page shows a chat', async () => {
   const { card, field, remove } = await openCard(EDIT_CARD);
 

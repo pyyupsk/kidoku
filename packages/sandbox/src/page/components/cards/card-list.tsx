@@ -1,4 +1,4 @@
-import { FlexCard } from '#components/chat/flex-card';
+import { FlexCard, isCarousel } from '#components/chat/flex-card';
 import { type Draft, nameCard } from '#page/hooks/useDrafts';
 import type { Card } from '#shared/card';
 
@@ -45,7 +45,9 @@ export function CardList({ cards, drafts, onOpen }: Readonly<Props>) {
                 )}
               </figcaption>
               {message ? (
-                <div class="flex justify-center rounded-2xl bg-sky p-4 scheme-light">
+                <div
+                  class={`${isCarousel(message.contents) ? '' : 'px-4'} flex justify-center overflow-hidden rounded-2xl bg-sky py-4 scheme-light`}
+                >
                   <FlexCard card={message.contents} label={message.altText} />
                 </div>
               ) : (

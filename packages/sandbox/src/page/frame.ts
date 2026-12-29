@@ -24,21 +24,21 @@ function measureRadius(part: Element, box: DOMRect) {
   return `${top}px ${top}px ${bottom}px ${bottom}px`;
 }
 
-// The place of a line around a part, a little away from it. A carousel hides a part outside `card`.
-export function measureFrame(card: Element, part: Element): Frame | undefined {
+// The place of a line around a part, a little away from it. The line does not leave `room`.
+export function measureFrame(card: Element, part: Element, room: DOMRect): Frame | undefined {
   const box = part.getBoundingClientRect();
-  const limit = card.getBoundingClientRect();
-  const left = Math.max(box.left, limit.left);
-  const right = Math.min(box.right, limit.right);
+  const start = card.getBoundingClientRect();
+  const left = Math.max(box.left - GAP, room.left);
+  const right = Math.min(box.right + GAP, room.right);
 
   if (right <= left) {
     return undefined;
   }
 
   return {
-    top: `${box.top - limit.top - GAP}px`,
-    left: `${left - limit.left - GAP}px`,
-    width: `${right - left + GAP * 2}px`,
+    top: `${box.top - start.top - GAP}px`,
+    left: `${left - start.left}px`,
+    width: `${right - left}px`,
     height: `${box.height + GAP * 2}px`,
     borderRadius: measureRadius(part, box),
   };

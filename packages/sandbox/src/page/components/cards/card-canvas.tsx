@@ -1,7 +1,7 @@
 import type { FlexMessageElement } from 'line-flex-message-preview/element';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
-import { FlexCard } from '#components/chat/flex-card';
+import { FlexCard, isCarousel } from '#components/chat/flex-card';
 import { type Frame, measureFrame } from '#page/frame';
 import type { CardMessage } from '#shared/card';
 
@@ -40,10 +40,12 @@ export function CardCanvas({ message, path, onPick }: Readonly<Props>) {
     const picked = findPart(path);
     const other = hovered === path ? undefined : findPart(hovered);
 
-    if (card) {
+    if (card && box.current) {
+      const room = box.current.getBoundingClientRect();
+
       setFrames({
-        picked: picked && measureFrame(card, picked),
-        hovered: other && measureFrame(card, other),
+        picked: picked && measureFrame(card, picked, room),
+        hovered: other && measureFrame(card, other, room),
       });
     }
   }
@@ -84,8 +86,13 @@ export function CardCanvas({ message, path, onPick }: Readonly<Props>) {
   }, [path, hovered]);
 
   return (
-    <div class="flex max-h-2/5 shrink-0 overflow-y-auto overscroll-contain rounded-2xl bg-sky p-4 scheme-light lg:max-h-none lg:flex-1 lg:shrink lg:py-8">
-      <div ref={box} class="relative m-auto min-w-0 lg:mt-0">
+    <div
+      ref={box}
+      class={`${isCarousel(message.contents) ? '' : 'px-4'} flex max-h-2/5 shrink-0 overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl bg-sky py-4 scheme-light lg:max-h-none lg:flex-1 lg:shrink lg:py-8`}
+    >
+      <div
+        class={`${isCarousel(message.contents) ? 'flex w-full' : ''} relative m-auto min-w-0 lg:mt-0`}
+      >
         <FlexCard
           card={message.contents}
           label={message.altText}
