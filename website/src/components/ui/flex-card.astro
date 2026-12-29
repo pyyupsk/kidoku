@@ -1,0 +1,15 @@
+---
+import { type LineMessage, readMessage } from '@repo/packages/sandbox/src/shared/message.ts';
+import { renderToString } from 'line-flex-message-preview';
+
+interface Props {
+  /** A message that kidoku made, so the card is the one that LINE gets. */
+  message: object;
+}
+
+const { card } = readMessage(Astro.props.message as LineMessage);
+---
+
+<div class="w-full max-w-75">
+  <Fragment set:html={renderToString(card)} />
+</div>

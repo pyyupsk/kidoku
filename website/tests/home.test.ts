@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+
 import { preview } from 'astro';
 import { type Browser, type BrowserContextOptions, chromium } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -309,5 +311,60 @@ it('keeps the sandbox still while it loads', async () => {
       .locator('html')
       .evaluate(() => (window as unknown as { shifts: PerformanceEntry[] }).shifts.length),
   ).toBe(0);
+  await page.close();
+});
+
+it('shows the real request, and the answers after each decision', async () => {
+  const { page, errors } = await open();
+  const box = page.getByRole('region', { name: 'Approval' });
+  const card = box.locator('flex-message');
+
+  expect(await card.locator('.text').allInnerTexts()).toEqual([
+    'Needs approval',
+    'refund',
+    'Customer',
+    'Mali',
+    'amount',
+    '590',
+    'Message',
+    'The shirt has a hole. Can I get my money back?',
+  ]);
+  expect(await box.getByText('Done. You get 590 baht back.').isVisible()).toBe(true);
+
+  const deny = card.locator('.label', { hasText: 'Do not allow' });
+
+  expect(await deny.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+  await card.getByRole('button', { name: 'Do not allow' }).click();
+  await expect
+    .poll(() => box.getByText('Our staff did not allow the refund.').isVisible())
+    .toBe(true);
+  expect(await box.getByText('Done. You get 590 baht back.').isVisible()).toBe(false);
+
+  await card.getByRole('button', { name: 'Allow', exact: true }).press('Enter');
+  await expect.poll(() => box.getByText('Done. You get 590 baht back.').isVisible()).toBe(true);
+  expect(errors).toEqual([]);
+  await page.close();
+});
+
+it('has the same texts as @kidoku/ai', async () => {
+  const { page } = await open();
+  const source = await readFile('../packages/ai/src/ai.ts', 'utf8');
+  const box = page.getByRole('region', { name: 'Approval' });
+
+  for (const text of [
+    'Needs approval',
+    'Customer',
+    'Message',
+    'Allow',
+    'Do not allow',
+    'I asked a person. Please wait for the answer.',
+    'Allowed. The customer gets the answer.',
+    'Not allowed. The customer gets the answer.',
+  ]) {
+    expect(source).toContain(`'${text}'`);
+    // oxlint-disable-next-line no-await-in-loop -- a failure names its text
+    expect(await box.getByText(text, { exact: true }).count(), text).toBeGreaterThan(0);
+  }
+
   await page.close();
 });

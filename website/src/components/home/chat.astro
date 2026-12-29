@@ -1,5 +1,8 @@
 ---
+import { buttons } from '@repo/packages/kidoku/src/message.ts';
+
 import Bubble from '#components/ui/bubble.astro';
+import FlexCard from '#components/ui/flex-card.astro';
 
 const GROUP =
   'flex flex-col gap-2 rounded-2xl p-2.5 transition-colors duration-150 data-active:bg-white/35';
@@ -28,11 +31,7 @@ const GROUP =
     <div class="self-end">
       <Bubble from="customer">size</Bubble>
     </div>
-    <div class="w-44 rounded-bubble rounded-tl-sm bg-white pt-2.5 text-ink">
-      <p class="px-4 pb-2.5">Which size?</p>
-      <p class="border-t border-line py-2 text-center font-semibold text-link">S</p>
-      <p class="border-t border-line py-2 text-center font-semibold text-link">M</p>
-    </div>
+    <FlexCard message={buttons('Which size?', { S: 'size/S', M: 'size/M' })} />
   </div>
   <div data-route="4" class={GROUP}>
     <div class="self-end">
