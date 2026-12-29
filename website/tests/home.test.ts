@@ -92,6 +92,37 @@ it.each([1440, 768, 390, 320])('fits a screen of %i px', async (width) => {
   await page.close();
 });
 
+it.each([1440, 390])('keeps the text still while the font loads, at %i px', async (width) => {
+  const page = await browser.newPage({ viewport: { width, height: 844 } });
+
+  await page.route('**/*.woff2', async (route) => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 600);
+    });
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    const shifts: number[] = [];
+
+    Object.assign(window, { shifts });
+    new PerformanceObserver((list) => {
+      shifts.push(
+        ...list.getEntries().map((entry) => (entry as unknown as { value: number }).value),
+      );
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+  await page.goto(`http://localhost:${server.port}/`);
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(500);
+
+  const total = await page.evaluate(() =>
+    (window as unknown as { shifts: number[] }).shifts.reduce((sum, value) => sum + value, 0),
+  );
+
+  expect(total).toBeLessThan(0.005);
+  await page.close();
+});
+
 it('copies the command', async () => {
   const { page } = await open({ permissions: ['clipboard-read', 'clipboard-write'] });
 

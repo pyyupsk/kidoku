@@ -1,5 +1,4 @@
 @import 'tailwindcss' source('..');
-@import '@fontsource-variable/figtree';
 
 @theme {
   --color-*: initial;
@@ -21,7 +20,6 @@
   --color-button: #0b7a3b;
   --color-button-soft: #e3e6ea;
 
-  --font-sans: 'Figtree Variable', 'Noto Sans JP', system-ui, sans-serif;
   --text-display: clamp(2.75rem, 1.6rem + 4.6vw, 5.5rem);
   --text-display--line-height: 0.98;
   --text-title: clamp(2rem, 1.5rem + 1.9vw, 3.25rem);
