@@ -29,7 +29,7 @@ If step 4 fails, your handler runs again. If step 6 fails, kidoku sends the save
 | LINE refuses the message with status 400      | Logs the reason and stops, because the same message would fail again |
 | LINE delivers the same message twice          | Answers once. kidoku keeps the id of an answered message for a day   |
 
-You can see most of these in the [sandbox](https://github.com/pyyupsk/kidoku/tree/main/packages/sandbox#simulate-a-problem), which can act as if LINE is down or slow.
+You can see most of these in the [sandbox](/docs/sandbox/#simulate-a-problem), which can act as if LINE is down or slow.
 
 ## Late answers and your quota
 

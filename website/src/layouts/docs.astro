@@ -49,6 +49,15 @@ const { title, description, headings } = Astro.props;
     >
       <Menu />
     </nav>
+    <script is:inline>
+      // Before the first paint, so the menu does not move in front of the reader.
+      {
+        const menu = document.currentScript.previousElementSibling;
+        const link = menu.querySelector('[aria-current]');
+
+        menu.scrollTop = link.offsetTop - menu.clientHeight / 2;
+      }
+    </script>
     <div class="mx-auto w-full max-w-3xl min-w-0">
       <article>
         <h1 class="text-title font-bold tracking-tight text-balance">{title}</h1>

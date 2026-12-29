@@ -5,6 +5,8 @@ const GROUPS = [
   { title: 'Start', ids: ['index', 'online', 'existing'] },
   { title: 'Build', ids: ['routes', 'answers', 'cards', 'memory', 'staff', 'plugins'] },
   { title: 'Never lose a message', ids: ['reliability', 'steps', 'deploy'] },
+  { title: 'AI', ids: ['ai', 'tools'] },
+  { title: 'Sandbox', ids: ['sandbox'] },
 ];
 
 async function readPage(id: string) {

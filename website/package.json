@@ -20,8 +20,13 @@
     "tailwindcss": "4.3.5"
   },
   "devDependencies": {
+    "@ai-sdk/anthropic": "4.0.129",
+    "@ai-sdk/provider": "^4.0.43",
     "@astrojs/ts-content-mapper": "0.2.1",
+    "@kidoku/ai": "workspace:*",
     "@types/node": "catalog:",
+    "agents": "^0.38.1",
+    "ai": "7.1.20",
     "hono": "catalog:",
     "kidoku": "workspace:*",
     "line-flex-message-preview": "0.2.0",
@@ -29,6 +34,7 @@
     "twoslash": "0.3.10",
     "typescript": "7.1.2",
     "typescript-6": "npm:typescript@6.0.3",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "zod": "^4.1.8"
   }
 }

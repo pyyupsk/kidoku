@@ -3,6 +3,7 @@ import { buttons } from '@repo/packages/kidoku/src/message.ts';
 import { type LineMessage, readMessage } from '@repo/packages/sandbox/src/shared/message.ts';
 import { renderToString } from 'line-flex-message-preview';
 
+import { createApproval } from '#lib/approval.ts';
 import orderCard from '#lib/order-card.json';
 
 const BUBBLE = 'w-fit max-w-full rounded-bubble px-4 py-2.5 text-base leading-normal text-ink';
@@ -47,6 +48,7 @@ const DRAW: Record<string, (text: string) => string> = {
   },
   order: (item) =>
     drawCard(JSON.parse(JSON.stringify(orderCard.message).replaceAll('{{item}}', () => item))),
+  approval: (text) => drawCard(createApproval(text)),
   handoff(title) {
     const { label, message, note, resumeButton, pauseButton } = HANDOFF;
     const text = 'talk to a person';

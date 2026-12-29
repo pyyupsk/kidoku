@@ -5,14 +5,24 @@ import { expect, it } from 'vitest';
 import { readTypes } from '#lib/types.ts';
 
 // What a short sample leaves out, because the page or the project already has it.
-const PROJECT = `declare global { interface Env { STAFF_GROUP: string } }
+const PROJECT = `declare global { interface Env { STAFF_GROUP: string; AI: any; ANTHROPIC_API_KEY: string } }
 declare function createOrder(env: Env, item: string, id: string): Promise<number>;
 declare function sendReceipt(env: Env, id: number): Promise<void>;
-declare function saveItem(item: string): Promise<void>;`;
+declare function saveItem(item: string): Promise<void>;
+declare function orderShirt(
+  env: Env,
+  order: { customer: string; size: string; key: string },
+): Promise<string>;
+declare function payBack(
+  env: Env,
+  refund: { customer: string; amount: number; key: string },
+): Promise<string>;`;
 
 const GIVEN = {
   bot: 'const bot = new Bot<Env>();',
   size: "const size = action('size/:size');",
+  createModel: "declare const createModel: (env: Env) => import('ai').LanguageModel;",
+  createAgent: "declare const createAgent: (env: Env) => import('ai').ToolLoopAgent;",
   orderCard: 'const orderCard = ({ item }: { item: string }) => buttons(item, { S: "size/S" });',
 };
 

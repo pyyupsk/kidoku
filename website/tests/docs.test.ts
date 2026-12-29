@@ -120,6 +120,8 @@ it.each([
   'plugins',
   'steps',
   'deploy',
+  'ai',
+  'tools',
   'existing',
 ])('shows each line of the code in %s without scrolling', async (path) => {
   const page = await open(`/docs/${path}/`, { viewport: { width: 1440, height: 900 } });
@@ -152,6 +154,19 @@ it.each([1440, 1024, 390, 320])('fits a screen of %i px', async (width) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     width,
   );
+  await page.close();
+});
+
+it('shows the open page in the menu on a low screen', async () => {
+  const page = await open('/docs/sandbox/', { viewport: { width: 1440, height: 640 } });
+  const menu = page.getByRole('navigation', { name: 'Docs' });
+  const isInside = await menu.evaluate((box) => {
+    const link = box.querySelector('[aria-current="page"]');
+
+    return link && link.getBoundingClientRect().bottom <= box.getBoundingClientRect().bottom;
+  });
+
+  expect(isInside).toBe(true);
   await page.close();
 });
 

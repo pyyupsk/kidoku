@@ -1,26 +1,11 @@
 ---
-import { createRequest, describe } from '@repo/packages/ai/src/lib/approval.ts';
-
 import Bubble from '#components/ui/bubble.astro';
 import FlexCard from '#components/ui/flex-card.astro';
 import TextLink from '#components/ui/text-link.astro';
+import { createApproval } from '#lib/approval.ts';
 import { LINKS } from '#lib/links.ts';
 
 const TEXT = 'The shirt has a hole. Can I get my money back?';
-
-// The texts that @kidoku/ai has when a bot gives no others. A test compares them.
-const request = createRequest(
-  [{ id: 'sample', tool: 'refund', input: { amount: 590 } }],
-  { id: 'sample', asker: { chat: 'sample', name: 'Mali', text: TEXT }, isForStaff: true },
-  {
-    request: describe,
-    label: 'Needs approval',
-    customer: 'Customer',
-    message: 'Message',
-    approveButton: 'Allow',
-    denyButton: 'Do not allow',
-  },
-);
 
 const OUTCOMES = [
   {
@@ -83,7 +68,7 @@ const OUTCOME = 'invisible col-start-1 row-start-1 opacity-0 transition-opacity 
       </div>
       <div class="flex flex-col gap-3">
         <h3 class="font-semibold text-on-sky">Staff</h3>
-        {request && <FlexCard message={request.card} />}
+        <FlexCard message={createApproval(TEXT)} />
         <div class="grid" aria-live="polite">
           {OUTCOMES.map((outcome) => (
             <div class:list={[OUTCOME, outcome.class]}>
