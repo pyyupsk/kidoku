@@ -50,6 +50,7 @@ const address = new URL(Astro.url.pathname, Astro.site);
       <meta name="robots" content="noindex" />
     )}
     {data && <script is:inline type="application/ld+json" set:html={writeData(data)} />}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href={icon.src} type="image/svg+xml" />
     <link rel="apple-touch-icon" href={picture.src} />
     <slot name="head" />

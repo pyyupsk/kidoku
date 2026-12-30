@@ -1,0 +1,16 @@
+/*
+  Content-Security-Policy: base-uri 'none'; object-src 'none'; frame-ancestors 'self'
+  X-Content-Type-Options: nosniff
+
+# Not longer, because a browser also keeps the 404 of a file that is late in a deploy.
+/_astro/*
+  ! Cache-Control
+  Cache-Control: public, max-age=3600
+
+# Tells search engines that the page itself is the original.
+/docs/:page.md
+  Link: <https://kidoku.fasu.dev/docs/:page/>; rel="canonical"
+
+/docs/index.md
+  ! Link
+  Link: <https://kidoku.fasu.dev/docs/>; rel="canonical"

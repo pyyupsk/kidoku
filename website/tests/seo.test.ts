@@ -104,3 +104,9 @@ it('keeps the types of the samples out of the text of a page', () => {
 
   expect(text).not.toContain('(method)');
 });
+
+it('sends search engines from each Markdown file to its page', () => {
+  const links = [...read('_headers').matchAll(/Link: <([^>]+)>; rel="canonical"/g)];
+
+  expect(links.map(([, url]) => url)).toEqual([`${SITE}/docs/:page/`, `${SITE}/docs/`]);
+});

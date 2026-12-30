@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "astro build --force && pagefind --site dist",
+    "deploy": "bun run build && cf deploy dist",
     "dev": "astro dev",
     "test": "bun run build && vitest run",
     "typecheck": "astro sync && tsc -p tsconfig.astro.json --runExternalCode"
@@ -29,6 +30,7 @@
     "@types/node": "catalog:",
     "agents": "^0.38.1",
     "ai": "7.1.20",
+    "cf": "catalog:",
     "hono": "catalog:",
     "kidoku": "workspace:*",
     "line-flex-message-preview": "0.2.0",
