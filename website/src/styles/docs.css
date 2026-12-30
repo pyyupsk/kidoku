@@ -43,6 +43,37 @@
     }
   }
 
+  /* A phone shares a page in its own way, and has no room next to a heading. */
+  .section-link {
+    display: none;
+
+    @variant lg {
+      position: absolute;
+      display: inline-grid;
+      place-items: center;
+      width: --spacing(10);
+      height: --spacing(10);
+      margin: --spacing(-1) 0 0 --spacing(1);
+      border-radius: calc(infinity * 1px);
+      color: var(--color-muted);
+      opacity: 0;
+      transition:
+        opacity 150ms var(--ease-out),
+        background-color 150ms var(--ease-out),
+        scale 150ms var(--ease-out);
+
+      &:hover {
+        background: var(--color-paper);
+        color: var(--color-ink);
+      }
+
+      :hover > &,
+      &:is(:focus-visible, [data-copied]) {
+        opacity: 1;
+      }
+    }
+  }
+
   .pop {
     opacity: 0;
     transition:
@@ -97,7 +128,7 @@
       animation: pop 200ms var(--ease-out);
     }
 
-    .code-frame button:active {
+    :is(.code-frame button, .section-link):active {
       scale: 0.94;
     }
   }

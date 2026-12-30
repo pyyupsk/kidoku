@@ -86,6 +86,22 @@ it('copies the code of a block', async () => {
   await page.close();
 });
 
+it('copies the link to a section', async () => {
+  const page = await open('/docs/staff/', {
+    viewport: { width: 1440, height: 900 },
+    permissions: ['clipboard-read', 'clipboard-write'],
+  });
+  const heading = page.getByRole('heading', { name: 'Use your own words', exact: true });
+
+  await heading.hover();
+  await heading.getByRole('button', { name: 'Copy the link to this section' }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe(`http://localhost:${server.port}/docs/staff/#use-your-own-words`);
+  await expect.poll(() => heading.getByRole('status').textContent()).toBe('Copied');
+  await page.close();
+});
+
 it('copies the whole page for an AI agent', async () => {
   const page = await open('/docs/limits/', { permissions: ['clipboard-read', 'clipboard-write'] });
 

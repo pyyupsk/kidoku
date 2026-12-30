@@ -1,0 +1,30 @@
+---
+import Check from '@tabler/icons/outline/check.svg';
+import Link from '@tabler/icons/outline/link.svg';
+---
+
+<template data-section-link>
+  <button type="button" aria-label="Copy the link to this section" class="section-link group">
+    <Link class="size-5 group-data-copied:hidden" aria-hidden="true" />
+    <Check class="hidden size-5 group-data-copied:block" aria-hidden="true" />
+  </button>
+  <output class="sr-only"></output>
+</template>
+
+<script>
+  import { copy } from '#lib/copy.ts';
+
+  const template = document.querySelector<HTMLTemplateElement>('[data-section-link]');
+
+  document.querySelectorAll<HTMLElement>('.prose > h2[id]').forEach((heading) => {
+    const link = template?.content.cloneNode(true) as DocumentFragment;
+    const button = link.querySelector('button');
+
+    if (button) {
+      button.dataset['copy'] = new URL(`#${heading.id}`, location.href).href;
+      heading.ariaLabel = heading.textContent; // a list of headings leaves the button out
+      heading.append(link);
+      copy(button); // it looks for the status next to the button
+    }
+  });
+</script>

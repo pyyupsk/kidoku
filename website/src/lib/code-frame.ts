@@ -94,7 +94,7 @@ export const codeFrame: Transformer = {
     const isCommand = !title && this.options.lang === 'sh' && /^bun /m.test(this.source);
 
     if (!isCommand) {
-      const name = title ?? (this.options.lang === 'sh' ? 'Terminal' : 'Code');
+      const name = title ?? (this.options.lang === 'sh' ? 'Terminal' : 'TypeScript');
       const bar = create('div', { class: 'code-bar', ...HIDDEN }, [
         create('span', {}, [createText(name)]),
         ...createCopy(this.source, name),
