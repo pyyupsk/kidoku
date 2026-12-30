@@ -9,8 +9,12 @@
 
 # Tells search engines that the page itself is the original.
 /docs/:page.md
+  Content-Type: text/markdown; charset=utf-8
   Link: <https://kidoku.fasu.dev/docs/:page/>; rel="canonical"
 
 /docs/index.md
   ! Link
   Link: <https://kidoku.fasu.dev/docs/>; rel="canonical"
+
+/*.txt
+  Content-Type: text/plain; charset=utf-8

@@ -110,3 +110,10 @@ it('sends search engines from each Markdown file to its page', () => {
 
   expect(links.map(([, url]) => url)).toEqual([`${SITE}/docs/:page/`, `${SITE}/docs/`]);
 });
+
+it('tells browsers that the text files are UTF-8', () => {
+  const headers = read('_headers');
+
+  expect(headers).toMatch(/^\/docs\/:page\.md\n {2}Content-Type: text\/markdown; charset=utf-8$/m);
+  expect(headers).toMatch(/^\/\*\.txt\n {2}Content-Type: text\/plain; charset=utf-8$/m);
+});
