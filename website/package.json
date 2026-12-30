@@ -13,6 +13,7 @@
     "typecheck": "astro sync && tsc -p tsconfig.astro.json --runExternalCode"
   },
   "dependencies": {
+    "@astrojs/sitemap": "3.7.8",
     "@pyyupsk/vite-fonts": "0.5.1",
     "@tabler/icons": "3.58.0",
     "@tailwindcss/vite": "4.3.5",

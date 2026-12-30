@@ -37,7 +37,9 @@ const order: string;
 
 it('has each page in llms.txt, and each link goes to a file', () => {
   const files = readdirSync('src/content/docs').map((file) => `/docs/${file}`);
-  const list = [...read('llms.txt').matchAll(/\]\((\/[^)]+)\)/g)].map(([, path = '']) => path);
+  const list = [...read('llms.txt').matchAll(/\]\(https:\/\/kidoku\.fasu\.dev(\/[^)]+)\)/g)].map(
+    ([, path = '']) => path,
+  );
 
   expect(list.toSorted()).toEqual([...files, '/llms-full.txt'].toSorted());
 

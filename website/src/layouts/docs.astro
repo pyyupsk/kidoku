@@ -11,6 +11,8 @@ import SectionLink from '#components/docs/section-link.astro';
 import TopBar from '#components/docs/top-bar.astro';
 import TypeTip from '#components/docs/type-tip.astro';
 import Page from '#layouts/page.astro';
+import { LINKS } from '#lib/links.ts';
+import { writeTrail } from '#utils/schema.ts';
 
 interface Props {
   id: string;
@@ -21,9 +23,15 @@ interface Props {
 }
 
 const { id, markdown, title, description, headings } = Astro.props;
+
+const trail = [
+  { name: 'kidoku', path: '/' },
+  { name: 'Docs', path: LINKS.docs },
+  ...(id === 'index' ? [] : [{ name: title, path: Astro.url.pathname }]),
+];
 ---
 
-<Page title={`${title} | kidoku`} description={description}>
+<Page title={`${title} | kidoku`} description={description} data={writeTrail(trail, Astro.site)}>
   <link slot="head" rel="alternate" type="text/markdown" href={`/docs/${id}.md`} />
   <link slot="head" rel="license" href="/licenses/lobe-icons.txt" />
   <script is:inline slot="head">

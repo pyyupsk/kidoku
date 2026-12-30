@@ -1,17 +1,24 @@
 ---
 import '#styles/global.css';
+import picture from '@repo/brand/icon.png';
 import icon from '@repo/brand/mark-small.svg';
+import social from '@repo/brand/social.png';
 import wordmark from '@repo/brand/wordmark.svg';
 
 import Footer from '#components/layout/footer.astro';
 import MainNav from '#components/layout/main-nav.astro';
+import { writeData } from '#utils/schema.ts';
 
 interface Props {
   title: string;
   description: string;
+  /** What the page is, in the words of schema.org. */
+  data?: object;
+  isListed?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, data, isListed = true } = Astro.props;
+const address = new URL(Astro.url.pathname, Astro.site);
 ---
 
 <!doctype html>
@@ -25,7 +32,26 @@ const { title, description } = Astro.props;
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="kidoku" />
+    <meta property="og:image" content={new URL(social.src, Astro.site)} />
+    <meta property="og:image:width" content={String(social.width)} />
+    <meta property="og:image:height" content={String(social.height)} />
+    <meta
+      property="og:image:alt"
+      content="kidoku. Never leave a customer on read. TypeScript framework for LINE bots on Cloudflare Workers and Hono."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    {isListed ? (
+      <>
+        <link rel="canonical" href={address} />
+        <meta property="og:url" content={address} />
+      </>
+    ) : (
+      <meta name="robots" content="noindex" />
+    )}
+    {data && <script is:inline type="application/ld+json" set:html={writeData(data)} />}
     <link rel="icon" href={icon.src} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={picture.src} />
     <slot name="head" />
   </head>
   <body class="bg-white font-sans text-ink antialiased">

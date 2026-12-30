@@ -6,12 +6,36 @@ import Name from '#components/home/name.astro';
 import Routes from '#components/home/routes.astro';
 import Sandbox from '#components/home/sandbox.astro';
 import Page from '#layouts/page.astro';
+import { LINKS } from '#lib/links.ts';
+
+const DESCRIPTION =
+  'Never leave a customer on read. kidoku stores each LINE message first, so the answer still goes out when LINE is down, the AI is slow or the Worker stops.';
+
+const DATA = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', name: 'kidoku', url: Astro.site },
+    {
+      '@type': 'SoftwareSourceCode',
+      name: 'kidoku',
+      description: DESCRIPTION,
+      url: Astro.site,
+      codeRepository: LINKS.repo,
+      license: LINKS.license,
+      programmingLanguage: 'TypeScript',
+      runtimePlatform: 'Cloudflare Workers',
+      author: {
+        '@type': 'Person',
+        name: 'Pongsakorn Thipayanate',
+        url: 'https://github.com/pyyupsk',
+      },
+      sameAs: LINKS.npm,
+    },
+  ],
+};
 ---
 
-<Page
-  title="kidoku: a TypeScript framework for LINE bots"
-  description="Never leave a customer on read. kidoku stores each LINE message first, so the answer still goes out when LINE is down, the AI is slow or the Worker stops."
->
+<Page title="kidoku: a TypeScript framework for LINE bots" description={DESCRIPTION} data={DATA}>
   <Hero />
   <Failures />
   <Routes />

@@ -1,6 +1,8 @@
 ---
 interface Props {
   class?: string;
+  /** The second eye comes with the answer. */
+  isWaiting?: boolean;
 }
 ---
 
@@ -15,7 +17,7 @@ interface Props {
   ></path>
   <circle class="fill-ink" cx="71" cy="46" r="12.5"></circle>
   <circle class="fill-none stroke-ink" cx="29" cy="46" r="10" stroke-width="5"></circle>
-  <circle class="fill-ink" data-eye cx="29" cy="46" r="12.5"></circle>
+  {!Astro.props.isWaiting && <circle class="fill-ink" data-eye cx="29" cy="46" r="12.5" />}
   <path
     class="fill-none stroke-paper"
     stroke-width="5"
