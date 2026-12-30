@@ -145,15 +145,7 @@ it('shows the commands of the package manager that a person picks, on every page
   await page.getByRole('button', { name: 'Copy: commands for pnpm' }).click();
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toBe(
-      [
-        'pnpm create kidoku my-bot',
-        'cd my-bot',
-        'pnpm install',
-        'pnpm approve-builds workerd',
-        'pnpm run dev',
-      ].join('\n'),
-    );
+    .toBe(['pnpm create kidoku my-bot', 'cd my-bot', 'pnpm install', 'pnpm run dev'].join('\n'));
 
   /* oxlint-disable no-await-in-loop -- a person picks one at a time */
   for (const name of ['bun', 'npm', 'yarn', 'pnpm']) {
