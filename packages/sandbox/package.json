@@ -18,7 +18,7 @@
     "vite-plugin",
     "webhook"
   ],
-  "homepage": "https://github.com/pyyupsk/kidoku/tree/main/packages/sandbox#readme",
+  "homepage": "https://kidoku.fasu.dev/docs/sandbox/",
   "bugs": "https://github.com/pyyupsk/kidoku/issues",
   "license": "MIT",
   "author": "Pongsakorn Thipayanate (https://github.com/pyyupsk)",

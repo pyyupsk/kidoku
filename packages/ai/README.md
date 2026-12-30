@@ -10,7 +10,7 @@ Answer the messages of your LINE Official Account with an AI agent. It connects 
 - 🙋 Calls a person when the customer asks for one, or when it cannot help
 - 💸 Limits the messages of each chat, so that one person cannot use up your money
 
-To see it all in one bot, look at the [AI shop](https://github.com/pyyupsk/kidoku/tree/main/examples/ai-shop#readme).
+Read [the docs](https://kidoku.fasu.dev/docs/ai/) on the website. To see it all in one bot, look at the [AI shop](https://github.com/pyyupsk/kidoku/tree/main/examples/ai-shop#readme).
 
 ## Start
 

@@ -21,7 +21,7 @@
     "llm",
     "workers-ai"
   ],
-  "homepage": "https://github.com/pyyupsk/kidoku/tree/main/packages/ai#readme",
+  "homepage": "https://kidoku.fasu.dev/docs/ai/",
   "bugs": "https://github.com/pyyupsk/kidoku/issues",
   "license": "MIT",
   "author": "Pongsakorn Thipayanate (https://github.com/pyyupsk)",

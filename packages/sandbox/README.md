@@ -4,6 +4,8 @@ Chat with your LINE bot in the browser while you develop it. The sandbox acts as
 
 It is a [Vite](https://vite.dev) plugin for bots that run on Cloudflare Workers, such as the ones that you write with [kidoku](https://github.com/pyyupsk/kidoku/tree/main/packages/kidoku).
 
+Try it in your browser on [the website](https://kidoku.fasu.dev/), or read [the docs](https://kidoku.fasu.dev/docs/sandbox/).
+
 ## Set up
 
 ```sh
