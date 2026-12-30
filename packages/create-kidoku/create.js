@@ -81,6 +81,11 @@ rewrite(path.join(folder, 'package.json'), (content) =>
 
 const manager = process.env.npm_config_user_agent?.split('/')[0] ?? 'npm';
 
+// pnpm stops the install until a person allows this script.
+if (manager === 'pnpm') {
+  writeFileSync(path.join(folder, 'pnpm-workspace.yaml'), 'allowBuilds:\n  workerd: true\n');
+}
+
 /** @param {string} command */
 const run = (command) => `   ${styleText('cyan', command)}`;
 

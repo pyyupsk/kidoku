@@ -20,13 +20,15 @@ afterAll(() => {
   rmSync(folder, { recursive: true });
 });
 
-function create(...args: string[]) {
+function createWith(manager: string, ...args: string[]) {
   return spawnSync('node', [path.join(folder, 'package/create.js'), ...args], {
     cwd: folder,
     encoding: 'utf8',
-    env: { ...process.env, npm_config_user_agent: 'bun/1.5.0' },
+    env: { ...process.env, npm_config_user_agent: `${manager}/1.0.0` },
   });
 }
+
+const create = (...args: string[]) => createWith('bun', ...args);
 
 it('creates a bot that is ready to deploy', { timeout: 60_000 }, () => {
   const { status, stdout } = create('shop-bot');
@@ -71,6 +73,16 @@ it.each([
 
   expect(status).toBe(1);
   expect(stderr).toContain(message);
+});
+
+it('lets pnpm run the install script of workerd, because pnpm stops without it', () => {
+  const { status, stdout } = createWith('pnpm', 'pnpm-bot');
+
+  expect(status).toBe(0);
+  expect(stdout).toContain('pnpm install');
+  expect(readFileSync(path.join(folder, 'pnpm-bot/pnpm-workspace.yaml'), 'utf8')).toBe(
+    'allowBuilds:\n  workerd: true\n',
+  );
 });
 
 it('starts with the bot that the README shows', () => {
