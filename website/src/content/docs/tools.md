@@ -113,8 +113,11 @@ Without `staff`, the customer decides. In a group, only the member who asked can
 - A decision counts once, and a request ends after a day. The customer can keep writing in that time
 - While a request waits, the same customer cannot start another one for the same tool
 - After the decision, the model can ask again. So let the tool refuse work that is already done, for example a second refund of one order
+- After a no from your staff, the customer gets `notDone` if the model returns no text or asks for the same tool again
 
-kidoku writes in the memory of the chat what your staff did not allow, so that the model asks again only for a new reason. Models differ here, so try your bot with a "no" too.
+kidoku writes in the memory of the chat what your staff did not allow, so that the model asks again only for a new reason. If the model asks for the same tool within a day, kidoku first asks it once more, with only the last message of the customer. Your staff get a new card only if the model asks for the tool both times. This also happens after work that your staff allowed, because some models ask for a refund again when the customer only asks if it was paid.
+
+Models differ here, so try your bot with a "no" too.
 
 ## Use your own words
 

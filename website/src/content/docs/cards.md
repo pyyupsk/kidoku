@@ -39,7 +39,7 @@ export const receiptCard = ({ item, price }: Props): FlexMessage => ({
 
 `altText` is the text in the chat list and in the notification on the phone. The type `FlexMessage` shows an error when a field has a wrong name or a wrong value.
 
-You can also start in the browser. Select "Cards" in the sandbox, write a name such as `receipt`, and select "New card". The sandbox makes the file and opens it.
+You can also start in the browser. Select "Cards" in the sandbox, write a name such as `receipt`, and select "New card". The sandbox makes the file and opens it. It never writes over a file that is already there.
 
 ## Send it
 
@@ -70,6 +70,12 @@ This card is in `cards/order.ts` of a project from `bun create kidoku`. Its butt
 4. Select "Save".
 
 The sandbox writes only your edits into the file, so your comments and your format stay. Your bot uses the new card at once.
+
+- Double-click a text to write in it. Select the space beside the card to pick the whole card
+- A new label of a button also changes the text that the button sends, and a new title also changes the text in the chat list. To stop this, give them different words
+- A reload drops the edits that you did not save, and the browser asks you first
+- If the file changes while you edit the card, the page shows the new file and does not write over it
+- "Use it in your bot" has the import and the call of the card for a file in `src/`
 
 | Key                  | What it does                      |
 | -------------------- | --------------------------------- |

@@ -17,7 +17,7 @@ Run `bun run dev`, and open the URL after "Sandbox". Select a person in the side
 
 Select "Add as friend" to try the answer of `.follow()`. If you select it again, LINE says that the person unblocked your bot.
 
-Text, images, stickers, buttons, carousels, quick replies and Flex Messages show as in LINE. A tap on a button sends its message or its data to your bot, and a link opens in a new tab.
+Text, images, stickers, buttons, carousels, quick replies and Flex Messages show as in LINE. A tap on a button sends its message or its data to your bot, and a link opens in a new tab. If an image does not load, the chat says so and shows its address. The picture of a sticker comes from the server of LINE.
 
 ## Send an image, a sticker or a location
 
