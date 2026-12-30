@@ -22,11 +22,11 @@ This view shows only what happens while it is open. To keep the log, turn on [Wo
 
 "Verify" in the LINE Developers Console sends a test to your webhook. The status tells you the reason:
 
-| Status | Reason                                                                    |
-| ------ | ------------------------------------------------------------------------- |
-| 401    | The channel secret is from another channel                                |
-| 404    | The URL does not end with the path of your webhook, which is `/webhook`   |
-| 500    | The channel secret is empty or still `sandbox`, or the bot has no `Inbox` |
+| Status | Reason                                                                                                                                                |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 401    | The channel secret is from another channel                                                                                                            |
+| 404    | The URL does not end with the path of your webhook, which is `/webhook`. In the first two minutes after the first deploy, the URL can also be too new |
+| 500    | The channel secret is empty or still `sandbox`, or the bot has no `Inbox`                                                                             |
 
 After you change a secret in `.dev.vars`, deploy again.
 

@@ -14,7 +14,12 @@ You need a Cloudflare account and a LINE Official Account. In Thailand, an accou
 
 ## Copy the two secrets
 
-In the console, copy the channel secret and a long-lived channel access token. Write them in `.dev.vars`, in place of the word `sandbox`:
+In the console, copy the two values of your channel:
+
+- The channel secret is in the "Basic settings" tab
+- The long-lived channel access token is at the end of the "Messaging API" tab. If you do not see one, select "Issue"
+
+Write them in `.dev.vars`, in place of the word `sandbox`:
 
 ```sh title=".dev.vars"
 LINE_CHANNEL_ACCESS_TOKEN=your-access-token
@@ -37,9 +42,9 @@ The first command opens your browser to log in to Cloudflare. The second one upl
 Open the "Messaging API" tab of your channel in the LINE Developers Console.
 
 1. Set the webhook URL to the URL of your Worker with `/webhook` at the end, for example `https://my-bot.example.workers.dev/webhook`.
-2. Select "Verify". LINE shows "Success" when the bot answers.
+2. Select "Verify". LINE shows "Success" when the bot answers. If it shows an error right after your first deploy, wait two minutes and try again, because a new URL does not work everywhere at once.
 3. Turn on "Use webhook".
-4. Turn on "Webhook redelivery". LINE then sends a message again if your Worker could not store it.
+4. Turn on "Webhook redelivery" and confirm the note about duplicate events, because kidoku skips an event that it already has. LINE then sends a message again if your Worker could not store it.
 5. Turn off "Auto-reply messages" and "Greeting messages". They are on in a new account, and LINE sends them next to the answers of your bot.
 
 ## Try it on your phone
