@@ -40,7 +40,8 @@ export async function skipRepeated<B>(
 ): Promise<Result> {
   const repeated = await findRepeated(context, result.requests, limits);
 
-  if (repeated.size === 0) {
+  // A person takes over, and the call for that person has no result that the model could read.
+  if (result.needsPerson || repeated.size === 0) {
     return result;
   }
 

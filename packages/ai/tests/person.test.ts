@@ -101,6 +101,54 @@ it('does not ask the model again when the handoff fails', async () => {
   expect(readSent(line)).toEqual([]);
 });
 
+it('hands over also when the same step repeats a request that waits', async () => {
+  const line = mockLine();
+  const { model, bot } = createBot([
+    { tools: { refund: {} } },
+    { tools: { callPerson: {}, refund: {} } },
+  ]);
+
+  await openChat(bot, async ({ say }) => {
+    await say('refund please');
+    await say('I want a person');
+  });
+
+  expect(model.doGenerateCalls).toHaveLength(2);
+  expect(readTexts(line).slice(2)).toEqual([
+    ['C-staff', '…U1: Wants to talk to a person'],
+    [undefined, wait],
+  ]);
+});
+
+it('remembers a no of the staff once, also when LINE fails after it', async () => {
+  const line = mockLine();
+  const { model, bot } = createBot([{ tools: { refund: {} } }, call, 'Hello again.']);
+
+  await openChat(bot, ({ say }) => say('refund please'));
+  await openChat(
+    bot,
+    async ({ tap, alarm }) => {
+      const [, deny] = readButtons(line);
+      line.mockImplementation(async (_, init) =>
+        JSON.stringify(init?.body).includes('Wants to talk')
+          ? new Response('down', { status: 500 })
+          : Response.json({}),
+      );
+      await tap(deny, group);
+      line.mockImplementation(async () => Response.json({}));
+      await alarm();
+    },
+    'C-staff',
+  );
+  await openChat(bot, async ({ say }) => {
+    vi.setSystemTime(Date.now() + 40 * 60_000);
+    await say('thanks');
+  });
+
+  const prompt = JSON.stringify(model.doGenerateCalls.at(-1)?.prompt);
+  expect(prompt.split('Note for me')).toHaveLength(2);
+});
+
 it('hands over the chat of the customer after the staff decide', async () => {
   const line = mockLine();
   const { model, bot } = createBot([

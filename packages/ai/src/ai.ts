@@ -195,7 +195,21 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     const outcome = approved || staff ? { note, answer } : undefined;
     await setOpen(chat, pending, { id, end: Date.now(), outcome });
 
-    if (staff && !approved) {
+    return note;
+  }
+
+  async function holdNext(
+    id: string,
+    context: Parameters<typeof hold<B>>[1],
+    { needsPerson, ...result }: Result,
+  ) {
+    return !needsPerson && result.requests.length > 0
+      ? hold(id, context, { ...result, says, isForStaff })
+      : null;
+  }
+
+  async function rememberNo(chat: Context<B>['chat'], note: string) {
+    if (staff) {
       // Only the model reads this. Without it, many models ask again when the customer writes.
       await turns.add(chat, {
         role: 'assistant',
@@ -345,21 +359,24 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
         since: event.timestamp,
         own: [tap.id, event.webhookEventId],
       });
-      await endRequest(customer, pending, {
+      // Before hold(), which can mark the same tool as waiting again.
+      const note = await endRequest(customer, pending, {
         ...tap,
         answer: tap.approved ? result.text || says.empty : says.notDone,
       });
 
-      const card =
-        !result.needsPerson && result.requests.length > 0
-          ? await hold(event.webhookEventId, work, { ...result, says, isForStaff })
-          : null;
+      const card = await holdNext(event.webhookEventId, work, result);
+
+      const text = card ? null : await findText({ ...work, pushNow }, result);
+
+      // Last, because a change of another chat stays when LINE fails and this handler runs again.
+      if (!tap.approved) {
+        await rememberNo(customer, note);
+      }
 
       if (card) {
         return card;
       }
-
-      const text = await findText({ ...work, pushNow }, result);
 
       if (text) {
         await turns.add(customer, { role: 'assistant', content: text });

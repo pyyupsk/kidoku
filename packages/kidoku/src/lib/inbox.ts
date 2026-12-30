@@ -264,7 +264,7 @@ export function createInbox<B extends Keys>(
             await Promise.all([
               storage.put<Todo>(key, { ...started, answer: created }),
               ...work.pushes.map((item, index) =>
-                storage.put<Todo>(`${key}:${index}`, toTodo(event, item)),
+                storage.put<Todo>(`${key}:${String(index).padStart(4, '0')}`, toTodo(event, item)),
               ),
               ...[...work.notes].map(([name, note]) => this.#saveNote(storage, name, note)),
             ]);

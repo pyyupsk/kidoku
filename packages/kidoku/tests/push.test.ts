@@ -100,3 +100,21 @@ it('spends no push quota when push is off', async () => {
   expect(await countWaiting('test')).toBe(0);
   expect(logs).toHaveBeenCalledOnce();
 });
+
+it('keeps the order of many pushes', async () => {
+  const line = mockLine();
+  const texts = Array.from({ length: 12 }, (_, index) => `push ${index}`);
+  const bot = new Bot<Env>().text(({ push }) => {
+    texts.forEach((text) => push('C-staff', text));
+
+    return null;
+  });
+
+  await openInbox(bot, async (inbox) => {
+    await inbox.receive(textEvent('hi'));
+    await inbox.alarm();
+    await inbox.alarm();
+  });
+
+  expect(readPushes(line).map(({ body }) => body.messages[0].text)).toEqual(texts);
+});
