@@ -25,6 +25,7 @@
     "@ai-sdk/provider": "^4.0.43",
     "@astrojs/ts-content-mapper": "0.2.1",
     "@kidoku/ai": "workspace:*",
+    "@line/bot-sdk": "^11.5.0",
     "@types/node": "catalog:",
     "agents": "^0.38.1",
     "ai": "7.1.20",

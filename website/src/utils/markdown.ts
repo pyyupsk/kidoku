@@ -27,7 +27,7 @@ export function writePage({
     .replaceAll(/^```text chat\n[^`]+```/gm, writeChat)
     .replaceAll(/^```text timeline\n([^`]+)\n```/gm, '$1') // the picture shows what the page says
     .replaceAll(
-      /\]\(\/docs\/(\w*)\/?(#[\w-]+)?\)/g,
+      /\]\(\/docs\/([\w-]*)\/?(#[\w-]+)?\)/g,
       (_, page: string, hash = '') => `](/docs/${page || 'index'}.md${hash})`,
     );
 

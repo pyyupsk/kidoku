@@ -2,9 +2,9 @@ import { getEntry } from 'astro:content';
 
 // The order of the menu, and of "Next" at the end of each page.
 const GROUPS = [
-  { title: 'Start', ids: ['index', 'online', 'existing'] },
+  { title: 'Start', ids: ['index', 'online', 'existing', 'bot-sdk'] },
   { title: 'Build', ids: ['routes', 'answers', 'cards', 'memory', 'staff', 'plugins'] },
-  { title: 'Never lose a message', ids: ['reliability', 'steps', 'deploy'] },
+  { title: 'Never lose a message', ids: ['reliability', 'reply-token', 'steps', 'deploy'] },
   { title: 'AI', ids: ['ai', 'tools'] },
   { title: 'Sandbox', ids: ['sandbox'] },
   { title: 'Reference', ids: ['bot', 'limits', 'problems'] },

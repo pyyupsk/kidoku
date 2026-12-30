@@ -38,7 +38,7 @@ You can see most of these in the [sandbox](/docs/sandbox/#simulate-a-problem), w
 
 ## Late answers and your quota
 
-LINE gives a reply token with each message. A reply is free, but the token works for only about one minute. After that, kidoku sends the answer as a push message, which counts toward the message quota of your account.
+LINE gives a [reply token](/docs/reply-token/) with each message. A reply is free, but the token works for only about one minute. After that, kidoku sends the answer as a push message, which counts toward the message quota of your account.
 
 To spend no quota on late answers, turn this off:
 

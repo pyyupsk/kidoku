@@ -22,6 +22,8 @@ Each page is a Markdown file at `https://raw.githubusercontent.com/pyyupsk/kidok
 | Write to a staff group, or let a person take over              | `staff`       |
 | Run code around every message                                  | `plugins`     |
 | Create an order, take a payment or call another service        | `steps`       |
+| Fix "Invalid reply token", or a late answer                    | `reply-token` |
+| Choose between kidoku and `@line/bot-sdk`, or use both         | `bot-sdk`     |
 | Know what runs again after an error                            | `reliability` |
 | Let an AI model answer                                         | `ai`          |
 | Give the model tools, and ask a person first                   | `tools`       |

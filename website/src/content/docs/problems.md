@@ -67,7 +67,7 @@ If an order or an email goes out twice, put that work in a [step](/docs/steps/).
 
 After an error, kidoku waits 1 second, then 2, then 4, and so on. So an answer that failed many times can come hours later. The log has a line for each try, with the reason.
 
-If the handler itself is slow, use a shorter limit for your own `fetch` calls. An answer after more than about one minute goes out as a push message, which counts toward your quota.
+If the handler itself is slow, use a shorter limit for your own `fetch` calls. An answer after more than about one minute goes out as a [push message](/docs/reply-token/), which counts toward your quota.
 
 ## Your staff get no message
 

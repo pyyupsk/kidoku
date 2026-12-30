@@ -63,7 +63,7 @@ it('has each page in llms.txt, and each link goes to a file', () => {
 
 it('has each page in the skill for AI agents', () => {
   const skill = readFileSync('../skills/kidoku/SKILL.md', 'utf8');
-  const pages = [...skill.matchAll(/^\| .+ \| `(\w+)` +\|$/gm)].map(
+  const pages = [...skill.matchAll(/^\| .+ \| `([\w-]+)` +\|$/gm)].map(
     ([, page = '']) => `${page}.md`,
   );
 
