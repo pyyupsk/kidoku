@@ -49,7 +49,7 @@
     },
     "packages/ai": {
       "name": "@kidoku/ai",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "devDependencies": {
         "@cloudflare/vitest-plugin": "catalog:",
         "ai": "catalog:",
@@ -63,12 +63,12 @@
       },
       "peerDependencies": {
         "ai": "^7.0.0",
-        "kidoku": "^0.2.0",
+        "kidoku": "^0.2.1",
       },
     },
     "packages/create-kidoku": {
       "name": "create-kidoku",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "bin": {
         "create-kidoku": "create.js",
       },
@@ -96,7 +96,7 @@
     },
     "packages/kidoku": {
       "name": "kidoku",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "devDependencies": {
         "@cloudflare/vitest-plugin": "catalog:",
         "@line/bot-sdk": "^11.5.0",
@@ -112,7 +112,7 @@
     },
     "packages/sandbox": {
       "name": "@kidoku/sandbox",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "dependencies": {
         "line-flex-message-preview": "0.2.0",
       },
