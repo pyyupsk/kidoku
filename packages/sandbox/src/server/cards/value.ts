@@ -64,7 +64,6 @@ function addParameter(
     : undefined;
 }
 
-// Lets the bot give one more value to the card.
 export function addValue(file: string, source: string, name: string, value: string) {
   const { made, names, comments } = parseCard(file, source, name);
 

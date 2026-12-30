@@ -1,6 +1,7 @@
 import { IconArrowDown, IconArrowUp, IconTrash } from '@tabler/icons-preact';
 
 import { Button } from '#components/ui/button';
+import { useKeys } from '#page/hooks/useKeys';
 import { type Change, movePart, removePart } from '#page/utils/parts';
 import type { CardMessage } from '#shared/card';
 
@@ -11,27 +12,43 @@ export function PartActions({ message, path, onChange }: Readonly<Props>) {
   const actions = [
     {
       label: 'Move up',
-      keys: 'Alt+ArrowUp',
+      keys: ['alt+arrowup'],
+      shortcut: 'Alt+ArrowUp',
       Icon: IconArrowUp,
       change: movePart(message, path, -1),
     },
     {
       label: 'Move down',
-      keys: 'Alt+ArrowDown',
+      keys: ['alt+arrowdown'],
+      shortcut: 'Alt+ArrowDown',
       Icon: IconArrowDown,
       change: movePart(message, path, 1),
     },
-    { label: 'Delete', keys: 'Delete', Icon: IconTrash, change: removePart(message, path) },
+    {
+      label: 'Delete',
+      keys: ['delete', 'backspace'],
+      shortcut: 'Delete',
+      Icon: IconTrash,
+      change: removePart(message, path),
+    },
   ];
+
+  useKeys(
+    Object.fromEntries(
+      actions.flatMap(({ keys, change }) =>
+        keys.map((name) => [name, () => change && onChange(change)]),
+      ),
+    ),
+  );
 
   return (
     <div class="flex gap-1">
-      {actions.map(({ label, keys, Icon, change }) => (
+      {actions.map(({ label, shortcut, Icon, change }) => (
         <Button
           key={label}
           shape="icon"
           aria-label={label}
-          aria-keyshortcuts={keys}
+          aria-keyshortcuts={shortcut}
           disabled={!change}
           onClick={() => change && onChange(change)}
         >

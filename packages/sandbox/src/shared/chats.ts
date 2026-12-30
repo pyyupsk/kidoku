@@ -1,17 +1,10 @@
-import { randomUUID } from 'node:crypto';
+import type { Call } from './call';
+import { createMessageId } from './event';
+import type { ChatMessage } from './message';
+import type { Problem } from './problem';
+import type { Entry } from './protocol';
 
-import type { Call } from '#shared/call';
-import type { ChatMessage } from '#shared/message';
-import type { Problem } from '#shared/problem';
-
-import { createMessageId } from './webhook';
-
-export type StoredFile = { type: string; data: Buffer };
-
-type Entry =
-  | { name: 'message'; data: ChatMessage }
-  | { name: 'call'; data: Call }
-  | { name: 'problem'; data: { problem: Problem } };
+export type StoredFile = { type: string; data: Uint8Array };
 
 type Listener = (entry: Entry) => void;
 
@@ -62,7 +55,7 @@ export function createChats() {
       return () => listeners.delete(listener);
     },
     createToken(chat: string) {
-      const token = randomUUID();
+      const token = crypto.randomUUID();
       tokens.set(token, { chat, until: Date.now() + TOKEN_LIFE });
 
       return token;

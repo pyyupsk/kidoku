@@ -3,20 +3,19 @@ import { useEffect, useState } from 'preact/hooks';
 
 import { Button } from '#components/ui/button';
 import { cn } from '#page/utils/cn';
-import { type Card, type CardMessage, listNames } from '#shared/card';
+import { type Card, type CardMessage, CODE, listNames } from '#shared/card';
 
 const GLYPH =
   'col-start-1 row-start-1 transition duration-200 ease-out motion-reduce:transition-opacity';
 
 const HIDDEN = 'scale-50 opacity-0';
 
-// The code that someone writes in the bot to send this card.
 function printUse({ file, name, values }: Card, message: CardMessage) {
   const names = [...new Set([...(values ?? []), ...listNames(message)])];
   const given = names.length > 0 ? `{ ${names.join(', ')} }` : '';
 
   return [
-    `import { ${name} } from '../cards/${file.replace(/\.[jt]sx?$/, '')}';`,
+    `import { ${name} } from '../cards/${file.replace(CODE, '')}';`,
     values ? `${name}(${given})` : name,
   ];
 }

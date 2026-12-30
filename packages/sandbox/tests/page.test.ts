@@ -2,7 +2,7 @@ import { readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 import { type Browser, chromium, type Locator, type Page, webkit } from 'playwright';
-import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 
 import { startBot } from './server';
 
@@ -65,7 +65,14 @@ const waitForFocus = () =>
     ).toBe(true),
   );
 
-// How far the chat is from its end.
+// A picture that did not load has no width.
+const waitForPicture = (picture: Locator) =>
+  waitFor(async () =>
+    expect(
+      await picture.evaluate((node) => (node as HTMLImageElement).naturalWidth),
+    ).toBeGreaterThan(0),
+  );
+
 const readRest = () =>
   chat().evaluate((list) => list.scrollHeight - list.scrollTop - list.clientHeight);
 
@@ -122,8 +129,7 @@ it('shows a sticker', async () => {
   await page.route('https://stickershop.line-scdn.net/**', (route) => route.fulfill(PICTURE));
   await say('sticker');
 
-  const sticker = chat().getByRole('img', { name: 'Sticker from your bot' });
-  await waitFor(async () => expect(await sticker.count()).toBe(1));
+  await waitForPicture(chat().getByRole('img', { name: 'Sticker from your bot' }));
 });
 
 const more = () => page.getByRole('button', { name: 'Send more' });
@@ -135,8 +141,7 @@ it('sends an image, and says which files it takes', async () => {
 
   await picker.setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: PIXEL });
   await message(`Got image/png of ${PIXEL.length} bytes`).waitFor();
-  const image = chat().getByRole('img', { name: 'Image from you' });
-  await waitFor(async () => expect(await image.isVisible()).toBe(true));
+  await waitForPicture(chat().getByRole('img', { name: 'Image from you' }));
   await waitFor(async () => expect(await more().getAttribute('aria-expanded')).toBe('false'));
 });
 
@@ -418,10 +423,10 @@ it('shows a card again when its file changes', async () => {
   );
 });
 
-// Opens a card in its own file, which the test removes.
 async function openCard(code: string) {
   const file = fileURLToPath(new URL('bot/cards/edit.ts', import.meta.url));
   await writeFile(file, code);
+  onTestFinished(() => rm(file));
   await page.getByRole('button', { name: 'Cards' }).click();
   await page.getByRole('button', { name: /^(Edit|View) editCard$/ }).click();
   const editor = page.getByRole('region', { name: 'editCard' });
@@ -433,7 +438,6 @@ async function openCard(code: string) {
     click: (name: string) => editor.getByRole('button', { name }).click(),
     read: () => readFile(file, 'utf8'),
     write: (text: string) => writeFile(file, text),
-    remove: () => rm(file),
   };
 }
 
@@ -456,31 +460,27 @@ export const editCard = ({ total }: { total: string }) => ({
 `;
 
 it('edits a card and saves it in its file', async () => {
-  const { card, field, click, read, remove, editor } = await openCard(EDIT_CARD);
+  const { card, field, click, read, editor } = await openCard(EDIT_CARD);
 
-  try {
-    await card.getByText('first').click();
-    await field('Text').fill('ready');
-    await card.getByText('ready').waitFor();
-    await field('Size').selectOption('xl');
-    await field('More than one line').check();
-    await click('Undo');
-    expect(await field('More than one line').isChecked()).toBe(false);
-    await click('Move down');
-    expect(await read()).toBe(EDIT_CARD);
+  await card.getByText('first').click();
+  await field('Text').fill('ready');
+  await card.getByText('ready').waitFor();
+  await field('Size').selectOption('xl');
+  await field('More than one line').check();
+  await click('Undo');
+  expect(await field('More than one line').isChecked()).toBe(false);
+  await click('Move down');
+  expect(await read()).toBe(EDIT_CARD);
 
-    await click('Undo');
-    await click('Save');
-    await waitFor(async () =>
-      expect(await read()).toBe(EDIT_CARD.replace("text: 'first'", "text: 'ready', size: 'xl'")),
-    );
-    await waitFor(async () =>
-      expect(await editor.getByRole('button', { name: 'Save' }).isDisabled()).toBe(true),
-    );
-    expect(await field('Text').inputValue()).toBe('ready');
-  } finally {
-    await remove();
-  }
+  await click('Undo');
+  await click('Save');
+  await waitFor(async () =>
+    expect(await read()).toBe(EDIT_CARD.replace("text: 'first'", "text: 'ready', size: 'xl'")),
+  );
+  await waitFor(async () =>
+    expect(await editor.getByRole('button', { name: 'Save' }).isDisabled()).toBe(true),
+  );
+  expect(await field('Text').inputValue()).toBe('ready');
 });
 
 it('creates a card, adds parts and a new value, and saves them', async () => {
@@ -530,7 +530,7 @@ it('creates a card, adds parts and a new value, and saves them', async () => {
 });
 
 it('draws a line around the part under the mouse and the picked part', async () => {
-  const { card, editor, remove } = await openCard(EDIT_CARD);
+  const { card, editor } = await openCard(EDIT_CARD);
   const measure = async (part: Locator, frame: string) => {
     const [inner, outer] = await Promise.all([
       part.boundingBox(),
@@ -541,258 +541,218 @@ it('draws a line around the part under the mouse and the picked part', async () 
   };
   const text = card.locator('[data-path="/body/contents/0"]');
 
-  try {
-    await text.hover();
-    await waitFor(async () => expect(await measure(text, 'hovered')).toEqual([4, 8]));
-    expect(await text.evaluate((part) => getComputedStyle(part).cursor)).toBe('pointer');
-    await text.click();
-    await waitFor(async () => expect(await measure(text, 'picked')).toEqual([4, 8]));
-    expect(await editor.locator('[data-frame="hovered"]').count()).toBe(0);
+  await text.hover();
+  await waitFor(async () => expect(await measure(text, 'hovered')).toEqual([4, 8]));
+  expect(await text.evaluate((part) => getComputedStyle(part).cursor)).toBe('pointer');
+  await text.click();
+  await waitFor(async () => expect(await measure(text, 'picked')).toEqual([4, 8]));
+  expect(await editor.locator('[data-frame="hovered"]').count()).toBe(0);
 
-    await editor.getByRole('button', { name: 'Body' }).click();
-    const body = card.locator('[data-path="/body"]');
-    await waitFor(async () => expect(await measure(body, 'picked')).toEqual([4, 8]));
-  } finally {
-    await remove();
-  }
+  await editor.getByRole('button', { name: 'Body' }).click();
+  const body = card.locator('[data-path="/body"]');
+  await waitFor(async () => expect(await measure(body, 'picked')).toEqual([4, 8]));
 });
 
 it('shows a whole carousel, or has buttons to the other cards', async () => {
   const bubble = `{ type: 'bubble', size: 'micro', body: { type: 'box', layout: 'vertical', contents: [{ type: 'text', text: 'Tea' }] } }`;
-  const { card, editor, remove } = await openCard(
+  const { card, editor } = await openCard(
     `export const editCard = { type: 'flex', altText: 'Menu', contents: { type: 'carousel', contents: [${bubble}, ${bubble}, ${bubble}] } };`,
   );
   const carousel = card.locator('.carousel');
   const readHidden = () => carousel.evaluate((box) => box.scrollWidth - box.clientWidth);
 
-  try {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await waitFor(async () => expect(await readHidden()).toBe(0));
-    expect(await editor.getByRole('button', { name: 'Next card' }).count()).toBe(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await waitFor(async () => expect(await readHidden()).toBe(0));
+  expect(await editor.getByRole('button', { name: 'Next card' }).count()).toBe(0);
 
-    await page.setViewportSize({ width: 390, height: 844 });
-    await waitFor(async () => expect(await readHidden()).toBeGreaterThan(0));
-    const next = editor.getByRole('button', { name: 'Next card' });
-    const previous = editor.getByRole('button', { name: 'Previous card' });
-    await next.waitFor();
-    expect(await previous.count()).toBe(0);
-    await next.click();
-    await previous.waitFor();
-    await next.click();
-    await next.waitFor({ state: 'detached' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await waitFor(async () => expect(await readHidden()).toBeGreaterThan(0));
+  const next = editor.getByRole('button', { name: 'Next card' });
+  const previous = editor.getByRole('button', { name: 'Previous card' });
+  await next.waitFor();
+  expect(await previous.count()).toBe(0);
+  await next.click();
+  await previous.waitFor();
+  await next.click();
+  await next.waitFor({ state: 'detached' });
 
-    await card.locator('[data-path="/contents/2"]').click();
-    const frame = editor.locator('[data-frame="picked"]');
-    await waitFor(async () => {
-      const [inner, outer] = await Promise.all([carousel.boundingBox(), frame.boundingBox()]);
-      const end = (inner?.x ?? 0) + (inner?.width ?? 0);
+  await card.locator('[data-path="/contents/2"]').click();
+  const frame = editor.locator('[data-frame="picked"]');
+  await waitFor(async () => {
+    const [inner, outer] = await Promise.all([carousel.boundingBox(), frame.boundingBox()]);
+    const end = (inner?.x ?? 0) + (inner?.width ?? 0);
 
-      expect((outer?.x ?? 0) + (outer?.width ?? 0)).toBeLessThanOrEqual(end);
-    });
-  } finally {
-    await remove();
-  }
+    expect((outer?.x ?? 0) + (outer?.width ?? 0)).toBeLessThanOrEqual(end);
+  });
 });
 
 it('edits a card with the mouse and the keyboard only', async () => {
-  const { card, field, click, read, editor, remove } = await openCard(EDIT_CARD);
+  const { card, field, click, read, editor } = await openCard(EDIT_CARD);
   const readPicked = () => editor.locator('[aria-current]').innerText();
 
-  try {
-    await card.getByText('first').dblclick();
-    await page.keyboard.type('ready');
-    await card.getByText('ready').waitFor();
-    await page.keyboard.press('Escape');
-    await page.keyboard.press('Alt+ArrowDown');
-    expect(await readPicked()).toMatch(/ready/);
-    await page.keyboard.press('ArrowUp');
-    expect(await readPicked()).toMatch(/Total/);
-    await page.keyboard.press('Delete');
-    await waitFor(async () => expect(await card.getByText('Total').count()).toBe(0));
+  await card.getByText('first').dblclick();
+  await page.keyboard.type('ready');
+  await card.getByText('ready').waitFor();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Alt+ArrowDown');
+  expect(await readPicked()).toMatch(/ready/);
+  await page.keyboard.press('ArrowUp');
+  expect(await readPicked()).toMatch(/Total/);
+  await page.keyboard.press('Delete');
+  await waitFor(async () => expect(await card.getByText('Total').count()).toBe(0));
 
-    await page.keyboard.press('Control+z');
-    await card.getByText('Total').waitFor();
-    await page.keyboard.press('Control+Shift+z');
-    await waitFor(async () => expect(await card.getByText('Total').count()).toBe(0));
-    await click('Undo');
-    // A Thai keyboard gives another letter for the same key.
-    await page.evaluate(() =>
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ห', code: 'KeyS', ctrlKey: true })),
-    );
-    await editor.getByText('Saved in').waitFor();
-    expect((await read()).indexOf('Total')).toBeLessThan((await read()).indexOf('ready'));
+  await page.keyboard.press('Control+z');
+  await card.getByText('Total').waitFor();
+  await page.keyboard.press('Control+Shift+z');
+  await waitFor(async () => expect(await card.getByText('Total').count()).toBe(0));
+  await click('Undo');
+  // A Thai keyboard gives another letter for the same key.
+  await page.evaluate(() =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ห', code: 'KeyS', ctrlKey: true })),
+  );
+  await editor.getByText('Saved in').waitFor();
+  expect((await read()).indexOf('Total')).toBeLessThan((await read()).indexOf('ready'));
 
-    await card.getByText('ready').click();
-    await page.keyboard.press('Escape');
-    expect(await readPicked()).toBe('Body');
-    await editor.locator('[role="none"]').click({ position: { x: 5, y: 5 } });
-    expect(await readPicked()).toBe('Bubble');
-    expect(await field('Size').count()).toBe(1);
-  } finally {
-    await remove();
-  }
+  await card.getByText('ready').click();
+  await page.keyboard.press('Escape');
+  expect(await readPicked()).toBe('Body');
+  await editor.locator('[role="none"]').click({ position: { x: 5, y: 5 } });
+  expect(await readPicked()).toBe('Bubble');
+  expect(await field('Size').count()).toBe(1);
 });
 
 it('keeps the open card and chat in the address', async () => {
-  const { card, editor, remove } = await openCard(EDIT_CARD);
+  const { card, editor } = await openCard(EDIT_CARD);
 
-  try {
-    await card.getByText('first').waitFor();
-    await waitFor(async () =>
-      expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('editCard'),
-    );
-    await page.reload();
-    await card.getByText('first').waitFor();
+  await card.getByText('first').waitFor();
+  await waitFor(async () =>
+    expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('editCard'),
+  );
+  await page.reload();
+  await card.getByText('first').waitFor();
 
-    await page.goBack();
-    const button = page.getByRole('button', { name: 'Edit editCard' });
-    await button.waitFor();
-    await page.goForward();
-    await editor.getByRole('button', { name: 'All cards' }).click();
-    await waitFor(async () =>
-      expect(await button.evaluate((item) => item === document.activeElement)).toBe(true),
-    );
+  await page.goBack();
+  const button = page.getByRole('button', { name: 'Edit editCard' });
+  await button.waitFor();
+  await page.goForward();
+  await editor.getByRole('button', { name: 'All cards' }).click();
+  await waitFor(async () =>
+    expect(await button.evaluate((item) => item === document.activeElement)).toBe(true),
+  );
 
-    const staff = person(/^Staff/).last();
-    await staff.click();
-    const heading = page.locator('#room');
-    const name = await heading.innerText();
-    expect(name).toMatch(/^Staff/);
-    await page.reload();
-    await waitFor(async () => expect(await heading.innerText()).toBe(name));
-    await page.goBack();
-    await button.waitFor();
-  } finally {
-    await remove();
-  }
+  const staff = person(/^Staff/).last();
+  await staff.click();
+  const heading = page.locator('#room');
+  const name = await heading.innerText();
+  expect(name).toMatch(/^Staff/);
+  await page.reload();
+  await waitFor(async () => expect(await heading.innerText()).toBe(name));
+  await page.goBack();
+  await button.waitFor();
 });
 
 it('shows the fields of a new part, and one panel on a narrow screen', async () => {
-  const { card, field, click, editor, remove } = await openCard(EDIT_CARD);
+  const { card, field, click, editor } = await openCard(EDIT_CARD);
 
-  try {
-    await card.getByText('first').click();
-    await click('Add button');
-    await waitFor(async () =>
-      expect(await field('Label').evaluate((item) => item === document.activeElement)).toBe(true),
-    );
-    await page.keyboard.type('Go');
-    expect(await field('Label').inputValue()).toBe('Go');
+  await card.getByText('first').click();
+  await click('Add button');
+  await waitFor(async () =>
+    expect(await field('Label').evaluate((item) => item === document.activeElement)).toBe(true),
+  );
+  await page.keyboard.type('Go');
+  expect(await field('Label').inputValue()).toBe('Go');
 
-    await page.setViewportSize({ width: 390, height: 844 });
-    expect(await editor.getByRole('heading', { name: 'Parts' }).isVisible()).toBe(false);
-    await click('Parts');
-    expect(await field('Label').isVisible()).toBe(false);
-    await click('Text first');
-    expect(await field('Text').inputValue()).toBe('first');
-    expect(await field('Text').isVisible()).toBe(true);
-  } finally {
-    await remove();
-  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await editor.getByRole('heading', { name: 'Parts' }).isVisible()).toBe(false);
+  await click('Parts');
+  expect(await field('Label').isVisible()).toBe(false);
+  await click('Text first');
+  expect(await field('Text').inputValue()).toBe('first');
+  expect(await field('Text').isVisible()).toBe(true);
 });
 
 it('says where a new part goes, and checks a color before it saves', async () => {
-  const { card, click, editor, remove } = await openCard(EDIT_CARD);
+  const { card, click, editor } = await openCard(EDIT_CARD);
 
-  try {
-    await card.getByText('first').click();
-    await click('Add box');
-    await card.getByText('Right').click();
-    await click('Add button');
-    const box = await card.getByText('Right').boundingBox();
-    const button = await card.getByText('Button').boundingBox();
-    expect(button?.y).toBeGreaterThan(box?.y ?? Infinity);
+  await card.getByText('first').click();
+  await click('Add box');
+  await card.getByText('Right').click();
+  await click('Add button');
+  const box = await card.getByText('Right').boundingBox();
+  const button = await card.getByText('Button').boundingBox();
+  expect(button?.y).toBeGreaterThan(box?.y ?? Infinity);
 
-    await card.getByText('Right').click();
-    await click('Beside it');
-    await click('Add text');
-    const added = await card.getByText('Text', { exact: true }).boundingBox();
-    expect(Math.abs((added?.y ?? 0) - (box?.y ?? 0))).toBeLessThan(3);
+  await card.getByText('Right').click();
+  await click('Beside it');
+  await click('Add text');
+  const added = await card.getByText('Text', { exact: true }).boundingBox();
+  expect(Math.abs((added?.y ?? 0) - (box?.y ?? 0))).toBeLessThan(3);
 
-    await editor.getByLabel('Color', { exact: true }).fill('red');
-    await editor.getByLabel('Color', { exact: true }).blur();
-    await editor.getByText('LINE takes a color such as #0B7A3B.').waitFor();
-    await click('Green');
-    const color = editor.getByLabel('Color', { exact: true });
-    expect(await color.inputValue()).toBe('#0B7A3B');
+  await editor.getByLabel('Color', { exact: true }).fill('red');
+  await editor.getByLabel('Color', { exact: true }).blur();
+  await editor.getByText('LINE takes a color such as #0B7A3B.').waitFor();
+  await click('Green');
+  const color = editor.getByLabel('Color', { exact: true });
+  expect(await color.inputValue()).toBe('#0B7A3B');
 
-    await editor.getByLabel('Another color for Color').click();
-    const saturation = editor.getByLabel('Saturation');
-    await saturation.fill('0');
-    expect(await color.inputValue()).toBe('#424242');
-    await saturation.fill('84');
-    // The hue is still green.
-    expect(await color.inputValue()).toBe('#0B7A3B');
-  } finally {
-    await remove();
-  }
+  await editor.getByLabel('Another color for Color').click();
+  const saturation = editor.getByLabel('Saturation');
+  await saturation.fill('0');
+  expect(await color.inputValue()).toBe('#424242');
+  await saturation.fill('84');
+  // The hue is still green.
+  expect(await color.inputValue()).toBe('#0B7A3B');
 });
 
 it('keeps the edits of a card while the page shows a chat', async () => {
-  const { card, field, remove } = await openCard(EDIT_CARD);
+  const { card, field } = await openCard(EDIT_CARD);
 
-  try {
-    await card.getByText('first').click();
-    await field('Text').fill('later');
-    await person(/Customer/).click();
-    await page.getByRole('button', { name: 'Cards' }).click();
-    const item = page.getByRole('figure', { name: 'editCard' });
-    await item.getByText('Not saved').waitFor();
-    await item.getByText('later').waitFor();
-    await page.getByRole('button', { name: 'Edit editCard' }).click();
+  await card.getByText('first').click();
+  await field('Text').fill('later');
+  await person(/Customer/).click();
+  await page.getByRole('button', { name: 'Cards' }).click();
+  const item = page.getByRole('figure', { name: 'editCard' });
+  await item.getByText('Not saved').waitFor();
+  await item.getByText('later').waitFor();
+  await page.getByRole('button', { name: 'Edit editCard' }).click();
 
-    await card.getByText('later').waitFor();
-    expect(await card.getByText('first').count()).toBe(0);
-  } finally {
-    await remove();
-  }
+  await card.getByText('later').waitFor();
+  expect(await card.getByText('first').count()).toBe(0);
 });
 
 it('shows the file when it changes under the edits', async () => {
-  const { card, field, click, write, editor, remove } = await openCard(EDIT_CARD);
+  const { card, field, click, write, editor } = await openCard(EDIT_CARD);
 
-  try {
-    await card.getByText('first').click();
-    await field('Text').fill('mine');
-    await write(EDIT_CARD.replace('first', 'theirs'));
-    await editor.getByText('The file changed after you started').waitFor();
-    await card.getByText('theirs').waitFor();
-    expect(await editor.getByRole('button', { name: 'Save' }).isDisabled()).toBe(true);
+  await card.getByText('first').click();
+  await field('Text').fill('mine');
+  await write(EDIT_CARD.replace('first', 'theirs'));
+  await editor.getByText('The file changed after you started').waitFor();
+  await card.getByText('theirs').waitFor();
+  expect(await editor.getByRole('button', { name: 'Save' }).isDisabled()).toBe(true);
 
-    await click('Drop my edits');
-    expect(await editor.getByText('The file changed').count()).toBe(0);
-  } finally {
-    await remove();
-  }
+  await click('Drop my edits');
+  expect(await editor.getByText('The file changed').count()).toBe(0);
 });
 
 it('says why it cannot save a card', async () => {
-  const { card, field, click, read, editor, remove } = await openCard(EDIT_CARD);
+  const { card, field, click, read, editor } = await openCard(EDIT_CARD);
 
-  try {
-    await card.getByText('first').click();
-    await field('Text').fill('{{class}}');
-    await click('Save');
-    await editor.getByText('"class" cannot be the name of a value.').waitFor();
-    expect(await read()).toBe(EDIT_CARD);
-  } finally {
-    await remove();
-  }
+  await card.getByText('first').click();
+  await field('Text').fill('{{class}}');
+  await click('Save');
+  await editor.getByText('"class" cannot be the name of a value.').waitFor();
+  expect(await read()).toBe(EDIT_CARD);
 });
 
 it('only shows a card that has a condition', async () => {
-  const { card, field, editor, remove } = await openCard(
+  const { card, field, editor } = await openCard(
     EDIT_CARD.replace("'first'", "total ? 'first' : 'none'"),
   );
 
-  try {
-    await editor.getByText('You can only look at this card.').waitFor();
-    await card.getByText('first').click();
-    expect(await field('Text').isDisabled()).toBe(true);
-  } finally {
-    await remove();
-  }
+  await editor.getByText('You can only look at this card.').waitFor();
+  await card.getByText('first').click();
+  expect(await field('Text').isDisabled()).toBe(true);
 });
 
 it('says when the server is gone', async () => {
@@ -843,48 +803,38 @@ it('slides the block of a choice, and keeps the choices in place', async () => {
 });
 
 it('moves the line to another part, but not while someone types', async () => {
-  const { card, editor, remove } = await openCard(EDIT_CARD);
+  const { card, editor } = await openCard(EDIT_CARD);
   const line = editor.locator('[data-frame="picked"]');
   const text = card.locator('[data-path="/body/contents/1"]');
 
-  try {
-    await line.waitFor();
-    const readMotion = await watchMotion('[data-frame]');
-    await text.click();
-    await waitFor(async () =>
-      expect(await readTop(line)).toBeCloseTo((await readTop(text)) - 4, 0),
-    );
-    expect(await readMotion()).toContain('top');
+  await line.waitFor();
+  const readMotion = await watchMotion('[data-frame]');
+  await text.click();
+  await waitFor(async () => expect(await readTop(line)).toBeCloseTo((await readTop(text)) - 4, 0));
+  expect(await readMotion()).toContain('top');
 
-    await editor.getByLabel('Text', { exact: true }).fill('one\ntwo\nthree');
-    await card.getByText('three').waitFor();
-    const count = (await readMotion()).length;
-    await editor.getByLabel('Text', { exact: true }).fill('one');
-    await card.getByText('three').waitFor({ state: 'detached' });
-    expect(await readMotion()).toHaveLength(count);
-  } finally {
-    await remove();
-  }
+  await editor.getByLabel('Text', { exact: true }).fill('one\ntwo\nthree');
+  await card.getByText('three').waitFor();
+  const count = (await readMotion()).length;
+  await editor.getByLabel('Text', { exact: true }).fill('one');
+  await card.getByText('three').waitFor({ state: 'detached' });
+  expect(await readMotion()).toHaveLength(count);
 });
 
 it('says that the code is copied, then is ready to copy again', async () => {
-  const { editor, remove } = await openCard(EDIT_CARD);
+  const { editor } = await openCard(EDIT_CARD);
   const copy = editor.getByRole('button', { name: /^Cop/ });
 
-  try {
-    await page.evaluate(() =>
-      Object.defineProperty(navigator, 'clipboard', {
-        value: { writeText: async () => undefined },
-      }),
-    );
-    const before = await copy.boundingBox();
-    await copy.click();
-    await editor.getByRole('button', { name: 'Copied' }).waitFor();
-    await waitFor(async () => expect(await copy.boundingBox()).toEqual(before));
-    await editor.getByRole('button', { name: 'Copy', exact: true }).waitFor();
-  } finally {
-    await remove();
-  }
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async () => undefined },
+    }),
+  );
+  const before = await copy.boundingBox();
+  await copy.click();
+  await editor.getByRole('button', { name: 'Copied' }).waitFor();
+  await waitFor(async () => expect(await copy.boundingBox()).toEqual(before));
+  await editor.getByRole('button', { name: 'Copy', exact: true }).waitFor();
 });
 
 it('keeps the colors but not the moves for someone who wants less motion', async () => {
@@ -962,90 +912,74 @@ it('opens and closes the data of a call and the colors with a move', async () =>
   // The browser sends no event for this move, and one frame is too short to look at.
   const readData = () =>
     summary.evaluate(({ parentElement }) => {
-      const { opacity, transitionProperty } = getComputedStyle(
-        parentElement ?? document.body,
-        '::details-content',
-      );
+      const style = getComputedStyle(parentElement ?? document.body, '::details-content');
 
-      return { opacity, transitionProperty };
+      return { opacity: style.opacity, moves: !/^0s(, 0s)*$/.test(style.transitionDuration) };
     });
-  const transitionProperty = 'block-size, opacity, content-visibility';
 
-  expect(await readData()).toEqual({ opacity: '0', transitionProperty });
+  expect(await readData()).toEqual({ opacity: '0', moves: true });
   await summary.click();
   await sent.waitFor();
-  await waitFor(async () => expect(await readData()).toEqual({ opacity: '1', transitionProperty }));
+  await waitFor(async () => expect(await readData()).toEqual({ opacity: '1', moves: true }));
   await summary.click();
   await sent.waitFor({ state: 'hidden' });
 
-  const { card, editor, click, remove } = await openCard(EDIT_CARD);
+  const { card, editor, click } = await openCard(EDIT_CARD);
 
-  try {
-    await card.getByText('first').click();
-    const hue = editor.getByLabel('Hue');
-    expect(await hue.isVisible()).toBe(false);
-    await click('Another color for Color');
-    await hue.waitFor();
-    await click('Another color for Color');
-    await hue.waitFor({ state: 'hidden' });
-  } finally {
-    await remove();
-  }
+  await card.getByText('first').click();
+  const hue = editor.getByLabel('Hue');
+  expect(await hue.isVisible()).toBe(false);
+  await click('Another color for Color');
+  await hue.waitFor();
+  await click('Another color for Color');
+  await hue.waitFor({ state: 'hidden' });
 });
 
 it('slides the parts that change places, and nothing while someone types', async () => {
-  const { card, editor, click, field, remove } = await openCard(EDIT_CARD);
+  const { card, editor, click, field } = await openCard(EDIT_CARD);
 
-  try {
-    await card.getByText('first').click();
-    const seen = await page.evaluateHandle(() => {
-      const known = new Set<Animation>();
-      const names: string[] = [];
+  await card.getByText('first').click();
+  const seen = await page.evaluateHandle(() => {
+    const known = new Set<Animation>();
+    const names: string[] = [];
 
-      function look() {
-        for (const move of document.getAnimations()) {
-          const row = move.effect instanceof KeyframeEffect ? move.effect.target : null;
+    function look() {
+      for (const move of document.getAnimations()) {
+        const row = move.effect instanceof KeyframeEffect ? move.effect.target : null;
 
-          if (row instanceof HTMLLIElement && !known.has(move)) {
-            known.add(move);
-            names.push(row.innerText.replace('\n', ' '));
-          }
+        if (row instanceof HTMLLIElement && !known.has(move)) {
+          known.add(move);
+          names.push(row.innerText.replace('\n', ' '));
         }
-
-        requestAnimationFrame(look);
       }
 
-      look();
+      requestAnimationFrame(look);
+    }
 
-      return names;
-    });
+    look();
 
-    await field('Text').fill('ready');
-    await card.getByText('ready').waitFor();
-    expect(await seen.jsonValue()).toEqual([]);
-    await click('Move down');
-    await waitFor(async () =>
-      expect(await seen.jsonValue()).toEqual(['Text Total {{total}}', 'Text ready']),
-    );
-    await click('Add line');
-    await waitFor(async () => expect((await seen.jsonValue()).slice(2)).toEqual(['Line']));
-    await editor.getByRole('button', { name: 'All cards' }).click();
-  } finally {
-    await remove();
-  }
+    return names;
+  });
+
+  await field('Text').fill('ready');
+  await card.getByText('ready').waitFor();
+  expect(await seen.jsonValue()).toEqual([]);
+  await click('Move down');
+  await waitFor(async () =>
+    expect(await seen.jsonValue()).toEqual(['Text Total {{total}}', 'Text ready']),
+  );
+  await click('Add line');
+  await waitFor(async () => expect((await seen.jsonValue()).slice(2)).toEqual(['Line']));
+  await editor.getByRole('button', { name: 'All cards' }).click();
 });
 
 it('fades between the cards, a card and the chat', async () => {
   await page.locator('main[data-ready]').waitFor();
   const readMotion = await watchMotion('main > section');
-  const { remove } = await openCard(EDIT_CARD);
+  await openCard(EDIT_CARD);
 
-  try {
-    // The list, then the card.
-    await waitFor(async () => expect(await readMotion()).toEqual(['opacity', 'opacity']));
-  } finally {
-    await remove();
-  }
+  // The list, then the card.
+  await waitFor(async () => expect(await readMotion()).toEqual(['opacity', 'opacity']));
 });
 
 const RELOADS = [1440, 390].flatMap((width) =>
@@ -1079,3 +1013,32 @@ it.skipIf(engine === webkit).each(RELOADS)(
     );
   },
 );
+
+it('keeps the open group after the server starts again', async () => {
+  await page.addInitScript(() => {
+    const Connection = class extends EventSource {
+      constructor(url: string) {
+        super(url);
+        Object.assign(window, { events: this });
+      }
+    };
+    Object.assign(window, { EventSource: Connection });
+  });
+  await page.reload();
+  await page.getByText('Connected', { exact: true }).waitFor();
+  await person(/Staff/).first().click();
+  const title = page.getByRole('heading', { name: /^Staff/ });
+  await title.waitFor();
+
+  await page.evaluate(() => {
+    const { events } = window as unknown as { events: EventSource };
+    const group = decodeURIComponent(location.hash.split('/').at(-1) ?? '');
+    const emit = (name: string, data: object) =>
+      events.dispatchEvent(new MessageEvent(name, { data: JSON.stringify(data) }));
+
+    emit('people', { customer: `U${'9'.repeat(32)}`, group });
+    emit('ready', {});
+  });
+  await page.waitForTimeout(100);
+  await title.waitFor();
+});

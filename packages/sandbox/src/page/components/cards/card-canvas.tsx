@@ -1,10 +1,11 @@
 import type { FlexMessageElement } from 'line-flex-message-preview/element';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
-import { FlexCard, isCarousel } from '#components/chat/flex-card';
+import { FlexCard, isCarousel } from '#components/flex/flex-card';
+import { findPart, readEventPath, showPointer } from '#page/lib/flex';
+import { type Frame, measureFrame } from '#page/lib/frame';
 import { cn } from '#page/utils/cn';
-import { type Frame, measureFrame } from '#page/utils/frame';
-import type { CardMessage } from '#shared/card';
+import { type CardMessage, ROOT } from '#shared/card';
 
 type Props = {
   message: CardMessage;
@@ -13,22 +14,11 @@ type Props = {
   onWrite: () => void;
 };
 
-const ROOT = '/contents';
-
 const FRAMES = {
   hovered: 'border border-focus/50',
   picked: 'border-2 border-focus',
 };
 
-function readPath(event: Event) {
-  const part = event
-    .composedPath()
-    .find((node) => node instanceof HTMLElement && node.dataset.path !== undefined);
-
-  return part instanceof HTMLElement ? `${ROOT}${part.dataset.path}` : undefined;
-}
-
-// The card with a line around the picked part. A click picks another part.
 export function CardCanvas({ message, path, onPick, onWrite }: Readonly<Props>) {
   const box = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<string>();
@@ -38,15 +28,10 @@ export function CardCanvas({ message, path, onPick, onWrite }: Readonly<Props>) 
 
   const findCard = () => box.current?.querySelector<FlexMessageElement>('flex-message');
 
-  const findPart = (wanted?: string) =>
-    [...(findCard()?.shadowRoot?.querySelectorAll<HTMLElement>('[data-path]') ?? [])].find(
-      (part) => `${ROOT}${part.dataset.path}` === wanted,
-    );
-
   function measure() {
     const card = findCard();
-    const picked = findPart(path);
-    const other = hovered === path ? undefined : findPart(hovered);
+    const picked = findPart(card, path);
+    const other = hovered === path ? undefined : findPart(card, hovered);
 
     if (card && box.current) {
       const room = box.current.getBoundingClientRect();
@@ -59,7 +44,7 @@ export function CardCanvas({ message, path, onPick, onWrite }: Readonly<Props>) 
   }
 
   function showPicked() {
-    findPart(path)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    findPart(findCard(), path)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     measure();
   }
 
@@ -70,10 +55,12 @@ export function CardCanvas({ message, path, onPick, onWrite }: Readonly<Props>) 
 
   function showCard() {
     setIsSliding(false);
-    // The renderer sets its own cursor in here, where our styles do not reach.
-    findCard()
-      ?.shadowRoot?.querySelector<HTMLElement>('.root')
-      ?.style.setProperty('cursor', 'pointer');
+    const card = findCard();
+
+    if (card) {
+      showPointer(card);
+    }
+
     showPicked();
   }
 
@@ -125,10 +112,10 @@ export function CardCanvas({ message, path, onPick, onWrite }: Readonly<Props>) 
           isAnnotated
           onRender={showCard}
           onPointerMove={(event) =>
-            setHovered(event.pointerType === 'mouse' ? readPath(event) : undefined)
+            setHovered(event.pointerType === 'mouse' ? readEventPath(event) : undefined)
           }
           onPointerLeave={() => setHovered(undefined)}
-          onClick={(event) => onPick(readPath(event) ?? ROOT)}
+          onClick={(event) => onPick(readEventPath(event) ?? ROOT)}
           onDblClick={onWrite}
         />
         {(['hovered', 'picked'] as const).map(

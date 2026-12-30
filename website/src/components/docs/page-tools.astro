@@ -1,25 +1,24 @@
 ---
-import Check from '@tabler/icons/outline/check.svg';
 import Down from '@tabler/icons/outline/chevron-down.svg';
-import Copy from '@tabler/icons/outline/copy.svg';
 import Files from '@tabler/icons/outline/files.svg';
 import List from '@tabler/icons/outline/list.svg';
 import Markdown from '@tabler/icons/outline/markdown.svg';
 
+import CopyIcon from '#components/ui/copy-icon.astro';
 import ClaudeCode from '#icons/claude-code.svg';
 import Claude from '#icons/claude.svg';
 import Codex from '#icons/codex.svg';
 import Cursor from '#icons/cursor.svg';
 import OpenAI from '#icons/openai.svg';
+import type { DocsPage } from '#lib/docs.ts';
 import { LINKS } from '#lib/links.ts';
 import type { Agent } from '#utils/agent.ts';
 
 interface Props {
-  id: string;
-  markdown: string;
+  page: DocsPage;
 }
 
-const { id, markdown } = Astro.props;
+const { id, file, markdown } = Astro.props.page;
 
 const ASK = [
   {
@@ -39,15 +38,13 @@ const ASK = [
   },
 ] satisfies { title: string; agents: { name: string; agent: Agent; icon: typeof OpenAI }[] }[];
 const FILES = [
-  { name: 'This page as Markdown', href: `/docs/${id}.md`, icon: Markdown },
+  { name: 'This page as Markdown', href: file, icon: Markdown },
   { name: 'List of all pages, llms.txt', href: LINKS.llms, icon: List },
   { name: 'All pages in one file, llms-full.txt', href: LINKS.llmsFull, icon: Files },
 ];
 
 const TOOL =
   'inline-flex min-h-11 items-center gap-2 rounded-full bg-paper px-4 font-medium text-ink transition duration-150 ease-out hover:bg-line motion-safe:active:scale-97';
-const SWAP =
-  'col-start-1 row-start-1 size-5 transition duration-200 ease-out motion-reduce:transition-opacity';
 const TITLE = 'px-3 text-sm text-muted';
 const LINK =
   'flex min-h-11 items-center gap-3 rounded-xl px-3 font-medium outline-offset-[-3px] transition-colors hover:bg-paper';
@@ -55,15 +52,7 @@ const LINK =
 
 <div data-pagefind-ignore class="group/tools mt-6 flex flex-wrap gap-2">
   <button type="button" data-copy={markdown} class:list={[TOOL, 'group noscript:hidden']}>
-    <span class="grid" aria-hidden="true">
-      <Copy class:list={[SWAP, 'group-data-copied:scale-50 group-data-copied:opacity-0']} />
-      <Check
-        class:list={[
-          SWAP,
-          'scale-50 opacity-0 group-data-copied:scale-100 group-data-copied:opacity-100',
-        ]}
-      />
-    </span>
+    <CopyIcon />
     Copy page for AI
   </button>
   <output class="sr-only"></output>

@@ -1,15 +1,14 @@
 import type { APIRoute, InferGetStaticPropsType } from 'astro';
 
-import { readMenu } from '#lib/docs.ts';
-import { writePage } from '#utils/markdown.ts';
+import { readPages } from '#lib/docs.ts';
 
 export async function getStaticPaths() {
-  const pages = (await readMenu()).flatMap((group) => group.pages);
-
-  return pages.map(({ entry }) => ({ params: { page: entry.id }, props: { entry } }));
+  return (await readPages()).map(({ id, markdown }) => ({
+    params: { page: id },
+    props: { markdown },
+  }));
 }
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 
-export const GET: APIRoute<Props> = ({ props: { entry } }) =>
-  new Response(writePage({ ...entry.data, body: entry.body ?? '' }));
+export const GET: APIRoute<Props> = ({ props }) => new Response(props.markdown);

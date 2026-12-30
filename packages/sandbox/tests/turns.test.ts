@@ -48,6 +48,14 @@ it('says when the answer came', () => {
   expect(readTurn([webhook('a')])).toEqual({ state: 'silent' });
 });
 
+it('takes a push that LINE already had as an answer, not as a failure', () => {
+  const late = call('push', { status: undefined, arrived: true });
+  const again = call('push', { status: 409 });
+
+  expect(readTurn([webhook('a'), late, again])).toMatchObject({ state: 'answered' });
+  expect(isUnresolved([again])).toBe(false);
+});
+
 it('counts an answer that arrived although the bot did not wait for LINE', () => {
   const calls: Turn = [webhook('a'), reply('a', { status: undefined }), reply('a', refused)];
 

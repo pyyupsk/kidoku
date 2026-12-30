@@ -1,3 +1,5 @@
+import { isObject, readPart } from './json';
+
 export type CardMessage = { type: 'flex'; altText: string; contents: object };
 
 export type Card = {
@@ -18,7 +20,12 @@ export type Card = {
   readOnly?: string;
 };
 
-// What the page can add to a card.
+// Where the card is in its message.
+export const ROOT = '/contents';
+
+// A file in cards/ that can have cards.
+export const CODE = /\.[jt]sx?$/;
+
 export const NEW_PARTS = {
   text: { type: 'text', text: 'Text', wrap: true },
   button: { type: 'button', action: { type: 'message', label: 'Button', text: 'Button' } },
@@ -43,31 +50,23 @@ export type Edit =
   | { type: 'move'; path: string; by: 1 | -1 }
   | { type: 'remove'; path: string };
 
-type Fields = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Fields => typeof value === 'object' && value !== null;
-
 // A value that the bot gives to a card, such as {{total}}. A name can also be in Thai.
 export const NAME = /\{\{([\p{ID_Continue}$]+)\}\}/u;
 
-// Every second part of the split is a name.
+export const splitNames = (text: string) =>
+  text.split(NAME).map((part, index) => ({ part, isName: index % 2 === 1 }));
+
 export const listNames = (value: unknown) => [
   ...new Set(
-    JSON.stringify(value)
-      .split(NAME)
-      .filter((_, index) => index % 2 === 1),
+    splitNames(JSON.stringify(value))
+      .filter(({ isName }) => isName)
+      .map(({ part }) => part),
   ),
 ];
 
 // Text that looks like a value, but its name cannot be a name in code.
 export const findBadNames = (value: unknown) =>
   (JSON.stringify(value).match(/\{\{[^{}]*\}\}/g) ?? []).filter((text) => !NAME.test(text));
-
-export const readPart = (message: unknown, path: string) =>
-  path
-    .split('/')
-    .slice(1)
-    .reduce<unknown>((part, key) => (isObject(part) ? part[key] : undefined), message);
 
 // The path of the part around it, and its name or place there.
 export function splitPath(path: string) {
@@ -76,7 +75,6 @@ export function splitPath(path: string) {
   return { parent: path.slice(0, end), key: path.slice(end + 1) };
 }
 
-// One edit for each place.
 export const spreadEdits = (edits: Edit[]) =>
   edits.flatMap((edit): Edit[] =>
     edit.type === 'set' && edit.also

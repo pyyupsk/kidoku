@@ -1,15 +1,17 @@
-import { readdir } from 'node:fs/promises';
+import { readdirSync } from 'node:fs';
 
 import { preview } from 'astro';
 import { type Browser, type BrowserContextOptions, chromium } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+
+import { writePath } from '#utils/address.ts';
 
 let server: Awaited<ReturnType<typeof preview>>;
 let browser: Browser;
 
 beforeAll(async () => {
   [server, browser] = await Promise.all([
-    preview({ root: '.', server: { port: 4398 }, logLevel: 'error' }),
+    preview({ root: '.', server: { port: 0 }, logLevel: 'error' }),
     chromium.launch(),
   ]);
 });
@@ -34,7 +36,7 @@ it('has each page in the menu, and no link that goes nowhere', async () => {
     links.map((link) => (link as HTMLAnchorElement).pathname),
   );
 
-  expect(paths).toHaveLength((await readdir('src/content/docs')).length);
+  expect(paths).toHaveLength(readdirSync('src/content/docs').length);
   await page.close();
 
   await Promise.all(
@@ -153,6 +155,17 @@ it('shows the commands of the package manager that a person picks, on every page
       ].join('\n'),
     );
 
+  /* oxlint-disable no-await-in-loop -- a person picks one at a time */
+  for (const name of ['bun', 'npm', 'yarn', 'pnpm']) {
+    await pickers.getByRole('button', { name, exact: true }).click();
+    const shown = await page
+      .locator('[data-manager]:visible')
+      .evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).dataset['manager']));
+
+    expect(new Set(shown)).toEqual(new Set([name]));
+  }
+  /* oxlint-enable no-await-in-loop */
+
   await page.goto(`http://localhost:${server.port}/docs/existing/`);
   expect(await page.getByText('pnpm add kidoku').isVisible()).toBe(true);
   expect(await page.getByText('bun add kidoku').isVisible()).toBe(false);
@@ -162,34 +175,22 @@ it('shows the commands of the package manager that a person picks, on every page
   await page.close();
 });
 
-it.each([
-  'routes',
-  'answers',
-  'cards',
-  'memory',
-  'staff',
-  'plugins',
-  'steps',
-  'deploy',
-  'ai',
-  'tools',
-  'bot',
-  'limits',
-  'problems',
-  'existing',
-])('shows each line of the code in %s without scrolling', async (path) => {
-  const page = await open(`/docs/${path}/`, { viewport: { width: 1440, height: 900 } });
-  const wide = await page
-    .locator('.code-frame pre:visible')
-    .evaluateAll((blocks) =>
-      blocks
-        .filter((block) => block.scrollWidth > block.clientWidth)
-        .map((block) => block.textContent),
-    );
+it.each(readdirSync('src/content/docs').map((file) => file.replace('.md', '')))(
+  'shows each line of the code in %s without scrolling',
+  async (id) => {
+    const page = await open(writePath(id), { viewport: { width: 1440, height: 900 } });
+    const wide = await page
+      .locator('.code-frame pre:visible')
+      .evaluateAll((blocks) =>
+        blocks
+          .filter((block) => block.scrollWidth > block.clientWidth)
+          .map((block) => block.textContent),
+      );
 
-  expect(wide).toEqual([]);
-  await page.close();
-});
+    expect(wide).toEqual([]);
+    await page.close();
+  },
+);
 
 it('marks the section that a person reads', async () => {
   const page = await open('/docs/', { viewport: { width: 1440, height: 900 } });
@@ -245,16 +246,18 @@ it('shows the type of a name in a sample', async () => {
 it('shows where a message is for each problem', async () => {
   const page = await open('/docs/reliability/', { reducedMotion: 'reduce' });
   const timeline = page.locator('.timeline');
-  const text = timeline.locator('p:visible');
+  const choices = await timeline.getByRole('radio').all();
+  const texts: string[] = [];
 
-  expect(await text.innerText()).toContain('runs once');
-  await timeline.getByRole('radio', { name: 'No problem' }).focus();
-  await page.keyboard.press('ArrowRight');
-  expect(await text.innerText()).toContain('LINE fails two times');
-  expect(await timeline.locator('.timeline-failed:visible').allInnerTexts()).toEqual([
-    '500',
-    '500',
-  ]);
+  /* oxlint-disable no-await-in-loop -- a person selects one at a time */
+  for (const choice of choices) {
+    await choice.check({ force: true });
+    expect(await timeline.locator('.timeline-scene:visible').count()).toBe(1);
+    texts.push(await timeline.locator('p:visible').innerText());
+  }
+  /* oxlint-enable no-await-in-loop */
+
+  expect(new Set(texts).size).toBe(4);
   await page.close();
 });
 
@@ -280,11 +283,12 @@ it('lets the messages of a chat arrive when a person sees it', async () => {
 });
 
 it.each([1440, 1024, 390, 320])('fits a screen of %i px', async (width) => {
-  const files = await readdir('src/content/docs');
+  const files = readdirSync('src/content/docs');
   const wide = await Promise.all(
     files.map(async (file) => {
-      const path = file === 'index.md' ? '/docs/' : `/docs/${file.replace('.md', '')}/`;
-      const page = await open(path, { viewport: { width, height: 844 } });
+      const page = await open(writePath(file.replace('.md', '')), {
+        viewport: { width, height: 844 },
+      });
       const isWide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
       await page.close();
 

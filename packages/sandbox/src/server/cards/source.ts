@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { type ESTree, parseSync } from 'vite';
 
-import { readPart } from '#shared/card';
+import { readPart } from '#shared/json';
 
 export type Node = ESTree.Expression;
 
@@ -163,7 +163,6 @@ export function isPlain(node: Node, names: Names): boolean {
   }
 }
 
-// Whether the property is written as `name: value`.
 export const isField = (property: ESTree.ObjectPropertyKind): property is ESTree.ObjectProperty =>
   property.type === 'Property' &&
   property.kind === 'init' &&

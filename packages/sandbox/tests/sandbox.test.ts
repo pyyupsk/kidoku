@@ -43,11 +43,17 @@ function simulate(problem: string) {
 async function readStream() {
   const stop = new AbortController();
   const response = await fetch(bot.findUrl('/sandbox/events'), { signal: stop.signal });
-  const chunk = await response.body?.getReader().read();
+  const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader();
+  let text = '';
+
+  while (!text.includes('event: ready')) {
+    // oxlint-disable-next-line no-await-in-loop -- a stream has an order
+    text += (await reader?.read())?.value ?? '';
+  }
+
   stop.abort();
 
-  const events = new TextDecoder()
-    .decode(chunk?.value)
+  const events = text
     .split('\n\n')
     .filter(Boolean)
     .map((event) => event.split('\ndata: '))
@@ -191,6 +197,7 @@ it('shows each message of an answer', async () => {
 
 it('shows a push to the customer, and not a push to another chat', async () => {
   await say('push');
+  await waitForChat(['bot: for another group'], 'C-other');
   await waitForChat(['user: push', 'bot: pushed']);
 });
 

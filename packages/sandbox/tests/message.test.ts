@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
-import { type Action, readMessage } from '#shared/message';
+import type { Action } from '#shared/action';
+import { readMessage } from '#shared/message';
 
 const url = 'https://example.com/a.jpg';
 const link: Action = { type: 'uri', label: 'Open', uri: 'https://example.com' };

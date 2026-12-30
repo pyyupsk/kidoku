@@ -1,6 +1,6 @@
 import type { ESTree } from 'vite';
 
-import { type Edit, NAME, NEW_PARTS, splitPath, spreadEdits } from '#shared/card';
+import { type Edit, NEW_PARTS, splitNames, splitPath, spreadEdits } from '#shared/card';
 
 import { findComma, insertAfter, replace, type Span } from './insert';
 import {
@@ -47,17 +47,16 @@ function print(value: string | boolean, source: string, { names }: Source) {
     return String(value);
   }
 
-  const parts = value.split(NAME);
+  const parts = splitNames(value);
 
   // A name that the card does not have is only text here, because a later edit takes it away.
-  if (!parts.some((part, index) => index % 2 === 1 && names.write(part))) {
+  if (!parts.some(({ part, isName }) => isName && names.write(part))) {
     return quote(value, source);
   }
 
-  const isOnlyName = parts.length === 3 && !parts[0] && !parts[2];
-  // Every second part is a name.
-  const codes = parts.map((part, index) => {
-    if (index % 2 === 0) {
+  const isOnlyName = parts.length === 3 && !parts[0]?.part && !parts[2]?.part;
+  const codes = parts.map(({ part, isName }) => {
+    if (!isName) {
       return part.replaceAll(/[\\`]|\$\{/g, String.raw`\$&`);
     }
 
@@ -90,7 +89,6 @@ function quote(value: string, source: string) {
   return `'${inner}'`;
 }
 
-// Writes a new part as code.
 function printPart(value: unknown, source: string): string {
   if (Array.isArray(value)) {
     return `[${value.map((item) => printPart(item, source)).join(', ')}]`;
@@ -131,18 +129,6 @@ function removeItem(source: string, items: Span[], index: number, comments: Comm
   return replace(source, { start: item.start, end: comma ? end + space : end }, '');
 }
 
-function addProperty(source: string, node: ESTree.ObjectExpression, text: string) {
-  const last = node.properties.at(-1);
-
-  if (!last) {
-    return replace(source, node, `{ ${text} }`);
-  }
-
-  const indent = /\r?\n[ \t]*$/.exec(source.slice(0, last.start))?.[0] ?? ' ';
-
-  return replace(source, { start: last.end, end: last.end }, `,${indent}${text}`);
-}
-
 function setValue(source: string, card: Source, { path, value }: Edit & { type: 'set' }) {
   const { parent, key } = splitPath(path);
   const node = findNode(source, card, parent);
@@ -166,7 +152,12 @@ function setValue(source: string, card: Source, { path, value }: Edit & { type: 
   const text = print(value, source, card);
 
   if (!property) {
-    return addProperty(source, node, `${key}: ${text}`);
+    const last = node.properties.at(-1);
+    const added = `${key}: ${text}`;
+
+    return last
+      ? insertAfter(source, last, added, card.comments)
+      : replace(source, node, `{ ${added} }`);
   }
 
   return property.shorthand

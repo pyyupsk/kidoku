@@ -1,19 +1,16 @@
 import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
 import type { ResolvedConfig } from 'vite';
 
-import { applyEdits, type Card, type Edit, listNames } from '#shared/card';
+import { applyEdits, type Card, listNames } from '#shared/card';
+import type { SaveRequest } from '#shared/protocol';
 
 import { editSource } from './edit';
-import { listFiles, readCode, runSource } from './load';
-
-export type SaveRequest = { file: string; name: string; version: string; edits: Edit[] };
+import { findFile, listFiles, readCode, runSource } from './load';
 
 const find = (cards: Card[], name: string) => cards.find((card) => card.name === name);
 
-// Writes the edits into the file of the card, and returns the new card.
 export async function saveCard(config: ResolvedConfig, request: SaveRequest): Promise<Card> {
   const { file, name, version, edits } = request;
 
@@ -45,7 +42,7 @@ export async function saveCard(config: ResolvedConfig, request: SaveRequest): Pr
     throw new Error(`The new code does not make this card, so cards/${file} did not change.`);
   }
 
-  await writeFile(join(config.root, 'cards', file), edited);
+  await writeFile(findFile(config, file), edited);
 
   return saved;
 }

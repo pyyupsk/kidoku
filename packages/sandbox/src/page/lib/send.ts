@@ -1,53 +1,50 @@
 import { safe } from '#page/utils/safe';
+import { type Action, LINK } from '#shared/action';
 import type { Card, Edit } from '#shared/card';
-import { type Action, IMAGE_TYPES, type Place, type Sticker } from '#shared/message';
+import { IMAGE_HINT, IMAGE_TYPES } from '#shared/message';
 import type { Problem } from '#shared/problem';
+import type { Requests, Sent } from '#shared/protocol';
 
-function post(path: string, body: object) {
-  return fetch(`/sandbox/${path}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-}
-
-type Sent = { text: string } | { action: Action } | { message: Sticker | Place };
-
-export const send = (chat: string, body: Sent) => post('messages', { chat, ...body });
-
-// Returns what is wrong with the file.
-export async function sendImage(chat: string, file: File) {
-  if (!IMAGE_TYPES.includes(file.type)) {
-    return 'Pick a JPEG, PNG, GIF or WebP image.';
-  }
-
-  const [error] = await safe(
-    fetch(`/sandbox/images?chat=${encodeURIComponent(chat)}`, {
-      method: 'POST',
-      headers: { 'content-type': file.type },
-      body: file,
-    }),
+async function submit(
+  path: string,
+  body: BodyInit,
+  type: string,
+): ReturnType<typeof safe<Response>> {
+  const [lost, response] = await safe(
+    fetch(`/sandbox/${path}`, { method: 'POST', headers: { 'content-type': type }, body }),
   );
 
-  return error ? 'The image was not sent. Is `cf dev` still running?' : '';
+  if (lost) {
+    return [new Error('This was not sent. Is `cf dev` still running?'), null];
+  }
+
+  if (response.ok) {
+    return [null, response];
+  }
+
+  const [, answer] = await safe<{ message?: string }>(response.json());
+
+  return [new Error(answer?.message ?? `The sandbox answered ${response.status}.`), null];
 }
 
-async function postCard(path: string, body: object): ReturnType<typeof safe<Card>> {
-  const [lost, response] = await safe(post(path, body));
+const post = <K extends keyof Requests>(name: K, body: Requests[K]) =>
+  submit(name, JSON.stringify(body), 'application/json');
 
-  if (lost) {
-    return [lost, null];
-  }
+export const send = (chat: string, sent: Sent) => post('messages', { chat, ...sent });
 
-  const [broken, answer] = await safe<unknown>(response.json());
+export const sendImage = async (chat: string, file: File): ReturnType<typeof submit> =>
+  IMAGE_TYPES.includes(file.type)
+    ? submit(`images?chat=${encodeURIComponent(chat)}`, file, file.type)
+    : [new Error(IMAGE_HINT), null];
 
-  if (broken) {
-    return [broken, null];
-  }
+export const follow = () => post('follow', {});
 
-  return response.ok
-    ? [null, answer as Card]
-    : [new Error((answer as { message: string }).message), null];
+export const simulate = (problem: Problem) => post('problem', { problem });
+
+async function postCard(...args: Parameters<typeof post>): ReturnType<typeof safe<Card>> {
+  const [error, response] = await post(...args);
+
+  return error ? [error, null] : safe<Card>(response.json());
 }
 
 export const saveCard = ({ file, name, version }: Card, edits: Edit[]) =>
@@ -55,18 +52,14 @@ export const saveCard = ({ file, name, version }: Card, edits: Edit[]) =>
 
 export const createCard = (name: string) => postCard('cards/new', { name });
 
-export const follow = () => post('follow', {});
-
-export const simulate = (problem: Problem) => post('problem', { problem });
-
 export async function tap(chat: string, action: Action) {
   if (action.type === 'uri') {
     // A bot can send any text here, so only the links that LINE takes open.
-    if (/^(https?|tel|mailto|line):/i.test(action.uri ?? '')) {
+    if (LINK.test(action.uri ?? '')) {
       window.open(action.uri, '_blank', 'noreferrer');
     }
   } else if (action.type === 'clipboard') {
-    await navigator.clipboard.writeText(action.clipboardText ?? '');
+    await safe(navigator.clipboard.writeText(action.clipboardText ?? ''));
   } else {
     await send(chat, { action });
   }

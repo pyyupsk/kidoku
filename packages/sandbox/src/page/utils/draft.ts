@@ -9,7 +9,7 @@ export type Draft = {
   isSaved?: boolean;
 };
 
-export const nameCard = ({ file, name }: Card) => `${file}/${name}`;
+export const nameCard = ({ file, name }: Pick<Card, 'file' | 'name'>) => `${file}/${name}`;
 
 // The card with its edits, or the card of the file when the file changed after the first edit.
 export function drawDraft(card: Card, message: CardMessage, draft?: Draft) {

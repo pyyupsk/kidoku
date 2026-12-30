@@ -6,7 +6,6 @@ type Props<T> = {
   onChange: (value: T) => void;
 };
 
-// Buttons in one row, and one of them is on. A block moves behind that one.
 export function Segments<T extends string | boolean>({
   options,
   value,

@@ -18,11 +18,9 @@ const MORE = `## Optional
 
 export const GET: APIRoute = async ({ site }) => {
   const groups = (await readMenu()).map(({ title, pages }) => {
-    const lines = pages.map(({ entry }) => {
-      const address = new URL(`/docs/${entry.id}.md`, site);
-
-      return `- [${entry.data.title}](${address}): ${entry.data.description}`;
-    });
+    const lines = pages.map(
+      (page) => `- [${page.title}](${new URL(page.file, site)}): ${page.description}`,
+    );
 
     return `## ${title}\n\n${lines.join('\n')}`;
   });

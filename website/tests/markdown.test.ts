@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 
 import { expect, it } from 'vitest';
 
-import { writePage } from '#utils/markdown.ts';
+import { writePage } from '#lib/markdown.ts';
 
 const read = (path: string) => readFileSync(`dist/${path}`, 'utf8');
 

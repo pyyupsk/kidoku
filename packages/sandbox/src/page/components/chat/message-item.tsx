@@ -1,8 +1,9 @@
+import { FlexCard, isCarousel } from '#components/flex/flex-card';
+import { BotFace } from '#components/ui/bot-face';
 import { cn } from '#page/utils/cn';
-import type { Action, ChatMessage } from '#shared/message';
+import type { Action } from '#shared/action';
+import type { ChatMessage } from '#shared/message';
 
-import { BotFace } from './bot-face';
-import { FlexCard, isCarousel } from './flex-card';
 import { Picture } from './picture';
 
 type Props = {

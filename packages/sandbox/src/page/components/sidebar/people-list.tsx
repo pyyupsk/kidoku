@@ -1,6 +1,7 @@
 import { IconUser, IconUsers } from '@tabler/icons-preact';
 
 import { listChats, nameChat, type State } from '#page/utils/state';
+import { isPerson } from '#shared/event';
 
 import { NavItem } from './nav-item';
 
@@ -19,7 +20,7 @@ export function PeopleList({ state, isShown, onOpen }: Readonly<Props>) {
           return (
             <li key={chat}>
               <NavItem
-                icon={chat.startsWith('U') ? IconUser : IconUsers}
+                icon={isPerson(chat) ? IconUser : IconUsers}
                 isCurrent={isShown && chat === state.current}
                 onClick={() => onOpen(chat)}
               >

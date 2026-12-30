@@ -2,8 +2,9 @@ import type { FlexMessageElement } from 'line-flex-message-preview/element';
 import type { HTMLAttributes, TargetedEvent } from 'preact';
 import { useRef } from 'preact/hooks';
 
+import { addKeyboard, addStyles } from '#page/lib/flex';
 import { cn } from '#page/utils/cn';
-import type { Action } from '#shared/message';
+import type { Action } from '#shared/action';
 
 import { CarouselButtons } from './carousel-buttons';
 
@@ -34,26 +35,8 @@ declare module 'preact' {
   }
 }
 
-// A carousel with room to spare stands in the middle.
-const styles = new CSSStyleSheet();
-styles.replaceSync('.track { justify-content: safe center; }');
-
-function addStyles({ shadowRoot }: FlexMessageElement) {
-  if (shadowRoot && !shadowRoot.adoptedStyleSheets.includes(styles)) {
-    shadowRoot.adoptedStyleSheets.push(styles);
-  }
-}
-
 // A carousel needs all the room there is, from edge to edge.
 export const isCarousel = (card: object) => 'type' in card && card.type === 'carousel';
-
-// The renderer makes its buttons for a mouse only.
-function addKeyboard({ shadowRoot }: FlexMessageElement) {
-  for (const button of shadowRoot?.querySelectorAll<HTMLElement>('.act') ?? []) {
-    button.tabIndex = 0;
-    button.role = 'button';
-  }
-}
 
 function clickWithEnter(event: KeyboardEvent) {
   const [button] = event.composedPath();

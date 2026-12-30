@@ -12,7 +12,7 @@ function decode(text: string) {
 }
 
 // `name` is the open card, such as order.ts/orderCard, or the id of the open chat.
-export function readRoute(hash: string) {
+function readRoute(hash: string) {
   const [, first, ...rest] = hash.split('/');
   const page = PAGES.find((known) => known === first) ?? 'chat';
 

@@ -1,8 +1,9 @@
-import { BotFace } from '#components/chat/bot-face';
+import { BotFace } from '#components/ui/bot-face';
+import { readPreview } from '#page/utils/call-text';
 import { cn } from '#page/utils/cn';
 import { nameChat, type State } from '#page/utils/state';
-import { isWebhook, readTurn, type Turn } from '#page/utils/turns';
-import { type Call, readPreview } from '#shared/call';
+import { readTurn, type Turn } from '#page/utils/turns';
+import { type Call, isWebhook } from '#shared/call';
 
 import { CallItem } from './call-item';
 

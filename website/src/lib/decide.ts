@@ -1,12 +1,13 @@
-const DECISIONS = ['deny', 'allow'];
+import { TEXTS } from '@repo/packages/ai/src/utils/texts.ts';
+
 const WAIT = 400;
 
-// The styles of the page do not reach into a card.
+// Only the variables of the page reach into a card.
 const styles = new CSSStyleSheet();
 styles.replaceSync(`
-  .act { transition: scale 150ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .act { transition: scale 150ms var(--ease-out); }
   .act:active { scale: 0.97; }
-  .act:focus-visible { outline: 3px solid #1a1613; outline-offset: 2px; border-radius: 8px; }
+  .act:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; border-radius: 8px; }
   @media (prefers-reduced-motion: reduce) { .act:active { scale: none; } }
 `);
 
@@ -17,12 +18,14 @@ export function decide(box: HTMLElement) {
   let timer = 0;
 
   card?.adoptedStyleSheets.push(styles);
-  buttons?.forEach((button, index) => {
+  buttons?.forEach((button) => {
+    const decision = button.textContent.trim() === TEXTS.approveButton ? 'allow' : 'deny';
+
     const handleTap = () => {
       clearTimeout(timer);
       box.dataset['decision'] = 'none';
       timer = window.setTimeout(() => {
-        box.dataset['decision'] = DECISIONS[index];
+        box.dataset['decision'] = decision;
       }, WAIT);
     };
 

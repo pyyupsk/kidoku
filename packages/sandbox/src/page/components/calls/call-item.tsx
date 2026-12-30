@@ -13,9 +13,10 @@ import {
 } from '@tabler/icons-preact';
 import { useState } from 'preact/hooks';
 
+import { readPreview, readReasons } from '#page/utils/call-text';
 import { cn } from '#page/utils/cn';
 import { nameChat, type State } from '#page/utils/state';
-import { type Call, isFailed, readPreview, readReasons } from '#shared/call';
+import { type Call, isFailed } from '#shared/call';
 
 import { CallData } from './call-data';
 

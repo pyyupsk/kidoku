@@ -1,4 +1,4 @@
-import type { Refusal } from '#shared/call';
+import type { Refusal } from '#shared/refusal';
 
 export type JsonLine = {
   path: string;
@@ -41,7 +41,6 @@ export function readLines(
   ];
 }
 
-// An answer that is not JSON shows as it is.
 export const readBody = (body: unknown) =>
   typeof body === 'string'
     ? body.split('\n').map((value): JsonLine => ({ path: '', indent: '', value }))
@@ -58,7 +57,7 @@ function readPath(property: string, message: string) {
 
 // The lines that LINE refuses. A property that is missing marks its parent.
 export function findWrong(lines: JsonLine[], response: unknown) {
-  const { message = '', details = [] } = (response ?? {}) as Refusal;
+  const { message = '', details = [] } = (response ?? {}) as Partial<Refusal>;
   const paths = new Set(lines.map(({ path }) => path));
   const wrong = new Set<string>();
 

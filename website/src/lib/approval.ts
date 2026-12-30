@@ -1,18 +1,15 @@
 import { createRequest, describe } from '@repo/packages/ai/src/lib/approval.ts';
+import { TEXTS } from '@repo/packages/ai/src/utils/texts.ts';
+
+/** The work that the sample asks for. */
+export const REFUND = { tool: 'refund', amount: 590 };
 
 /** Draws the request of Mali for a refund, with the texts that @kidoku/ai has when a bot gives no others. */
 export function createApproval(text: string) {
   const request = createRequest(
-    [{ id: 'sample', tool: 'refund', input: { amount: 590 } }],
+    [{ id: 'sample', tool: REFUND.tool, input: { amount: REFUND.amount } }],
     { id: 'sample', asker: { chat: 'sample', name: 'Mali', text }, isForStaff: true },
-    {
-      request: describe,
-      label: 'Needs approval',
-      customer: 'Customer',
-      message: 'Message',
-      approveButton: 'Allow',
-      denyButton: 'Do not allow',
-    },
+    { ...TEXTS, request: describe },
   );
 
   if (!request) {

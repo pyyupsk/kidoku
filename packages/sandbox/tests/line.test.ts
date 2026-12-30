@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
-import { createChats } from '#server/chats';
 import { startLine } from '#server/line';
+import { createChats } from '#shared/chats';
 
 const chats = createChats();
 const address = await startLine(chats);

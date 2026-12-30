@@ -2,6 +2,7 @@ import { IconLayoutCards, IconMenu2 } from '@tabler/icons-preact';
 import { useRef } from 'preact/hooks';
 
 import { Segments } from '#components/ui/segments';
+import type { Status } from '#page/hooks/useChats';
 import { cn } from '#page/utils/cn';
 import type { State } from '#page/utils/state';
 import { PROBLEMS } from '#shared/problem';
@@ -12,12 +13,18 @@ import { ProblemPicker } from './problem-picker';
 
 type Props = {
   state: State;
-  status: string;
+  status: Status;
   isListOpen: boolean;
   isCardsOpen: boolean;
   onOpen: (chat: string) => void;
   onView: (isListOpen: boolean) => void;
   onCards: () => void;
+};
+
+const STATUSES = {
+  connecting: 'Connecting',
+  connected: 'Connected',
+  lost: 'Not connected. Is `cf dev` running?',
 };
 
 const views = [
@@ -29,7 +36,7 @@ const views = [
 export function Sidebar({ state, status, ...props }: Readonly<Props>) {
   const { isListOpen, isCardsOpen, onOpen, onView, onCards } = props;
   const menu = useRef<HTMLDivElement>(null);
-  const isConnected = status === 'Connected';
+  const isConnected = status === 'connected';
   const isTrouble = isConnected && state.problem !== 'none';
   const hasNew = Object.values(state.unread).some((count) => count > 0);
 
@@ -88,7 +95,7 @@ export function Sidebar({ state, status, ...props }: Readonly<Props>) {
           isTrouble || !isConnected ? 'font-semibold text-error' : 'text-muted max-lg:sr-only',
         )}
       >
-        {isTrouble ? PROBLEMS[state.problem].name : status}
+        {isTrouble ? PROBLEMS[state.problem].name : STATUSES[status]}
       </output>
     </header>
   );

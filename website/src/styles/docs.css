@@ -23,7 +23,6 @@
     view-transition-name: top-bar; /* above the mark, which can come from outside the menu */
   }
 
-  /* The section that a person reads. */
   .contents-list {
     position: relative;
     box-shadow: inset 1px 0 var(--color-line);

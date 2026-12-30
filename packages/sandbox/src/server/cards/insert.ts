@@ -20,7 +20,6 @@ export function findComma(source: string, end: number, comments: Comment[]) {
   return source[at] === ',' ? at + 1 : undefined;
 }
 
-// Puts a new item after another one, in the style of the list.
 export function insertAfter(source: string, item: Span, text: string, comments: Comment[]) {
   const comma = findComma(source, item.end, comments);
   const indent = readIndent(source, item);

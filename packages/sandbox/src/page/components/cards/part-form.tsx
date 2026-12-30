@@ -1,33 +1,39 @@
+import type { RefObject } from 'preact';
+
 import { cn } from '#page/utils/cn';
 import { type Change, findTwin, listFields, nameRow, removePart } from '#page/utils/parts';
-import { type Card, type CardMessage, type Edit, readPart } from '#shared/card';
+import type { Card, CardMessage } from '#shared/card';
+import { readPart } from '#shared/json';
 
 import { AddPart } from './add-part';
 import { PartActions } from './part-actions';
 import { PartField } from './part-field';
 
 type Props = {
+  form: RefObject<HTMLFormElement | null>;
   card: Card;
   message: CardMessage;
   path: string;
   isHidden: boolean;
-  onEdit: (edit: Edit) => void;
+  isDisabled: boolean;
   onChange: (change: Change) => void;
 };
 
-export function PartForm({ card, message, path, isHidden, onEdit, onChange }: Readonly<Props>) {
+export function PartForm({ form, card, message, path, ...props }: Readonly<Props>) {
+  const { isHidden, isDisabled, onChange } = props;
   const fields = listFields(message, path);
   const given = card.values?.map((value) => `{{${value}}}`).join(', ');
 
   return (
     <form
+      ref={form}
       class={cn(
         isHidden && 'max-lg:hidden',
         'min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 lg:w-64 lg:flex-none',
       )}
       onSubmit={(event) => event.preventDefault()}
     >
-      <fieldset class="grid gap-3 pb-1" disabled={Boolean(card.readOnly)} aria-label="Picked part">
+      <fieldset class="grid gap-3 pb-1" disabled={isDisabled} aria-label="Picked part">
         <div class="flex min-h-11 items-center justify-between gap-2 lg:min-h-8">
           <h3 class="font-semibold">{nameRow(message, path)}</h3>
           {removePart(message, path) && (
@@ -45,12 +51,8 @@ export function PartForm({ card, message, path, isHidden, onEdit, onChange }: Re
             isLocked={card.locked?.includes(`${path}/${field.key}`) ?? false}
             onChange={(value) => {
               const target = `${path}/${field.key}`;
-              onEdit({
-                type: 'set',
-                path: target,
-                value,
-                also: findTwin(message, target, card.locked),
-              });
+              const also = findTwin(message, target, card.locked);
+              onChange({ edit: { type: 'set', path: target, value, also }, path });
             }}
           />
         ))}

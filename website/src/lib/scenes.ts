@@ -1,10 +1,8 @@
-export type Step = { at: number; time?: string; text: string };
-
 export type Scene = {
   id: string;
   name: string;
   question: string;
-  steps: Step[];
+  steps: { at: number; time?: string; text: string }[];
   answer: { at: number; text: string };
 };
 

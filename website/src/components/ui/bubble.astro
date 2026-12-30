@@ -1,4 +1,6 @@
 ---
+import { BUBBLE } from '#lib/bubble.ts';
+
 interface Props {
   from: 'customer' | 'bot';
   size?: 'normal' | 'large';
@@ -6,10 +8,9 @@ interface Props {
 
 const { from, size = 'normal' } = Astro.props;
 
-const COLORS = { customer: 'rounded-tr-sm bg-mine', bot: 'rounded-tl-sm bg-white' };
 const SIZES = { normal: 'px-4 py-2.5 text-base', large: 'px-5 py-3 text-xl sm:text-2xl' };
 ---
 
-<p class:list={['w-fit rounded-bubble text-ink', COLORS[from], SIZES[size]]}>
+<p class:list={[BUBBLE[from], SIZES[size]]}>
   <slot />
 </p>

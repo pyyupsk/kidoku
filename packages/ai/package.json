@@ -53,7 +53,7 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "catalog:",
-    "ai": "7.1.20",
+    "ai": "catalog:",
     "cf": "catalog:",
     "hono": "catalog:",
     "kidoku": "workspace:*",

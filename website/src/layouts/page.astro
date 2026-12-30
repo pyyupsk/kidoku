@@ -64,7 +64,7 @@ const address = new URL(Astro.url.pathname, Astro.site);
     </a>
     <slot name="header">
       <header class="bg-sky">
-        <div class="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-8">
+        <div class="mx-auto flex h-header max-w-7xl items-center justify-between px-4 sm:px-8">
           <a href="/" class="flex min-h-11 items-center">
             <img src={wordmark.src} width="130" height="35" alt="kidoku" />
           </a>
@@ -72,11 +72,16 @@ const address = new URL(Astro.url.pathname, Astro.site);
         </div>
       </header>
     </slot>
-    <main id="main" tabindex="-1" class="scroll-mt-20 outline-none">
+    <main id="main" tabindex="-1" class="scroll-mt-under-bar outline-none">
       <slot />
     </main>
     <slot name="footer">
       <Footer />
     </slot>
+    <script>
+      import { watchCopies } from '#lib/copy.ts';
+
+      watchCopies();
+    </script>
   </body>
 </html>

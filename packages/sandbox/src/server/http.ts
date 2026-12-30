@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { text } from 'node:stream/consumers';
 
-import type { StoredFile } from './chats';
+import type { StoredFile } from '#shared/chats';
 
 export async function readJson<T>(request: IncomingMessage): Promise<T> {
   return JSON.parse(await text(request)) as T;

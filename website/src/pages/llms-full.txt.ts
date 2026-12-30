@@ -1,14 +1,6 @@
 import type { APIRoute } from 'astro';
 
-import { readMenu } from '#lib/docs.ts';
-import { writePage } from '#utils/markdown.ts';
+import { readPages } from '#lib/docs.ts';
 
-export const GET: APIRoute = async () => {
-  const pages = (await readMenu()).flatMap((group) => group.pages);
-
-  return new Response(
-    pages
-      .map(({ entry }) => writePage({ ...entry.data, body: entry.body ?? '' }))
-      .join('\n---\n\n'),
-  );
-};
+export const GET: APIRoute = async () =>
+  new Response((await readPages()).map(({ markdown }) => markdown).join('\n---\n\n'));

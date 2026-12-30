@@ -1,13 +1,9 @@
 import type { CardMessage } from '@repo/packages/sandbox/src/shared/card.ts';
 import type { Content, LineMessage } from '@repo/packages/sandbox/src/shared/message.ts';
 
+import { fillCard } from '#lib/fill.ts';
+
 const say = (text: string): LineMessage => ({ type: 'text', text });
-
-function fillCard(card: CardMessage, item: string) {
-  const text = JSON.stringify(item).slice(1, -1);
-
-  return JSON.parse(JSON.stringify(card).replaceAll('{{item}}', () => text)) as LineMessage;
-}
 
 // The same answers as the bot that `bun create kidoku` makes, and one for each other message.
 export function answer(content: Content, card: CardMessage): LineMessage {

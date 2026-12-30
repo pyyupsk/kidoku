@@ -1,42 +1,30 @@
 ---
-import { buttons } from '@repo/packages/kidoku/src/message.ts';
-
 import Bubble from '#components/ui/bubble.astro';
 import FlexCard from '#components/ui/flex-card.astro';
-
-const GROUP =
-  'flex flex-col gap-2 rounded-2xl p-2.5 transition-colors duration-150 data-active:bg-white/35';
+import { ROUTES } from '#lib/routes.ts';
 ---
 
 <section aria-label="Chat" class="flex w-full max-w-md flex-col gap-1 rounded-3xl bg-sky p-2.5">
-  <div data-route="0" class={GROUP}>
-    <p class="self-center rounded-full bg-pill px-3 py-1 text-sm font-medium text-white">
-      A new friend
-    </p>
-    <Bubble from="bot">Thanks for adding us!</Bubble>
-  </div>
-  <div data-route="1" class={GROUP}>
-    <div class="self-end">
-      <Bubble from="customer">ping</Bubble>
+  {ROUTES.map(({ note, customer, answer }, index) => (
+    <div
+      data-route={index}
+      class="flex flex-col gap-2 rounded-2xl p-2.5 transition-colors duration-150 data-active:bg-white/35"
+    >
+      {note && (
+        <p class="self-center rounded-full bg-pill px-3 py-1 text-sm font-medium text-white">
+          {note}
+        </p>
+      )}
+      {customer && (
+        <div class="self-end">
+          <Bubble from="customer">{customer}</Bubble>
+        </div>
+      )}
+      {typeof answer === 'string' ? (
+        <Bubble from="bot">{answer}</Bubble>
+      ) : (
+        <FlexCard message={answer} />
+      )}
     </div>
-    <Bubble from="bot">pong</Bubble>
-  </div>
-  <div data-route="2" class={GROUP}>
-    <div class="self-end">
-      <Bubble from="customer">order tea</Bubble>
-    </div>
-    <Bubble from="bot">One tea, got it.</Bubble>
-  </div>
-  <div data-route="3" class={GROUP}>
-    <div class="self-end">
-      <Bubble from="customer">size</Bubble>
-    </div>
-    <FlexCard message={buttons('Which size?', { S: 'size/S', M: 'size/M' })} />
-  </div>
-  <div data-route="4" class={GROUP}>
-    <div class="self-end">
-      <Bubble from="customer">M</Bubble>
-    </div>
-    <Bubble from="bot">Size M, got it.</Bubble>
-  </div>
+  ))}
 </section>

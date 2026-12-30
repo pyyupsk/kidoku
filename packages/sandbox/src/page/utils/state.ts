@@ -1,9 +1,11 @@
 import { type Call, isFailed } from '#shared/call';
 import type { Card } from '#shared/card';
+import { isPerson } from '#shared/event';
 import type { ChatMessage } from '#shared/message';
 import type { Problem } from '#shared/problem';
+import type { People, ServerEvent } from '#shared/protocol';
 
-export type People = { customer: string; group: string };
+import { nameCard } from './draft';
 
 export type State = People & {
   current: string;
@@ -17,15 +19,10 @@ export type State = People & {
 };
 
 export type Change =
-  | ({ type: 'connect' } & People)
-  | { type: 'ready' }
-  | { type: 'message'; message: ChatMessage }
-  | { type: 'call'; call: Call }
-  | { type: 'problem'; problem: Problem }
-  | { type: 'cards'; cards: Card[] }
-  | { type: 'card'; card: Card }
-  | { type: 'open'; chat: string }
-  | { type: 'hideQuickReply' };
+  | ServerEvent
+  | { name: 'card'; data: Card }
+  | { name: 'open'; data: string }
+  | { name: 'hideQuickReply' };
 
 export const empty: State = {
   customer: '',
@@ -51,7 +48,7 @@ export function nameChat(state: State, chat: string) {
     return 'Customer';
   }
 
-  const name = chat.startsWith('U') ? 'Person' : 'Staff';
+  const name = isPerson(chat) ? 'Person' : 'Staff';
 
   return listChats(state).length > 2 ? `${name} …${chat.slice(-4)}` : name;
 }
@@ -63,10 +60,7 @@ export function findFailure({ calls, messages, current }: State) {
     ({ kind, chat }) => chat === current && (kind === 'reply' || kind === 'push'),
   );
 
-  // LINE answers 409 when it took the same message before.
-  return call && isFailed(call) && call.status !== 409 && call.time > (last?.time ?? 0)
-    ? call
-    : undefined;
+  return call && isFailed(call) && call.time > (last?.time ?? 0) ? call : undefined;
 }
 
 function open(state: State, chat: string): State {
@@ -85,9 +79,9 @@ function addMessage(state: State, message: ChatMessage): State {
 }
 
 export function reduce(state: State, change: Change): State {
-  switch (change.type) {
-    case 'connect': {
-      const { customer, group } = change;
+  switch (change.name) {
+    case 'people': {
+      const { customer, group } = change.data;
       const current = customer === state.customer ? state.current : customer;
 
       return { ...empty, customer, group, current, cards: state.cards };
@@ -95,29 +89,23 @@ export function reduce(state: State, change: Change): State {
     case 'ready':
       return { ...state, isReady: true };
     case 'message':
-      return addMessage(state, change.message);
+      return addMessage(state, change.data);
     case 'call':
       // A call shows when it ends, so a slow webhook can come after its answer.
-      return {
-        ...state,
-        calls: [...state.calls, change.call].toSorted((a, b) => a.time - b.time),
-      };
+      return { ...state, calls: [...state.calls, change.data].toSorted((a, b) => a.time - b.time) };
     case 'problem':
-      return { ...state, problem: change.problem };
+      return { ...state, problem: change.data.problem };
     case 'cards':
-      return { ...state, cards: change.cards };
-    case 'card': {
-      const { file, name } = change.card;
-
+      return { ...state, cards: change.data };
+    case 'card':
       return {
         ...state,
         cards: state.cards?.map((card) =>
-          card.file === file && card.name === name ? change.card : card,
+          nameCard(card) === nameCard(change.data) ? change.data : card,
         ),
       };
-    }
     case 'open':
-      return open(state, change.chat);
+      return open(state, change.data);
     case 'hideQuickReply':
       return {
         ...state,

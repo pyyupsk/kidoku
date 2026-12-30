@@ -2,30 +2,20 @@ import {
   applyEdits,
   type Card,
   type CardMessage,
-  type Edit,
   listNames,
 } from '@repo/packages/sandbox/src/shared/card.ts';
-import {
-  type Action,
-  type Content,
-  type Place,
-  readMessage,
-  readTap,
-  type Sticker,
-} from '@repo/packages/sandbox/src/shared/message.ts';
-import type { Problem } from '@repo/packages/sandbox/src/shared/problem.ts';
+import { createChats } from '@repo/packages/sandbox/src/shared/chats.ts';
+import { createPeople } from '@repo/packages/sandbox/src/shared/people.ts';
+import type {
+  Requests,
+  SaveRequest,
+  ServerEvent,
+} from '@repo/packages/sandbox/src/shared/protocol.ts';
 
-import { createLine, type Entry } from '#lib/line.ts';
+import { createBot } from '#lib/line.ts';
 import orderCard from '#lib/order-card.json';
 
-type Body = {
-  chat: string;
-  text?: string;
-  action?: Action;
-  message?: Sticker | Place;
-  problem: Problem;
-  edits: Edit[];
-};
+type Posts = { [K in keyof Requests]: (body: Requests[K]) => object | undefined };
 
 const CUSTOMER = `U${'0'.repeat(32)}`;
 const GROUP = `C${'0'.repeat(31)}1`;
@@ -36,43 +26,33 @@ export function startSandbox() {
   let card = orderCard as Card & { message: CardMessage };
   let isUsed = false;
 
-  const emit = ({ name, data }: Entry | { name: string; data: unknown }) =>
+  const emit = ({ name, data }: ServerEvent) =>
     page.dispatchEvent(new MessageEvent(name, { data: JSON.stringify(data) }));
 
-  const line = createLine(() => card.message, emit);
+  const chats = createChats();
+  const bot = createBot(chats, () => card.message);
+  const people = createPeople(chats, bot.receive);
+
+  chats.watch(emit);
 
   async function start() {
     page.dispatchEvent(new Event('open'));
     emit({ name: 'people', data: { customer: CUSTOMER, group: GROUP } });
     emit({ name: 'cards', data: [card] });
-    await line.receive(CUSTOMER, { type: 'follow', isUnblocked: false });
+    await people.follow(CUSTOMER);
+    await bot.finish();
 
     for (const text of ['ping', 'order tea']) {
       // oxlint-disable-next-line no-await-in-loop -- a chat has an order
-      await send(CUSTOMER, { type: 'message', text });
+      await people.send(CUSTOMER, { text });
+      // oxlint-disable-next-line no-await-in-loop -- a chat has an order
+      await bot.finish();
     }
 
     emit({ name: 'ready', data: {} });
   }
 
-  async function send(chat: string, action: Action) {
-    const tap = readTap(action);
-
-    if (tap) {
-      if (tap.shown) {
-        line.add({ chat, from: 'user', text: tap.shown });
-      }
-
-      await line.receive(chat, tap.content);
-    }
-  }
-
-  async function show(chat: string, message: Parameters<typeof readMessage>[0], content: Content) {
-    line.add({ chat, from: 'user', ...readMessage(message) });
-    await line.receive(chat, content);
-  }
-
-  function save(edits: Edit[]) {
+  function save({ edits }: SaveRequest) {
     const message = applyEdits(card.message, edits);
     const values = [...new Set([...(card.values ?? []), ...listNames(message)])];
     card = { ...card, message, values, version: crypto.randomUUID() };
@@ -80,34 +60,28 @@ export function startSandbox() {
     return card;
   }
 
-  function take(path: string, body: Body) {
-    const { chat, text = '', action, message, problem, edits } = body;
+  const posts: Posts = {
+    messages: ({ chat, ...sent }) => void people.send(chat, sent),
+    follow: () => void people.follow(CUSTOMER),
+    problem({ problem }) {
+      chats.setProblem(problem);
 
-    switch (path) {
-      case '/sandbox/messages':
-        if (message) {
-          void show(chat, message, message);
-        } else {
-          void send(chat, action ?? { type: 'message', text });
-        }
+      return undefined;
+    },
+    cards: save,
+    'cards/new': () => {
+      throw new Error('This sample has one card. Make more in your own project.');
+    },
+  };
 
-        break;
-      case '/sandbox/follow':
-        void line.receive(CUSTOMER, { type: 'follow', isUnblocked: true });
-        break;
-      case '/sandbox/problem':
-        line.setProblem(problem);
-        break;
-      case '/sandbox/cards':
-        return Response.json(save(edits));
-      default:
-        return Response.json(
-          { message: 'This sample has one card. Make more in your own project.' },
-          { status: 400 },
-        );
+  function take(name: string, body: unknown) {
+    try {
+      const saved = (posts[name as keyof Requests] as (body: unknown) => object | undefined)(body);
+
+      return saved ? Response.json(saved) : new Response(null, { status: 204 });
+    } catch (error) {
+      return Response.json({ message: (error as Error).message }, { status: 400 });
     }
-
-    return new Response(null, { status: 204 });
   }
 
   window.EventSource = class {
@@ -122,14 +96,14 @@ export function startSandbox() {
   window.fetch = async (input, init) => {
     const request = new Request(input, init);
     const url = new URL(request.url);
+    const name = url.pathname.replace('/sandbox/', '');
 
-    if (url.pathname !== '/sandbox/images') {
-      return take(url.pathname, (await request.json()) as Body);
+    if (name !== 'images') {
+      return take(name, await request.json());
     }
 
     const link = URL.createObjectURL(await request.blob());
-    const message = { type: 'image', previewImageUrl: link, originalContentUrl: link };
-    void show(url.searchParams.get('chat') ?? CUSTOMER, message, { type: 'image', id: link });
+    void people.sendImage(url.searchParams.get('chat') ?? CUSTOMER, link, link);
 
     return new Response(null, { status: 204 });
   };

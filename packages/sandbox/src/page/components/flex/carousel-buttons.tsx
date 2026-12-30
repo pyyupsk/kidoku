@@ -3,6 +3,7 @@ import type { FlexMessageElement } from 'line-flex-message-preview/element';
 import type { RefObject } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 
+import { findCarousel, listBubbles } from '#page/lib/flex';
 import { cn } from '#page/utils/cn';
 
 type Props = { card: RefObject<FlexMessageElement | null> };
@@ -12,19 +13,15 @@ const SIDES = [
   { by: 1, label: 'Next card', place: 'end-2', Icon: IconChevronRight },
 ] as const;
 
-const findCarousel = (card: FlexMessageElement | null) =>
-  card?.shadowRoot?.querySelector<HTMLElement>('.carousel');
-
 function findCenter(element: Element) {
   const { left, width } = element.getBoundingClientRect();
 
   return left + width / 2;
 }
 
-// Brings the next card on that side to the middle.
 function scrollCards(carousel: HTMLElement, by: 1 | -1) {
   const middle = findCenter(carousel);
-  const steps = [...carousel.querySelectorAll('.bubble')]
+  const steps = listBubbles(carousel)
     .map((bubble) => findCenter(bubble) - middle)
     .filter((step) => step * by > 1);
   const isStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -35,7 +32,6 @@ function scrollCards(carousel: HTMLElement, by: 1 | -1) {
   });
 }
 
-// A button on each side where a carousel has more cards.
 export function CarouselButtons({ card }: Readonly<Props>) {
   const [rest, setRest] = useState({ [-1]: 0, 1: 0 });
 

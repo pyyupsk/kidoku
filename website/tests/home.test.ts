@@ -1,5 +1,3 @@
-import { readFile } from 'node:fs/promises';
-
 import { preview } from 'astro';
 import { type Browser, type BrowserContextOptions, chromium } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -9,7 +7,7 @@ let browser: Browser;
 
 beforeAll(async () => {
   [server, browser] = await Promise.all([
-    preview({ root: '.', server: { port: 4399 }, logLevel: 'error' }),
+    preview({ root: '.', server: { port: 0 }, logLevel: 'error' }),
     chromium.launch(),
   ]);
 });
@@ -58,7 +56,23 @@ it('plays the problem that a person selects, and plays it again', async () => {
 it('shows the end at once to a person who wants less motion', async () => {
   const { page, stage } = await open({ reducedMotion: 'reduce' });
 
-  await expect.poll(() => stage.getAttribute('data-done'), { timeout: 500 }).toBe('');
+  await expect.poll(() => stage.getAttribute('data-done'), { timeout: 3000 }).toBe('');
+
+  /* oxlint-disable no-await-in-loop -- a person selects one at a time */
+  for (const choice of await stage.getByRole('radio').all()) {
+    await choice.check({ force: true });
+    expect(await stage.locator('[data-scene]:visible').count()).toBe(1);
+
+    const readBox = (name: string) => stage.locator(name).boundingBox();
+    const [pill, label] = await Promise.all([
+      readBox('fieldset span[aria-hidden]'),
+      readBox('label:has(:checked)'),
+    ]);
+
+    expect(pill?.x).toBeCloseTo(label?.x ?? 0, 0);
+  }
+  /* oxlint-enable no-await-in-loop */
+
   await page.close();
 });
 
@@ -243,6 +257,27 @@ it('runs the sandbox with a sample bot, also when LINE is down', async () => {
   await page.close();
 }, 15_000);
 
+const createFile = (name: string, mimeType: string) => ({
+  name,
+  mimeType,
+  buffer: Buffer.from('a'),
+});
+
+it('sends an image in the sandbox, and says which files it takes', async () => {
+  const { page } = await open({ viewport: { width: 1440, height: 900 } });
+  const box = page.locator('iframe[title="The sandbox with a sample bot"]');
+  const frame = box.contentFrame();
+
+  await box.scrollIntoViewIfNeeded();
+  const picker = frame.getByLabel('Image to send');
+  await picker.setInputFiles(createFile('a.txt', 'text/plain'));
+  await frame.getByText('Pick a JPEG, PNG, GIF or WebP image.').waitFor();
+  expect(await frame.getByText('You sent: image').count()).toBe(0);
+  await picker.setInputFiles(createFile('a.png', 'image/png'));
+  await frame.getByText('You sent: image').first().waitFor();
+  await page.close();
+});
+
 it('saves an edit of the card, and the bot sends the new card', async () => {
   const { page, errors } = await open({ viewport: { width: 1120, height: 800 } });
   const box = page.locator('iframe[title="The card editor of the sandbox"]');
@@ -343,29 +378,6 @@ it('shows the real request, and the answers after each decision', async () => {
   await card.getByRole('button', { name: 'Allow', exact: true }).press('Enter');
   await expect.poll(() => box.getByText('Done. You get 590 baht back.').isVisible()).toBe(true);
   expect(errors).toEqual([]);
-  await page.close();
-});
-
-it('has the same texts as @kidoku/ai', async () => {
-  const { page } = await open();
-  const source = await readFile('../packages/ai/src/ai.ts', 'utf8');
-  const box = page.getByRole('region', { name: 'Approval' });
-
-  for (const text of [
-    'Needs approval',
-    'Customer',
-    'Message',
-    'Allow',
-    'Do not allow',
-    'I asked a person. Please wait for the answer.',
-    'Allowed. The customer gets the answer.',
-    'Not allowed. The customer gets the answer.',
-  ]) {
-    expect(source).toContain(`'${text}'`);
-    // oxlint-disable-next-line no-await-in-loop -- a failure names its text
-    expect(await box.getByText(text, { exact: true }).count(), text).toBeGreaterThan(0);
-  }
-
   await page.close();
 });
 

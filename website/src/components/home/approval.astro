@@ -1,21 +1,23 @@
 ---
+import { TEXTS } from '@repo/packages/ai/src/utils/texts.ts';
+
 import Bubble from '#components/ui/bubble.astro';
 import FlexCard from '#components/ui/flex-card.astro';
 import TextLink from '#components/ui/text-link.astro';
-import { createApproval } from '#lib/approval.ts';
+import { createApproval, REFUND } from '#lib/approval.ts';
 import { LINKS } from '#lib/links.ts';
 
 const TEXT = 'The shirt has a hole. Can I get my money back?';
 
 const OUTCOMES = [
   {
-    staff: 'Allowed. The customer gets the answer.',
-    customer: 'Done. You get 590 baht back.',
+    staff: TEXTS.approved,
+    customer: `Done. You get ${REFUND.amount} baht back.`,
     class:
       'group-data-[decision=allow]/request:visible group-data-[decision=allow]/request:opacity-100',
   },
   {
-    staff: 'Not allowed. The customer gets the answer.',
+    staff: TEXTS.denied,
     customer: 'Our staff did not allow the refund. Can you send a photo of the hole?',
     class:
       'group-data-[decision=deny]/request:visible group-data-[decision=deny]/request:opacity-100',
@@ -57,7 +59,7 @@ const OUTCOME = 'invisible col-start-1 row-start-1 opacity-0 transition-opacity 
         <div class="self-end">
           <Bubble from="customer">{TEXT}</Bubble>
         </div>
-        <Bubble from="bot">I asked a person. Please wait for the answer.</Bubble>
+        <Bubble from="bot">{TEXTS.wait}</Bubble>
         <div class="grid" aria-live="polite">
           {OUTCOMES.map((outcome) => (
             <div class:list={[OUTCOME, 'delay-300', outcome.class]}>

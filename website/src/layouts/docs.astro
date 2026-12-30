@@ -11,34 +11,33 @@ import SectionLink from '#components/docs/section-link.astro';
 import TopBar from '#components/docs/top-bar.astro';
 import TypeTip from '#components/docs/type-tip.astro';
 import Page from '#layouts/page.astro';
+import type { DocsPage } from '#lib/docs.ts';
 import { LINKS } from '#lib/links.ts';
+import { KEY } from '#lib/manager.ts';
 import { writeTrail } from '#utils/schema.ts';
 
 interface Props {
-  id: string;
-  markdown: string;
-  title: string;
-  search: string;
-  description: string;
+  page: DocsPage;
   headings: MarkdownHeading[];
 }
 
-const { id, markdown, title, search, description, headings } = Astro.props;
+const { page, headings } = Astro.props;
+const { id, title, search, description } = page;
 
 const trail = [
   { name: 'kidoku', path: '/' },
   { name: 'Docs', path: LINKS.docs },
-  ...(id === 'index' ? [] : [{ name: title, path: Astro.url.pathname }]),
+  ...(id === 'index' ? [] : [{ name: title, path: page.href }]),
 ];
 ---
 
 <Page title={`${search} | kidoku`} description={description} data={writeTrail(trail, Astro.site)}>
-  <link slot="head" rel="alternate" type="text/markdown" href={`/docs/${id}.md`} />
+  <link slot="head" rel="alternate" type="text/markdown" href={page.file} />
   <link slot="head" rel="license" href="/licenses/lobe-icons.txt" />
-  <script is:inline slot="head">
+  <script is:inline slot="head" define:vars={{ KEY }}>
     // Before the first paint, so the commands do not change in front of the reader.
     try {
-      const manager = localStorage.getItem('kidoku-manager');
+      const manager = localStorage.getItem(KEY);
 
       if (manager) {
         document.documentElement.dataset.manager = manager;
@@ -52,7 +51,7 @@ const trail = [
   <div class="mx-auto flex max-w-7xl gap-12 px-4 sm:px-8">
     <nav
       aria-label="Docs"
-      class="side-menu sticky top-16 -mr-6 -ml-3 hidden h-(--height-side) w-62 shrink-0 scrollbar-gutter-stable flex-col gap-6 overflow-y-auto overscroll-contain py-10 pr-3 lg:flex"
+      class="side-menu sticky top-docs-bar -mr-6 -ml-3 hidden h-(--height-side) w-62 shrink-0 scrollbar-gutter-stable flex-col gap-6 overflow-y-auto overscroll-contain py-10 pr-3 lg:flex"
     >
       <Menu />
     </nav>
@@ -83,7 +82,7 @@ const trail = [
       <article data-pagefind-body>
         <h1 class="text-title font-bold tracking-tight text-balance">{title}</h1>
         <p class="mt-4 text-xl text-pretty text-muted">{description}</p>
-        <PageTools id={id} markdown={markdown} />
+        <PageTools page={page} />
         <div class="prose mt-10">
           <slot />
         </div>
@@ -93,7 +92,7 @@ const trail = [
     </div>
     <nav
       aria-label="On this page"
-      class="sticky top-16 -mr-6 hidden h-(--height-side) w-54 shrink-0 scrollbar-gutter-stable overflow-y-auto overscroll-contain py-12 pr-3 xl:block"
+      class="sticky top-docs-bar -mr-6 hidden h-(--height-side) w-54 shrink-0 scrollbar-gutter-stable overflow-y-auto overscroll-contain py-12 pr-3 xl:block"
     >
       <Contents headings={headings} />
     </nav>
@@ -105,11 +104,9 @@ const trail = [
 </Page>
 
 <script>
-  import { copy } from '#lib/copy.ts';
   import { pickManager } from '#lib/manager.ts';
   import { playChat, playOnce } from '#lib/seen.ts';
 
-  document.querySelectorAll<HTMLElement>('[data-copy]:not(.section-link)').forEach(copy);
   document.querySelectorAll<HTMLElement>('.chat-lines').forEach(playChat);
   document.querySelectorAll<HTMLElement>('.timeline').forEach(playOnce);
   pickManager([...document.querySelectorAll<HTMLElement>('[data-pick]')]);

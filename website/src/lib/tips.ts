@@ -1,5 +1,6 @@
+import { moveByArrows } from '#lib/arrows.ts';
+
 const GAP = 6;
-const STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
 /** Shows the type of the name that a person points at, and the messages of its route. */
 export function showTypes(box: HTMLElement) {
@@ -38,20 +39,9 @@ export function showTypes(box: HTMLElement) {
 
   const reset = () => show(names.find((name) => name.matches(':focus-visible')) ?? first);
 
-  // One stop for Tab, and the arrows go from name to name.
-  const handleKey = (event: KeyboardEvent, name: HTMLElement) => {
-    const by = STEPS[event.key];
-    const next = by && names.at((names.indexOf(name) + by) % names.length);
-
-    if (next) {
-      event.preventDefault();
-      names.forEach((other) => (other.tabIndex = other === next ? 0 : -1));
-      next.focus();
-    }
-  };
+  moveByArrows(names, first);
 
   for (const name of names) {
-    name.tabIndex = name === first ? 0 : -1;
     name.addEventListener('pointerenter', () => show(name));
     name.addEventListener('focus', () => show(name));
     name.addEventListener('click', (event) => {
@@ -59,7 +49,6 @@ export function showTypes(box: HTMLElement) {
       show(name);
     });
     name.addEventListener('blur', reset);
-    name.addEventListener('keydown', (event) => handleKey(event, name));
   }
 
   // The last name of a route says the most about it, such as the type of its parameter.

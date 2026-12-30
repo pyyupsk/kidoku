@@ -1,3 +1,5 @@
+import { findBubble } from './flex';
+
 export type Frame = Record<'--top' | '--left' | '--width' | '--height' | '--corners', string>;
 
 const GAP = 4;
@@ -8,7 +10,7 @@ const readRadius = (element: Element) =>
 
 // Two corners of a part are round when the part fills that side of the card.
 function measureRadius(part: Element, box: DOMRect) {
-  const card = part.closest('.card') ?? part.querySelector('.card');
+  const card = findBubble(part);
 
   if (!card) {
     return `${RADIUS}px`;

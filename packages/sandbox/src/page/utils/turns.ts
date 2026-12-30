@@ -1,11 +1,8 @@
-import { type Call, isFailed } from '#shared/call';
+import { type Call, isFailed, isWebhook } from '#shared/call';
 
-// A webhook, and the calls that the bot made for it.
 export type Turn = [first: Call, ...rest: Call[]];
 
 type Sent = { replyToken?: string; events?: { replyToken?: string }[] };
-
-export const isWebhook = ({ kind }: Call) => ['text', 'tap', 'follow'].includes(kind);
 
 function readToken({ request }: Call) {
   const { replyToken, events } = (request ?? {}) as Sent;
@@ -52,6 +49,5 @@ export function readTurn(turn: Turn) {
   return { state: isFailed(first) || own.some(isFailed) ? 'failed' : 'silent' } as const;
 }
 
-// A call failed, and no answer arrived after all.
 export const isUnresolved = (turn: Turn) =>
   turn.some(isFailed) && readTurn(turn).state !== 'answered';

@@ -12,8 +12,6 @@ import Link from '@tabler/icons/outline/link.svg';
 </template>
 
 <script>
-  import { copy } from '#lib/copy.ts';
-
   const template = document.querySelector<HTMLTemplateElement>('[data-section-link]');
 
   document.querySelectorAll<HTMLElement>('.prose > h2[id]').forEach((heading) => {
@@ -24,7 +22,6 @@ import Link from '@tabler/icons/outline/link.svg';
       button.dataset['copy'] = new URL(`#${heading.id}`, location.href).href;
       heading.ariaLabel = heading.textContent; // a list of headings leaves the button out
       heading.append(link);
-      copy(button); // it looks for the status next to the button
     }
   });
 </script>

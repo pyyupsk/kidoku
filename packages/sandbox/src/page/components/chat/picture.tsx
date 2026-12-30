@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useState } from 'preact/hooks';
 
 import { cn } from '#page/utils/cn';
 import type { ChatMessage } from '#shared/message';
@@ -10,14 +10,19 @@ type Props = {
 };
 
 export function Picture({ picture, isMine, onRender }: Readonly<Props>) {
-  const { url, link } = picture;
+  const { kind, url } = picture;
   const [state, setState] = useState<'loading' | 'shown' | 'broken'>('loading');
-  const name = link ? 'image' : 'sticker';
+
+  useLayoutEffect(() => {
+    if (state !== 'loading') {
+      onRender();
+    }
+  }, [state]);
 
   if (state === 'broken') {
     return (
       <p class="max-w-61.5 rounded-bubble bg-theirs px-3 py-2 text-note wrap-anywhere text-error">
-        The {name} did not load: {url}
+        The {kind} did not load: {url}
       </p>
     );
   }
@@ -25,24 +30,18 @@ export function Picture({ picture, isMine, onRender }: Readonly<Props>) {
   const image = (
     <img
       class={cn(
-        link ? 'max-h-80 max-w-61.5 rounded-bubble' : 'size-37 object-contain',
+        kind === 'image' ? 'max-h-80 max-w-61.5 rounded-bubble' : 'size-37 object-contain',
         state === 'loading' && 'size-37 bg-pill/20',
       )}
       src={url}
-      alt={`${link ? 'Image' : 'Sticker'} from ${isMine ? 'you' : 'your bot'}`}
-      onLoad={() => {
-        setState('shown');
-        requestAnimationFrame(onRender);
-      }}
-      onError={() => {
-        setState('broken');
-        requestAnimationFrame(onRender);
-      }}
+      alt={`${kind === 'image' ? 'Image' : 'Sticker'} from ${isMine ? 'you' : 'your bot'}`}
+      onLoad={() => setState('shown')}
+      onError={() => setState('broken')}
     />
   );
 
-  return link ? (
-    <a class="rounded-bubble" href={link} target="_blank" rel="noreferrer">
+  return kind === 'image' ? (
+    <a class="rounded-bubble" href={picture.link} target="_blank" rel="noreferrer">
       {image}
     </a>
   ) : (

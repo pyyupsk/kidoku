@@ -1,4 +1,12 @@
-import { type CardMessage, type Edit, type NewPart, readPart, splitPath } from '#shared/card';
+import {
+  type CardMessage,
+  type Edit,
+  NEW_PARTS,
+  type NewPart,
+  ROOT,
+  splitPath,
+} from '#shared/card';
+import { readPart } from '#shared/json';
 
 type Part = {
   type?: string;
@@ -17,6 +25,9 @@ export type Field = {
   // LINE refuses the part without it, so an empty value stays.
   isNeeded?: true;
 };
+
+// An edit, and the part to show after it.
+export type Change = { edit: Edit; path: string };
 
 export const TITLES: Record<string, string> = {
   bubble: 'Bubble',
@@ -170,12 +181,12 @@ export function listPlaces(message: CardMessage, path: string): Place[] {
 export function listNewParts(message: CardMessage, place: string): NewPart[] {
   const box = readType(message, splitPath(splitPath(place).parent).parent);
 
-  return box?.layout === 'baseline' ? ['text'] : ['text', 'button', 'box', 'separator'];
+  return box?.layout === 'baseline' ? ['text'] : (Object.keys(NEW_PARTS) as NewPart[]);
 }
 
 export function nameRow(message: CardMessage, path: string) {
   const type = readType(message, path)?.type ?? '';
-  const key = path.slice(path.lastIndexOf('/') + 1);
+  const { key } = splitPath(path);
 
   if (BLOCKS.includes(key)) {
     return key.charAt(0).toUpperCase() + key.slice(1);
@@ -184,7 +195,6 @@ export function nameRow(message: CardMessage, path: string) {
   return path === '' ? 'Message' : (TITLES[type] ?? type);
 }
 
-// Each part of the card, from the top to the bottom.
 export function listRows(
   message: CardMessage,
   path = '',
@@ -208,7 +218,7 @@ export function listRows(
       text: part.altText ?? part.text ?? action?.label,
       depth,
     },
-    ...(path === '' ? listRows(message, '/contents', 0) : []),
+    ...(path === '' ? listRows(message, ROOT) : []),
     ...children.flatMap((child) => listRows(message, child, depth + 1)),
   ];
 }
@@ -237,7 +247,6 @@ export function addEdit(edits: Edit[], edit: Edit) {
   return [...(isSame ? edits.slice(0, -1) : edits), { ...edit, ...also }];
 }
 
-// Moves a part one place, and says where it is then.
 export function movePart(message: CardMessage, path: string, by: 1 | -1) {
   const { parent, key } = splitPath(path);
   const siblings = readPart(message, parent);
@@ -248,7 +257,6 @@ export function movePart(message: CardMessage, path: string, by: 1 | -1) {
     : undefined;
 }
 
-// Removes a part, and says which part is around it.
 export function removePart(message: CardMessage, path: string) {
   const { parent } = splitPath(path);
 
@@ -256,5 +264,3 @@ export function removePart(message: CardMessage, path: string) {
     ? { edit: { type: 'remove', path } as const, path: splitPath(parent).parent }
     : undefined;
 }
-
-export type Change = { edit: Edit; path: string };

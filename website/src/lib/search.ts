@@ -15,7 +15,6 @@ type Pagefind = {
 };
 
 const PATH = '/pagefind/pagefind.js'; // `pagefind` writes it after the build, so `astro dev` has none
-const HINT = 'Write a word, such as "group" or "429".';
 
 let library: Promise<Pagefind> | undefined;
 
@@ -40,7 +39,6 @@ function find<K extends keyof HTMLElementTagNameMap>(root: ParentNode, tag: K, n
 const weigh = ({ weighted_locations: matches }: Section) =>
   matches.reduce((sum, { weight }) => sum + weight, 0);
 
-// The two best sections of a page.
 const pickSections = (page: Page) =>
   page.sub_results
     .toSorted((a, b) => weigh(b) - weigh(a))
@@ -59,6 +57,7 @@ function count(results: number, text: string) {
 export function search(dialog: HTMLDialogElement, buttons: HTMLElement[]) {
   const input = find(dialog, 'input');
   const status = find(dialog, 'output');
+  const hint = status.textContent;
   const list = find(dialog, 'ul');
   const row = find(dialog, 'template');
 
@@ -78,7 +77,7 @@ export function search(dialog: HTMLDialogElement, buttons: HTMLElement[]) {
 
     if (!text) {
       list.replaceChildren();
-      status.textContent = HINT;
+      status.textContent = hint;
 
       return;
     }

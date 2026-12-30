@@ -3,29 +3,21 @@ import type { InferGetStaticPropsType } from 'astro';
 import { render } from 'astro:content';
 
 import Docs from '#layouts/docs.astro';
-import { readMenu } from '#lib/docs.ts';
-import { writePage } from '#utils/markdown.ts';
+import { readPages } from '#lib/docs.ts';
 
 export async function getStaticPaths() {
-  const pages = (await readMenu()).flatMap((group) => group.pages);
-
-  return pages.map(({ entry }) => ({
-    params: { page: entry.id === 'index' ? undefined : entry.id },
-    props: { entry },
+  return (await readPages()).map((page) => ({
+    params: { page: page.id === 'index' ? undefined : page.id },
+    props: { page },
   }));
 }
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 
-const { entry } = Astro.props;
-const { Content, headings } = await render(entry);
+const { page } = Astro.props;
+const { Content, headings } = await render(page.entry);
 ---
 
-<Docs
-  id={entry.id}
-  markdown={writePage({ ...entry.data, body: entry.body ?? '' })}
-  {...entry.data}
-  headings={headings}
->
+<Docs page={page} headings={headings}>
   <Content />
 </Docs>

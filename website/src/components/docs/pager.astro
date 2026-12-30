@@ -2,9 +2,9 @@
 import Left from '@tabler/icons/outline/arrow-left.svg';
 import Right from '@tabler/icons/outline/arrow-right.svg';
 
-import { readMenu } from '#lib/docs.ts';
+import { readPages } from '#lib/docs.ts';
 
-const pages = (await readMenu()).flatMap((group) => group.pages);
+const pages = await readPages();
 const index = pages.findIndex(({ href }) => href === Astro.url.pathname);
 const previous = pages[index - 1];
 const next = pages[index + 1];

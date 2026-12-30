@@ -1,7 +1,8 @@
+import { moveByArrows } from '#lib/arrows.ts';
+
 const GAP = 6;
 const EDGE = 16;
 const WAIT = 120; // a pointer that only passes opens nothing
-const STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
 function place(tip: HTMLElement, name: HTMLElement) {
   const [box = name.getBoundingClientRect()] = name.getClientRects();
@@ -50,25 +51,14 @@ export function showHints(tip: HTMLElement, frames: HTMLElement[]) {
   for (const frame of frames) {
     const names = [...frame.querySelectorAll<HTMLElement>('[data-hint]')];
 
-    // One stop for Tab, and the arrows go from name to name.
-    const handleKey = (event: KeyboardEvent, name: HTMLElement) => {
-      const by = STEPS[event.key];
-      const next = by && names.at((names.indexOf(name) + by) % names.length);
-
-      if (next) {
-        event.preventDefault();
-        names.forEach((other) => (other.tabIndex = other === next ? 0 : -1));
-        next.focus();
-      }
-    };
+    moveByArrows(names);
 
     if (names.length > 0) {
       frame.querySelector('pre')?.removeAttribute('tabindex'); // the names scroll it too
     }
 
-    names.forEach((name, index) => {
+    names.forEach((name) => {
       name.role = 'button';
-      name.tabIndex = index === 0 ? 0 : -1;
       name.addEventListener('pointerenter', ({ pointerType }) => {
         if (pointerType === 'mouse') {
           clearTimeout(timer);
@@ -84,7 +74,6 @@ export function showHints(tip: HTMLElement, frames: HTMLElement[]) {
       name.addEventListener('click', () => open(name));
       name.addEventListener('focus', () => open(name));
       name.addEventListener('blur', close);
-      name.addEventListener('keydown', (event) => handleKey(event, name));
     });
   }
 

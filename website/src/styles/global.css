@@ -19,14 +19,11 @@
   --color-daruma: #e2401b;
 
   /* The chat looks like LINE in its light theme, as in the sandbox. */
-  --color-sky: #8cabd8;
+  --color-sky: #8cabd8; /* `theme-color` in `layouts/page.astro` is the same */
   --color-on-sky: #1b2a3d;
   --color-pill: #4a6189;
   --color-mine: #78e27e;
-  --color-link: #2f5fa8;
   --color-sandbox: #f3f4f6;
-  --color-button: #0b7a3b;
-  --color-button-soft: #e3e6ea;
 
   --text-display: clamp(2.75rem, 1.6rem + 4.6vw, 5.5rem);
   --text-display--line-height: 0.98;
@@ -38,7 +35,10 @@
   --shadow-menu: 0 12px 32px rgb(26 22 19 / 14%);
   --radius-bubble: 1.375rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --spacing-hero: calc(100svh - 5rem);
+  --spacing-header: 5rem;
+  --spacing-docs-bar: 4rem;
+  --spacing-under-bar: calc(var(--spacing-docs-bar) + 1rem);
+  --spacing-hero: calc(100svh - var(--spacing-header));
   --animate-rock: rock 900ms 380ms ease-in-out;
 
   @keyframes rock {
@@ -62,7 +62,7 @@
   :root {
     color-scheme: light;
     --rows-first-fits: auto 1fr;
-    --height-side: calc(100dvh - 4rem);
+    --height-side: calc(100dvh - var(--spacing-docs-bar));
     --height-search: calc(100dvh - 12rem);
     --scale-two-thirds: calc(2 / 3);
 
@@ -79,7 +79,7 @@
     --astro-code-token-link: var(--color-paper);
   }
 
-  /* As in the sandbox. A touch screen keeps its own scrollbar, which takes no room. */
+  /* A touch screen keeps its own scrollbar, which takes no room. */
   @media (pointer: fine) {
     ::-webkit-scrollbar {
       width: 10px;

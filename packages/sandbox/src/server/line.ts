@@ -3,85 +3,29 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import { setTimeout } from 'node:timers/promises';
 
-import type { Call } from '#shared/call';
-import { type LineMessage, readMessage } from '#shared/message';
+import type { Chats, StoredFile } from '#shared/chats';
+import { SLOW_SECONDS } from '#shared/problem';
+import { type Answer, describeLate, DOWN, type SendRequest, takeMessages } from '#shared/take';
 
-import type { Chats, StoredFile } from './chats';
 import { checkMessages } from './check/messages';
 import { readJson, sendFile, sendJson } from './http';
 
-// kidoku waits 10 seconds for LINE.
-const SLOW = 12_000;
+type FileAnswer = Answer & { file?: StoredFile };
 
-const DOWN = { status: 500, response: { message: 'Internal server error' } };
+function send(chats: Chats, kind: 'reply' | 'push', body: unknown, retryKey?: string) {
+  const request = body as SendRequest;
 
-type SendRequest = { replyToken?: string; to?: string; messages: LineMessage[] };
-
-type Answer = Pick<Call, 'kind' | 'chat' | 'arrived' | 'response'> & {
-  status: number;
-  file?: StoredFile;
-};
-
-function takeMessages(
-  chats: Chats,
-  kind: 'reply' | 'push',
-  request: SendRequest,
-  retryKey = '',
-): Answer {
-  const { replyToken = '', to, messages } = request;
-  const chat = kind === 'push' ? to : chats.readToken(replyToken);
-  const problem = chats.readProblem();
-
-  if (problem === 'down') {
-    return { kind, chat: chat ?? undefined, ...DOWN };
-  }
-
-  const refusal = checkMessages(messages);
-
-  if (refusal) {
-    return { kind, chat: chat ?? undefined, status: 400, response: refusal };
-  }
-
-  if (!chat) {
-    const message = kind === 'push' ? 'The request body has no `to`' : 'Invalid reply token';
-
-    return { kind, status: 400, response: { message } };
-  }
-
-  if (kind === 'push' && chats.retryKeys.has(retryKey)) {
-    return { kind, chat, status: 409, response: { message: 'The retry key is already accepted' } };
-  }
-
-  if (kind === 'push' && problem === 'quota') {
-    return {
-      kind,
-      chat,
-      status: 429,
-      response: { message: 'You have reached your monthly limit.' },
-    };
-  }
-
-  if (retryKey) {
-    chats.retryKeys.add(retryKey);
-  }
-
-  chats.dropToken(replyToken);
-
-  for (const message of messages) {
-    chats.add({ chat, from: 'bot', ...readMessage(message) });
-  }
-
-  return { kind, chat, status: 200, arrived: true, response: {} };
+  return takeMessages(chats, kind, request, { retryKey, refusal: checkMessages(request.messages) });
 }
 
-function answer(chats: Chats, path: string, request: unknown, retryKey?: string): Answer {
+function answer(chats: Chats, path: string, request: unknown, retryKey?: string): FileAnswer {
   const id = path.split('/').at(-1);
 
   switch (true) {
     case path === 'POST /v2/bot/message/reply':
-      return takeMessages(chats, 'reply', request as SendRequest);
+      return send(chats, 'reply', request);
     case path === 'POST /v2/bot/message/push':
-      return takeMessages(chats, 'push', request as SendRequest, retryKey);
+      return send(chats, 'push', request, retryKey);
     case path.startsWith('POST /v2/bot/message/validate/'): {
       const refusal = checkMessages((request as SendRequest).messages);
 
@@ -143,7 +87,7 @@ async function handle(chats: Chats, request: IncomingMessage, response: ServerRe
   }
 
   let body: unknown;
-  let answered: Answer;
+  let answered: FileAnswer;
 
   try {
     body = request.method === 'POST' ? await readJson(request) : undefined;
@@ -162,7 +106,7 @@ async function handle(chats: Chats, request: IncomingMessage, response: ServerRe
   }
 
   if (chats.readProblem() === 'slow') {
-    await Promise.race([setTimeout(SLOW), once(response, 'close')]);
+    await Promise.race([setTimeout(SLOW_SECONDS * 1000), once(response, 'close')]);
   }
 
   const { file, ...call } = answered;
@@ -174,7 +118,7 @@ async function handle(chats: Chats, request: IncomingMessage, response: ServerRe
       time,
       request: body,
       status: undefined,
-      response: `Your bot stopped waiting. LINE was about to answer ${answered.status}.`,
+      response: describeLate(answered.status),
     });
 
     return;
@@ -189,7 +133,6 @@ async function handle(chats: Chats, request: IncomingMessage, response: ServerRe
   }
 }
 
-// Starts a server that acts as LINE, and returns its address.
 export async function startLine(chats: Chats) {
   const server = createServer((request, response) => {
     void handle(chats, request, response);

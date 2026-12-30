@@ -7,19 +7,34 @@ const FAILURES = [
   ['LINE delivers the same event twice', 'Answers once'],
 ] as const;
 
+const LOOKS = {
+  kept: 'step-done bg-mine',
+  told: 'bg-paper',
+  lost: 'border-2 border-dashed border-faint text-muted',
+};
+
 const ORDERS = [
-  { name: 'Many bots', steps: ['Tell LINE “got it”', 'Do the work', 'Send the answer'], lost: 1 },
+  {
+    name: 'Many bots',
+    steps: [
+      { text: 'Tell LINE “got it”', look: 'told' },
+      { text: 'Do the work, and fail', look: 'lost', isFailing: true },
+      { text: 'Send the answer', look: 'lost' },
+    ],
+  },
   {
     name: 'kidoku',
     steps: [
-      'Store the message',
-      'Tell LINE “got it”',
-      'Do the work, again if it fails',
-      'Send the answer',
+      { text: 'Store the message', look: 'kept' },
+      { text: 'Tell LINE “got it”', look: 'kept' },
+      { text: 'Do the work, again if it fails', look: 'kept', isFailing: true },
+      { text: 'Send the answer', look: 'kept' },
     ],
-    lost: -1,
   },
-];
+] satisfies {
+  name: string;
+  steps: { text: string; look: keyof typeof LOOKS; isFailing?: boolean }[];
+}[];
 ---
 
 <section class="mx-auto max-w-7xl px-4 py-24 sm:px-8 sm:py-32">
@@ -32,24 +47,20 @@ const ORDERS = [
   </p>
 
   <div data-play="order" class="mt-12 grid gap-8">
-    {ORDERS.map(({ name, steps, lost }) => (
+    {ORDERS.map(({ name, steps }) => (
       <div class="grid gap-3 lg:grid-cols-6 lg:items-center">
         <h3 class="text-lg font-semibold">{name}</h3>
         <ol class="grid gap-2 sm:grid-cols-4 lg:col-span-5">
-          {steps.map((step, index) => (
+          {steps.map(({ text, look, isFailing }, index) => (
             <li
               style={{ '--step': index }}
               class:list={[
                 'flex min-h-16 items-center rounded-2xl px-5 py-3 font-medium',
-                lost === -1 && 'bg-mine',
-                lost !== -1 && index < lost && 'bg-paper',
-                lost !== -1 && index >= lost && 'border-2 border-dashed border-faint text-muted',
-                lost === -1 && 'step-done',
-                (index === lost || step.includes('again')) && 'step-fails',
+                LOOKS[look],
+                isFailing && 'step-fails',
               ]}
             >
-              {step}
-              {index === lost && ', and fail'}
+              {text}
             </li>
           ))}
         </ol>

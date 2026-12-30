@@ -1,0 +1,17 @@
+---
+import Check from '@tabler/icons/outline/check.svg';
+import Copy from '@tabler/icons/outline/copy.svg';
+
+const ICON =
+  'col-start-1 row-start-1 size-5 transition duration-200 ease-out motion-reduce:transition-opacity';
+---
+
+<span class="grid" aria-hidden="true">
+  <Copy class:list={[ICON, 'group-data-copied:scale-50 group-data-copied:opacity-0']} />
+  <Check
+    class:list={[
+      ICON,
+      'scale-50 opacity-0 group-data-copied:scale-100 group-data-copied:opacity-100',
+    ]}
+  />
+</span>

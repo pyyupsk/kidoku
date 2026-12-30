@@ -6,8 +6,9 @@ import { Segments } from '#components/ui/segments';
 import { useKeys } from '#page/hooks/useKeys';
 import { cn } from '#page/utils/cn';
 import { type Draft, drawDraft } from '#page/utils/draft';
-import { addEdit, type Change, listRows, movePart, removePart } from '#page/utils/parts';
-import { type Card, type CardMessage, type Edit, readPart, splitPath } from '#shared/card';
+import { addEdit, type Change, listRows } from '#page/utils/parts';
+import { type Card, type CardMessage, type Edit, ROOT, splitPath } from '#shared/card';
+import { readPart } from '#shared/json';
 
 import { CardCanvas } from './card-canvas';
 import { CardStatus } from './card-status';
@@ -29,20 +30,19 @@ const PANELS = [
 ];
 
 export function CardEditor({ card, draft, onEdit, onSave, onClose }: Readonly<Props>) {
-  const section = useRef<HTMLElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const isAdded = useRef(false);
-  const [picked, setPicked] = useState('/contents');
+  const [picked, setPicked] = useState(ROOT);
   // A narrow screen has room for one of the two.
   const [isListOpen, setIsListOpen] = useState(false);
   const { edits, isOld, drawn: message } = drawDraft(card, card.message, draft);
   // An undo can take the picked part away.
-  const path = readPart(message, picked) ? picked : '/contents';
+  const path = readPart(message, picked) ? picked : ROOT;
 
   const undone = draft?.undone ?? [];
   const canEdit = !card.readOnly && !isOld;
 
-  // Shows the part that an edit changes.
   const showEdit = ({ type, path: target }: Edit) =>
     setPicked(type === 'set' ? splitPath(target).parent : target);
 
@@ -70,8 +70,8 @@ export function CardEditor({ card, draft, onEdit, onSave, onClose }: Readonly<Pr
     }
   }
 
-  function change(made?: Change) {
-    if (made && canEdit) {
+  function change(made: Change) {
+    if (canEdit) {
       isAdded.current = made.edit.type === 'add';
       onEdit(addEdit(edits, made.edit));
       setPicked(made.path);
@@ -87,15 +87,14 @@ export function CardEditor({ card, draft, onEdit, onSave, onClose }: Readonly<Pr
     }
   }
 
-  // The part around the picked one.
   function leave() {
     const { parent, key } = splitPath(path);
-    setPicked((/^\d+$/.test(key) ? splitPath(parent).parent : parent) || '/contents');
+    setPicked((/^\d+$/.test(key) ? splitPath(parent).parent : parent) || ROOT);
   }
 
   function write() {
-    const field = section.current
-      ?.querySelector('form label')
+    const field = form.current
+      ?.querySelector('label')
       ?.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea');
     field?.focus();
     field?.select();
@@ -110,7 +109,7 @@ export function CardEditor({ card, draft, onEdit, onSave, onClose }: Readonly<Pr
 
   // A new part is ready to write in. A phone keeps its keyboard away until someone taps.
   useLayoutEffect(() => {
-    section.current?.querySelector('form')?.scrollTo({ top: 0 });
+    form.current?.scrollTo({ top: 0 });
 
     if (isAdded.current && matchMedia('(pointer: fine)').matches) {
       write();
@@ -125,17 +124,12 @@ export function CardEditor({ card, draft, onEdit, onSave, onClose }: Readonly<Pr
     'mod+shift+z': redo,
     'mod+y': redo,
     escape: leave,
-    delete: () => change(removePart(message, path)),
-    backspace: () => change(removePart(message, path)),
     arrowup: () => step(-1),
     arrowdown: () => step(1),
-    'alt+arrowup': () => change(movePart(message, path, -1)),
-    'alt+arrowdown': () => change(movePart(message, path, 1)),
   });
 
   return (
     <section
-      ref={section}
       class="appear flex min-h-0 min-w-0 flex-1 flex-col bg-panel px-4 pb-4 lg:rounded-2xl lg:px-5"
       aria-labelledby="card-title"
     >
@@ -184,11 +178,12 @@ export function CardEditor({ card, draft, onEdit, onSave, onClose }: Readonly<Pr
         <PartList message={message} path={path} isHidden={!isListOpen} onPick={pick} />
         <CardCanvas message={message} path={path} onPick={pick} onWrite={write} />
         <PartForm
-          card={isOld ? { ...card, readOnly: 'The file changed.' } : card}
+          form={form}
+          card={card}
           message={message}
           path={path}
           isHidden={isListOpen}
-          onEdit={(edit) => onEdit(addEdit(edits, edit))}
+          isDisabled={!canEdit}
           onChange={change}
         />
       </div>

@@ -1,18 +1,8 @@
+import { type Fields, isObject } from '#shared/json';
+import type { Detail } from '#shared/refusal';
+
 import { checkAction, checkActions } from './actions';
-import {
-  checkFields,
-  type Detail,
-  type Fields,
-  isObject,
-  line,
-  list,
-  oneOf,
-  optional,
-  picture,
-  read,
-  type Rule,
-  words,
-} from './rules';
+import { checkFields, line, list, oneOf, optional, picture, read, type Rule, words } from './rules';
 
 const color: Rule = (value) =>
   /^#[A-Fa-f0-9]{6}$/.test(read(value)) ? undefined : 'must match "^#[A-Fa-f0-9]{6}$"';

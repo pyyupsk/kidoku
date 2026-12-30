@@ -127,7 +127,7 @@ it('adds a property in the style of the object', () => {
     order.replace('wrap: true }', "wrap: true, size: 'xl' }"),
   );
   expect(edit({ type: 'set', path: `${TOTAL}/size`, value: 'xl' })).toBe(
-    order.replace('text: sum,', "text: sum,\n          size: 'xl',"),
+    order.replace('text: sum, // keep me', "text: sum, // keep me\n          size: 'xl',"),
   );
 });
 

@@ -26,6 +26,9 @@ const CARD = /import \{ orderCard \} from .+\n/; // the file is in the project, 
 
 const LONGEST = 180; // a longer type says nothing at a glance
 
+/** A configuration file needs `cf` or Vite, which this program does not have. */
+export const isSample = (meta: string) => !meta.includes('config.ts');
+
 /** Finds the type of each name in a sample of the docs, which can leave out parts of the project. */
 export function readSample(code: string) {
   const [card = ''] = CARD.exec(code) ?? [];

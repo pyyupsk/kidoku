@@ -1,8 +1,10 @@
+import { LINK } from '#shared/action';
+import { isObject } from '#shared/json';
+import type { Detail } from '#shared/refusal';
+
 import {
   checkFields,
-  type Detail,
   isMissing,
-  isObject,
   needed,
   oneOf,
   optional,
@@ -30,7 +32,7 @@ const address: Rule = (value) => {
     return 'invalid uri';
   }
 
-  return /^(https?|line|tel|mailto):/i.test(read(value)) ? undefined : 'invalid uri scheme';
+  return LINK.test(read(value)) ? undefined : 'invalid uri scheme';
 };
 
 const DATES: Record<string, RegExp> = {

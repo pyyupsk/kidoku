@@ -4,15 +4,14 @@ import TextLink from '#components/ui/text-link.astro';
 import TypedCode from '#components/ui/typed-code.astro';
 import WrongCode from '#components/ui/wrong-code.astro';
 import { LINKS } from '#lib/links.ts';
+import { ROUTES } from '#lib/routes.ts';
+
+const lines = ROUTES.map(({ code }) => `  ${code}`);
 
 const CODE = `import { Bot, buttons } from 'kidoku';
 
 const bot = new Bot<Env>()
-  .follow('Thanks for adding us!')
-  .text('ping', 'pong')
-  .text('order :item', ({ params }) => \`One \${params.item}, got it.\`)
-  .text('size', buttons('Which size?', { S: 'size/S', M: 'size/M' }))
-  .postback('size/:size', ({ params }) => \`Size \${params.size}, got it.\`);`;
+${lines.join('\n')};`;
 
 const WRONG = `// @errors: 2551
 import { Bot } from 'kidoku';

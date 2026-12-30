@@ -1,5 +1,5 @@
 import { render } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 
 import { CallList } from '#components/calls/call-list';
 import { CardsPage } from '#components/cards/cards-page';
@@ -18,22 +18,22 @@ function App() {
   const isListOpen = route.page === 'calls';
   const wanted = (!isCardsOpen && route.name) || state.customer;
   const isListed = listChats(state).includes(wanted);
-  const drafts = useDrafts((card) => change({ type: 'card', card }));
+  const drafts = useDrafts((card) => change({ name: 'card', data: card }));
   const isReady = useLive(state.isReady ? 'page' : undefined);
   const input = useRef<HTMLInputElement>(null);
 
   // The customer has a new id after each start, so the address does not keep it.
   const nameRoute = (chat: string) => (chat === state.customer ? '' : chat);
 
-  // A chat can come after the page opens, because the server sends the messages again.
-  useEffect(() => {
+  // The server sends the chats after the page opens, and again with a new customer after a restart.
+  useLayoutEffect(() => {
     if (isListed && !isCardsOpen) {
-      change({ type: 'open', chat: wanted });
+      change({ name: 'open', data: wanted });
     }
-  }, [wanted, isListed, isCardsOpen]);
+  }, [wanted, isListed, isCardsOpen, state.customer]);
 
   // Everything shows at once, so nothing moves while the earlier messages come.
-  if (!state.isReady && ['Connecting', 'Connected'].includes(status)) {
+  if (!state.isReady && status !== 'lost') {
     return null;
   }
 
@@ -47,7 +47,6 @@ function App() {
         onView={(isOpen) => go(isOpen ? 'calls' : 'chat', nameRoute(state.current))}
         onCards={() => go('cards')}
         onOpen={(chat) => {
-          change({ type: 'open', chat });
           go('chat', nameRoute(chat));
           // The list can hide the input until the next frame.
           requestAnimationFrame(() => input.current?.focus());
@@ -73,7 +72,7 @@ function App() {
             input={input}
             isHidden={isListOpen}
             onQuickReply={() => {
-              change({ type: 'hideQuickReply' });
+              change({ name: 'hideQuickReply' });
               input.current?.focus();
             }}
           />

@@ -5,12 +5,15 @@ import { join } from 'node:path';
 import { normalizePath, type Plugin, type ResolvedConfig, runnerImport } from 'vite';
 
 import { checkMessages } from '#server/check/messages';
-import { isObject } from '#server/check/rules';
-import { type Card, type CardMessage, NAME, readPart } from '#shared/card';
+import { type Card, type CardMessage, CODE, NAME } from '#shared/card';
+import { isObject, readPart } from '#shared/json';
+import { printDetail } from '#shared/refusal';
 
 import { readSource } from './source';
 
-export const isCode = (file: string) => /\.[jt]sx?$/.test(file);
+export const findFile = ({ root }: ResolvedConfig, file = '') => join(root, 'cards', file);
+
+export const isCode = (file: string) => CODE.test(file);
 
 // A card can use action() of kidoku, and that package also imports a module that only Workers have.
 const workers: Plugin = {
@@ -46,7 +49,7 @@ const findProblems = (message: CardMessage) =>
     ?.details?.filter(
       ({ property = '' }) => !NAME.test(String(readPart(message.contents, property))),
     )
-    .map(({ property, message: problem }) => [property, problem].filter(Boolean).join(': ')) ?? [];
+    .map(printDetail) ?? [];
 
 function draw(file: string, source: string, name: string, value: unknown): Card | undefined {
   const { asked, values } = createValues();
@@ -71,8 +74,9 @@ function draw(file: string, source: string, name: string, value: unknown): Card 
 }
 
 // Runs the source, which can be newer than the file.
-export async function runSource({ root, resolve }: ResolvedConfig, file: string, source: string) {
-  const path = join(root, 'cards', file);
+export async function runSource(config: ResolvedConfig, file: string, source: string) {
+  const { root, resolve } = config;
+  const path = findFile(config, file);
   const newer: Plugin = {
     name: 'kidoku-card',
     enforce: 'pre',
@@ -99,16 +103,16 @@ export async function runSource({ root, resolve }: ResolvedConfig, file: string,
   }
 }
 
-export async function listFiles({ root }: ResolvedConfig) {
-  const folder = join(root, 'cards');
+export async function listFiles(config: ResolvedConfig) {
+  const folder = findFile(config);
 
   return existsSync(folder)
     ? (await readdir(folder)).filter(isCode).toSorted((a, b) => a.localeCompare(b))
     : [];
 }
 
-export const readCode = ({ root }: ResolvedConfig, file: string) =>
-  readFile(join(root, 'cards', file), 'utf8');
+export const readCode = (config: ResolvedConfig, file: string) =>
+  readFile(findFile(config, file), 'utf8');
 
 async function loadFile(config: ResolvedConfig, file: string): Promise<Card[]> {
   try {

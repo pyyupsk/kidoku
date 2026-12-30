@@ -1,12 +1,11 @@
-export type Detail = { message: string; property?: string };
+import type { Fields } from '#shared/json';
+import type { Detail } from '#shared/refusal';
+
 export type Rule = (value: unknown) => string | undefined;
 export type Rules = Record<string, Rule>;
-export type Fields = Record<string, unknown>;
 
 const segmenter = new Intl.Segmenter();
 
-export const isObject = (value: unknown): value is Fields =>
-  typeof value === 'object' && value !== null;
 export const isMissing = (value: unknown) => value === undefined || value === null;
 
 // LINE also takes a number where it wants a text.

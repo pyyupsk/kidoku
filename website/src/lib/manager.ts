@@ -1,4 +1,4 @@
-const KEY = 'kidoku-manager'; // the script in the head of `layouts/docs.astro` reads it too
+export const KEY = 'kidoku-manager';
 
 /** Shows the commands of the package manager that a person picks, on every page. */
 export function pickManager(buttons: HTMLElement[]) {

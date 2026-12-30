@@ -1,4 +1,4 @@
-import type { Sticker } from '#shared/message';
+import { findSticker, type Sticker } from '#shared/message';
 
 type Props = { onPick: (sticker: Sticker) => void };
 
@@ -20,7 +20,7 @@ export function StickerPicker({ onPick }: Readonly<Props>) {
           >
             <img
               class="size-16 object-contain"
-              src={`https://stickershop.line-scdn.net/stickershop/v1/sticker/${stickerId}/android/sticker.png`}
+              src={findSticker(stickerId)}
               alt={`Sticker ${stickerId}`}
             />
           </button>

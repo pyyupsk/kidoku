@@ -1,16 +1,15 @@
+import { writeFile, writePath } from '#utils/address.ts';
+
 type Page = { origin: string; id: string };
 
 const PROJECT = 'kidoku, a TypeScript framework for LINE bots';
 
 // ChatGPT does not open every .md address, so a chat gets the page itself.
-function writeQuestion({ origin, id }: Page) {
-  const path = id === 'index' ? '' : `${id}/`;
-
-  return `Read ${origin}/docs/${path} and help me with ${PROJECT}.`;
-}
+const writeQuestion = ({ origin, id }: Page) =>
+  `Read ${origin}${writePath(id)} and help me with ${PROJECT}.`;
 
 const writeTask = ({ origin, id }: Page) =>
-  `Read ${origin}/docs/${id}.md and help me with ${PROJECT}. ${origin}/llms.txt lists all pages.`;
+  `Read ${origin}${writeFile(id)} and help me with ${PROJECT}. ${origin}/llms.txt lists all pages.`;
 
 const LINKS = {
   chatgpt: (page: Page) =>

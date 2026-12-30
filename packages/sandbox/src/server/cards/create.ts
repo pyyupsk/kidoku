@@ -1,9 +1,9 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { join, parse } from 'node:path';
+import { parse } from 'node:path';
 
 import type { ResolvedConfig } from 'vite';
 
-import { listFiles } from './load';
+import { findFile, listFiles } from './load';
 
 const print = (name: string, title: string) => `import type { FlexMessage } from 'kidoku';
 
@@ -24,7 +24,6 @@ export const ${name} = (): FlexMessage => ({
 });
 `;
 
-// Writes a new file with a small card, such as cards/order.ts with orderCard.
 export async function createCard(config: ResolvedConfig, wanted: string) {
   if (!/^[a-z][a-z\d]*(-[a-z\d]+)*$/i.test(wanted)) {
     throw new Error('Use only English letters, numbers and "-" in the name, such as order.');
@@ -40,11 +39,14 @@ export async function createCard(config: ResolvedConfig, wanted: string) {
   const camel = wanted.replaceAll(/-(.)/g, (_, letter: string) => letter.toUpperCase());
   const name = /card$/i.test(camel) ? camel : `${camel}Card`;
   const words = wanted.replaceAll('-', ' ');
-  const folder = join(config.root, 'cards');
-  await mkdir(folder, { recursive: true });
-  await writeFile(join(folder, file), print(name, words.charAt(0).toUpperCase() + words.slice(1)), {
-    flag: 'wx',
-  });
+  await mkdir(findFile(config), { recursive: true });
+  await writeFile(
+    findFile(config, file),
+    print(name, words.charAt(0).toUpperCase() + words.slice(1)),
+    {
+      flag: 'wx',
+    },
+  );
 
   return { file, name };
 }

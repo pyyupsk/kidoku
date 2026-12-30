@@ -1,11 +1,11 @@
+import { type Fields, isObject } from '#shared/json';
+import type { Detail, Refusal } from '#shared/refusal';
+
 import { checkAction } from './actions';
 import { checkFlex } from './flex';
 import {
   checkFields,
-  type Detail,
-  type Fields,
   isMissing,
-  isObject,
   list,
   optional,
   picture,
@@ -14,8 +14,6 @@ import {
   type Rules,
 } from './rules';
 import { checkTemplate } from './templates';
-
-export type Refusal = { message: string; details?: Detail[] };
 
 const filled: Rule = (value) =>
   isMissing(value) || (typeof value === 'string' && value.trim() === '')

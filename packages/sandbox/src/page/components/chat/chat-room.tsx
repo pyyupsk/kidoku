@@ -2,16 +2,16 @@ import { IconArrowUp, IconPlus } from '@tabler/icons-preact';
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
+import { BotFace } from '#components/ui/bot-face';
 import { useLive } from '#page/hooks/useLive';
 import { follow, send, sendImage, tap } from '#page/lib/send';
+import { readReasons } from '#page/utils/call-text';
 import { cn } from '#page/utils/cn';
-import { safe } from '#page/utils/safe';
 import { findFailure, nameChat, type State } from '#page/utils/state';
-import { readReasons } from '#shared/call';
-import { type Action, IMAGE_TYPES, type Place, type Sticker } from '#shared/message';
+import type { Action } from '#shared/action';
+import { IMAGE_TYPES, type Place, type Sticker } from '#shared/message';
 
 import { AttachPanel, type AttachView } from './attach-panel';
-import { BotFace } from './bot-face';
 import { MessageItem } from './message-item';
 
 type Props = {
@@ -38,10 +38,9 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
 
   const scrollDown = () => list.current?.scrollTo({ top: list.current.scrollHeight });
 
-  // A problem adds a line above the chat on a narrow screen.
-  useLayoutEffect(scrollDown, [current, messages.length, failure?.id, isHidden, state.problem]);
+  useLayoutEffect(scrollDown, [current, messages.length, failure?.id]);
 
-  // The panel and the keyboard of a phone take room from the messages.
+  // The panel, the keyboard of a phone and a problem take room from the messages.
   useEffect(() => {
     const element = list.current;
 
@@ -61,17 +60,22 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
     setIsAttaching(true);
   }
 
+  const pickImage = () => picker.current?.click();
+
+  // These open something first, and the person can still go back.
+  const openers: Record<string, () => void> = {
+    location: () => handleView('location'),
+    camera: pickImage,
+    cameraRoll: pickImage,
+  };
+
   function handleTap(action: Action) {
-    switch (action.type) {
-      case 'location':
-        handleView('location');
-        break;
-      case 'camera':
-      case 'cameraRoll':
-        picker.current?.click();
-        break;
-      default:
-        void tap(current, action);
+    const open = openers[action.type];
+
+    if (open) {
+      open();
+    } else {
+      void tap(current, action);
     }
   }
 
@@ -82,9 +86,11 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
   }
 
   async function handleMessage(message: Sticker | Place) {
-    const [error] = await safe(send(current, { message }));
+    const [error] = await send(current, { message });
 
-    if (!error) {
+    if (error) {
+      setProblem(error.message);
+    } else {
       closePanel();
     }
   }
@@ -96,11 +102,11 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
       return;
     }
 
-    const wrong = await sendImage(current, file);
+    const [error] = await sendImage(current, file);
     field.value = ''; // so the same file can go again
 
-    if (wrong) {
-      setProblem(wrong);
+    if (error) {
+      setProblem(error.message);
       setIsAttaching(true);
     } else {
       closePanel();
@@ -118,7 +124,7 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
 
     field.value = '';
 
-    const [error] = await safe(send(current, { text }));
+    const [error] = await send(current, { text });
 
     if (error) {
       field.value ||= text;
@@ -207,8 +213,8 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
             type="button"
             class="min-h-9 shrink-0 rounded-full bg-pill px-4 text-theirs"
             onClick={() => {
-              // These stay until the person sends something.
-              if (!['location', 'camera', 'cameraRoll'].includes(action.type)) {
+              // The others stay until the person sends something.
+              if (!openers[action.type]) {
                 onQuickReply();
               }
 
@@ -224,7 +230,7 @@ export function ChatRoom({ state, input, isHidden, onQuickReply }: Readonly<Prop
         view={view}
         problem={problem}
         onView={handleView}
-        onImage={() => picker.current?.click()}
+        onImage={pickImage}
         onSend={(message) => void handleMessage(message)}
       />
       <input

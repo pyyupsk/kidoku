@@ -1,4 +1,4 @@
-/* The text of a docs page comes from Markdown, so it has no classes. */
+/* The text and the code blocks of the docs come from Markdown, so they have few classes. */
 @layer components {
   .prose {
     font-size: 1.0625rem;
@@ -15,7 +15,7 @@
       line-height: 1.2;
       letter-spacing: -0.015em;
       text-wrap: balance;
-      scroll-margin-top: --spacing(24);
+      scroll-margin-top: calc(var(--spacing-under-bar) + 1rem);
     }
 
     > h3 {
@@ -23,7 +23,7 @@
       font-size: 1.25rem;
       font-weight: 600;
       line-height: 1.3;
-      scroll-margin-top: --spacing(24);
+      scroll-margin-top: calc(var(--spacing-under-bar) + 1rem);
     }
 
     > :is(h2, h3) + * {
@@ -37,7 +37,7 @@
 
     /* The bar covers the top. `scroll-padding` would move the page for a focus in the bar too. */
     :is(a, button, pre) {
-      scroll-margin-top: --spacing(20);
+      scroll-margin-top: var(--spacing-under-bar);
     }
 
     a {

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks';
 
-import { FlexCard, isCarousel } from '#components/chat/flex-card';
+import { FlexCard, isCarousel } from '#components/flex/flex-card';
 import { Button } from '#components/ui/button';
 import { cn } from '#page/utils/cn';
 import { type Draft, drawDraft, nameCard } from '#page/utils/draft';
