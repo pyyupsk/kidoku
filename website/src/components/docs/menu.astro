@@ -6,8 +6,8 @@ const groups = await readMenu();
 
 {groups.map(({ title, pages }) => (
   <div>
-    <h2 class="px-3 text-sm text-muted">{title}</h2>
-    <ul class="mt-1">
+    <p class="px-3 text-sm text-muted">{title}</p>
+    <ul aria-label={title} class="mt-1">
       {pages.map((page) => (
         <li>
           <a

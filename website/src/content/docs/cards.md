@@ -1,6 +1,7 @@
 ---
 title: Cards
-description: Design a Flex Message in the browser, and keep it in your code.
+search: Design LINE Flex Messages in TypeScript
+description: Design a LINE Flex Message in the browser, and keep it in your code.
 ---
 
 A card is a [Flex Message](https://developers.line.biz/en/docs/messaging-api/using-flex-messages/) of LINE. In a kidoku project, each card is a TypeScript function in the folder `cards/`. The sandbox shows all of them, and you can change them there.

@@ -6,7 +6,7 @@ interface Props {
 }
 ---
 
-<h2 class="text-sm text-muted">On this page</h2>
+<p class="text-sm text-muted">On this page</p>
 <ul data-contents class="contents-list mt-3">
   {Astro.props.headings
     .filter(({ depth }) => depth === 2)

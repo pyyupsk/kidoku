@@ -77,3 +77,30 @@ it('keeps the 404 page out of search', () => {
   expect(html).not.toContain('rel="canonical"');
   expect(html).toContain('href="/docs/"');
 });
+
+it('says in each title and description that the page is about LINE', () => {
+  const texts = DOCS.map((path) => {
+    const html = readPage(path);
+
+    return {
+      title: /<title>([^<]+)<\/title>/.exec(html)?.[1] ?? '',
+      description: /<meta name="description" content="([^"]+)"/.exec(html)?.[1] ?? '',
+    };
+  });
+
+  expect(new Set(texts.map(({ title }) => title)).size).toBe(DOCS.length);
+  expect(texts.filter(({ title }) => !title.includes('LINE') || title.length > 60)).toEqual([]);
+  expect(texts.filter(({ description }) => !description.includes('LINE'))).toEqual([]);
+});
+
+it('starts the headings of a page with its name', () => {
+  const first = DOCS.map((path) => /<h[1-6]/.exec(readPage(path))?.[0]);
+
+  expect(new Set(first)).toEqual(new Set(['<h1']));
+});
+
+it('keeps the types of the samples out of the text of a page', () => {
+  const text = readPage('/docs/routes/').replaceAll(/<script[^>]*>.*?<\/script>/gs, '');
+
+  expect(text).not.toContain('(method)');
+});

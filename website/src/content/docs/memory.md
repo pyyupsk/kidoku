@@ -1,6 +1,7 @@
 ---
 title: Memory
-description: Remember something about a chat, such as a question that waits for its answer.
+search: 'LINE bot memory: save data about a chat'
+description: Let your LINE bot remember something about a chat, such as a question that waits for its answer.
 ---
 
 `chat` remembers values for one chat. This bot asks for a size, and knows that the next message is the answer:

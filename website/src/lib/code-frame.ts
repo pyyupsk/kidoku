@@ -113,7 +113,7 @@ export const codeFrame: Transformer = {
           bar,
           ...readElements(root),
           ...(hints.length > 0
-            ? [create('div', { hidden: '', 'data-hints': '', ...HIDDEN }, hints)]
+            ? [create('script', { type: 'text/html', 'data-hints': '' }, hints)] // not text of the page
             : []),
         ]),
       ];

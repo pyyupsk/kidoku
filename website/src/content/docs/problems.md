@@ -1,6 +1,7 @@
 ---
 title: Fix a problem
-description: Find out why the bot does not answer, answers twice or answers late.
+search: Fix a LINE bot that does not answer
+description: Find out why your LINE bot does not answer, answers twice or answers late.
 ---
 
 Start with the log. kidoku writes there what failed and why, and each line of it starts with `kidoku:`.

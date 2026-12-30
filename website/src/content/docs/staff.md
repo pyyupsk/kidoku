@@ -1,6 +1,7 @@
 ---
 title: Staff and other chats
-description: Tell your staff about a customer, and let a person take over the chat.
+search: Hand a LINE bot chat over to your staff
+description: Tell your staff in a LINE group about a customer, and let a person take over the chat.
 ---
 
 Your staff can sit in a LINE group with the bot. The bot sends them messages there, and stops in a chat when a person wants to answer.

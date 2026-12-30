@@ -1,6 +1,7 @@
 ---
 title: Deploy a change
-description: Put new code online while customers write to your bot.
+search: Update a LINE bot while customers write to it
+description: Put new code online while customers write to your LINE bot.
 ---
 
 Run the same command as the first time:

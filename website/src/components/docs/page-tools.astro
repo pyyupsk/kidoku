@@ -77,8 +77,8 @@ const LINK =
   <div id="page-menu" popover data-page={id} class="page-menu pop">
     {ASK.map(({ title, agents }) => (
       <div class="mb-3 noscript:hidden">
-        <h2 class={TITLE}>{title}</h2>
-        <ul>
+        <p class={TITLE}>{title}</p>
+        <ul aria-label={title}>
           {agents.map(({ name, agent, icon: Icon }) => (
             <li>
               <a data-agent={agent} target="_blank" rel="noopener" class={LINK}>
@@ -90,8 +90,8 @@ const LINK =
         </ul>
       </div>
     ))}
-    <h2 class={TITLE}>Read as text</h2>
-    <ul>
+    <p class={TITLE}>Read as text</p>
+    <ul aria-label="Read as text">
       {FILES.map(({ name, href, icon: Icon }) => (
         <li>
           <a href={href} class={LINK}>

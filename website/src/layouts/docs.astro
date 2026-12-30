@@ -18,11 +18,12 @@ interface Props {
   id: string;
   markdown: string;
   title: string;
+  search: string;
   description: string;
   headings: MarkdownHeading[];
 }
 
-const { id, markdown, title, description, headings } = Astro.props;
+const { id, markdown, title, search, description, headings } = Astro.props;
 
 const trail = [
   { name: 'kidoku', path: '/' },
@@ -31,7 +32,7 @@ const trail = [
 ];
 ---
 
-<Page title={`${title} | kidoku`} description={description} data={writeTrail(trail, Astro.site)}>
+<Page title={`${search} | kidoku`} description={description} data={writeTrail(trail, Astro.site)}>
   <link slot="head" rel="alternate" type="text/markdown" href={`/docs/${id}.md`} />
   <link slot="head" rel="license" href="/licenses/lobe-icons.txt" />
   <script is:inline slot="head">

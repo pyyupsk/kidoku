@@ -1,6 +1,7 @@
 ---
 title: Start a bot
-description: Make a LINE bot and chat with it in your browser, without a LINE account.
+search: Start a LINE bot with TypeScript
+description: Make a LINE bot in TypeScript and chat with it in your browser, without a LINE account.
 ---
 
 You need [Bun](https://bun.sh) or [Node.js](https://nodejs.org). You do not need a LINE account yet, because the sandbox acts as LINE on your computer.

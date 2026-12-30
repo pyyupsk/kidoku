@@ -1,5 +1,6 @@
 ---
 title: Put it online
+search: Deploy a LINE bot to Cloudflare Workers
 description: Connect the bot to a LINE Official Account and deploy it to Cloudflare Workers.
 ---
 

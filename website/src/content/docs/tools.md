@@ -1,6 +1,7 @@
 ---
 title: Tools and approval
-description: Let the agent do work, and let a person decide about the important part.
+search: AI tools and human approval in a LINE bot
+description: Let the AI agent of your LINE bot do work, and let a person decide about the important part.
 ---
 
 A tool is a function that the model can call, for example to find an order or to pay money back. The model decides when to use it, so it can be wrong. For work that costs money, a person can decide first.

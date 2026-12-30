@@ -1,6 +1,7 @@
 ---
 title: Add it to your app
-description: Use kidoku in a Hono app that already runs on Cloudflare Workers.
+search: Add a LINE bot to a Hono app
+description: Add a LINE bot to a Hono app that already runs on Cloudflare Workers.
 ---
 
 This page is for an app that already runs on Cloudflare Workers and has a `cloudflare.config.ts`. For a new project, [start a bot](/docs/) with one command.

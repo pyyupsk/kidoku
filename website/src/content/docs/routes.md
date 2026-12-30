@@ -1,6 +1,7 @@
 ---
 title: Routes
-description: A route says which messages it takes, and what the bot answers.
+search: LINE bot routes for texts, buttons and photos
+description: A route says which LINE messages it takes, such as a text, a photo or a tap on a button, and what the bot answers.
 ---
 
 A bot is a list of routes. The first route that matches gives the answer, and the rest do not run:

@@ -1,6 +1,7 @@
 ---
 title: LINE limits
-description: How long a text can be, how many buttons fit, and who tells you when it is too much.
+search: 'LINE Messaging API limits: texts, buttons, Flex'
+description: How long a LINE text can be, how many buttons fit, and who tells you when it is too much.
 ---
 
 LINE refuses the whole answer when one part breaks a limit. The customer then gets nothing, and kidoku logs the reason. The [sandbox](/docs/sandbox/) refuses the same messages, so try a long one there.

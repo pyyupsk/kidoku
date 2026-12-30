@@ -1,6 +1,7 @@
 ---
 title: Plugins
-description: Run code around every message, also when no route matches.
+search: 'LINE bot plugins: run code for every message'
+description: Run code around every LINE message, also when no route matches.
 ---
 
 A plugin runs before the routes and sees every event that the bot can answer. kidoku has one, [`handoff`](/docs/staff/#hand-a-chat-over-to-a-person), and you can write your own.

@@ -1,6 +1,7 @@
 ---
 title: Do work once
-description: Save the result of an order or a payment, so that an error later does not repeat it.
+search: Do not repeat an order or payment in a LINE bot
+description: Save the result of an order or a payment, so that your LINE bot does not repeat it after an error.
 ---
 
 If a handler fails, kidoku runs it again from the start. Put work that must not happen twice in a `step`:

@@ -1,6 +1,7 @@
 ---
 title: How it works
-description: What happens to a message from the moment it arrives, and what kidoku does when something fails.
+search: How a LINE bot keeps messages when something fails
+description: What happens to a LINE message from the moment it arrives, and what kidoku does when something fails.
 ---
 
 LINE sends each message to your bot and waits for "got it". Many bots say it first and do the work after that. If the work then fails, the message is gone, and the customer sees that you read it and gets no answer.

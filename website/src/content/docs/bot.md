@@ -1,6 +1,7 @@
 ---
 title: Bot and handler
-description: Every method of a bot, every value of a handler, and every helper, on one page.
+search: 'LINE bot API reference: bot, handler and helpers'
+description: Every method of a LINE bot, every value of a handler, and every helper, on one page.
 ---
 
 This page is for looking things up. To learn how the parts work together, start with [Routes](/docs/routes/).

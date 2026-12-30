@@ -1,6 +1,7 @@
 ---
 title: Chat and problems
-description: Try your bot in the browser, and see what it does when LINE fails.
+search: Test a LINE bot without a LINE account
+description: Try your LINE bot in the browser, and see what it does when LINE fails.
 ---
 
 The sandbox acts as LINE on your computer. Your bot runs as it is, with a real signature and a real Durable Object, but its calls to LINE stay on your computer. A call to another service, such as an AI model, is real.

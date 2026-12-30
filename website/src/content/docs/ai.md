@@ -1,6 +1,7 @@
 ---
 title: Answer with AI
-description: Let an AI model answer the messages that no route takes.
+search: Answer LINE messages with an AI agent
+description: Let an AI model answer the LINE messages that no route takes.
 ---
 
 `@kidoku/ai` connects an agent of the [AI SDK](https://ai-sdk.dev) to your bot. An agent is a model with instructions and, if you want, [tools](/docs/tools/). Your routes still answer first, and the model gets the rest.

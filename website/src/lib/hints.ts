@@ -28,8 +28,9 @@ export function showHints(tip: HTMLElement, frames: HTMLElement[]) {
   };
 
   const open = (name: HTMLElement) => {
-    const types = name.closest('.code-frame')?.querySelector('[data-hints]');
-    const type = types?.children[Number(name.dataset['hint'])];
+    const types = name.closest('.code-frame')?.querySelector('[data-hints]')?.textContent ?? '';
+    const { body } = new DOMParser().parseFromString(types, 'text/html');
+    const type = body.children[Number(name.dataset['hint'])];
 
     if (!type || name === current) {
       return;
@@ -41,7 +42,7 @@ export function showHints(tip: HTMLElement, frames: HTMLElement[]) {
     current = name;
     name.dataset['open'] = '';
     name.setAttribute('aria-describedby', tip.id);
-    tip.replaceChildren(...type.cloneNode(true).childNodes);
+    tip.replaceChildren(...type.childNodes);
     tip.showPopover();
     place(tip, name);
   };

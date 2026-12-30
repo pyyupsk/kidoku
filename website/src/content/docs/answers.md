@@ -1,6 +1,7 @@
 ---
 title: Answers
-description: Send texts, pictures, buttons and cards, or stay silent.
+search: Send texts, images and buttons from a LINE bot
+description: Send texts, pictures, buttons and cards from your LINE bot, or stay silent.
 ---
 
 An answer is a text, a message, a list of up to five of them, or `null`. You can write it in the route, or return it from a handler.
