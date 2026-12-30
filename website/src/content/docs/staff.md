@@ -130,3 +130,5 @@ const person = handoff<Env>({
 ```
 
 `text` is empty when the customer sent a sticker or a photo, and LINE refuses a card with an empty text. If LINE refuses your card, kidoku logs the reason and sends the default one.
+
+`name` is the name that the customer has in LINE. If LINE does not give it, `name` is the end of the chat id, such as `…2345`.

@@ -183,7 +183,7 @@ If you write your own `request`, show all of `input`. The tool gets exactly that
 
 ## Call a person
 
-Give the agent the tool `callPerson` and the [`handoff`](https://github.com/pyyupsk/kidoku/tree/main/packages/kidoku#readme) plugin of kidoku. The agent then hands the chat over when the customer asks for a person, or when it cannot help:
+Give the agent the tool `callPerson` and the [`handoff`](https://kidoku.fasu.dev/docs/staff/#hand-a-chat-over-to-a-person) plugin of kidoku. The agent then hands the chat over when the customer asks for a person, or when it cannot help:
 
 ```ts
 import { ai, callPerson } from '@kidoku/ai';

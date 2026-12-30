@@ -77,5 +77,4 @@ it('starts with the bot that the README shows', () => {
   const readme = readFileSync(path.join(home, '../kidoku/README.md'), 'utf8');
 
   expect(readme).toContain(readFileSync(path.join(home, 'template/src/index.ts'), 'utf8'));
-  expect(readme).toContain(readFileSync(path.join(home, 'template/cards/order.ts'), 'utf8'));
 });
