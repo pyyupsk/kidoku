@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { Bot } from '#bot';
 import { handoff } from '#handoff';
 
-import { mockLine, mockLogs, openInbox, readSent, send, textEvent } from './support';
+import { countWaiting, mockLine, mockLogs, openInbox, readSent, send, textEvent } from './support';
 
 const customer = { type: 'user', userId: 'U-customer' };
 const group = { type: 'group', groupId: 'C-staff', userId: 'U-staff' };
@@ -27,7 +27,7 @@ async function sendAndRead(line: ReturnType<typeof mockLine>, event: object) {
 async function sendAndExpectNothing(line: ReturnType<typeof mockLine>, event: object) {
   const before = line.mock.calls.length;
   await send([event]);
-  await new Promise((resolve) => setTimeout(resolve, 200));
+  await vi.waitFor(async () => expect(await countWaiting('U-customer')).toBe(0), 3000);
   expect(line).toHaveBeenCalledTimes(before);
 }
 

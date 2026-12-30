@@ -13,11 +13,12 @@ import {
   showWork,
 } from '#lib/approval';
 import type { HandoffContext, TextContext } from '#lib/context';
-import { hold } from '#lib/hold';
+import { dropHeld, hold, readHeld, release } from '#lib/hold';
 import { showLoading } from '#lib/loading';
 import { createMemory, DAY, type Turn } from '#lib/memory';
-import { dropOpen, findHeld, type Pending, setOpen } from '#lib/open';
+import { findHeld, type Pending, setOpen } from '#lib/open';
 import { splitText } from '#utils/split';
+import { TEXTS } from '#utils/texts';
 
 export { callPerson } from './person';
 
@@ -120,24 +121,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
   handoff,
   texts,
 }: Options<B>): Assistant<B> {
-  const says: Texts = {
-    limit: 'You sent many messages. Please try again later.',
-    empty: 'Sorry, I have no answer. Please ask in another way.',
-    wait: 'I asked a person. Please wait for the answer.',
-    unreachable: 'Sorry, I cannot reach our staff right now. Please try again later.',
-    tooLong: 'Sorry, this request is too long to check. Please ask for less at once.',
-    label: 'Needs approval',
-    customer: 'Customer',
-    message: 'Message',
-    request: describe,
-    approveButton: 'Allow',
-    denyButton: 'Do not allow',
-    approved: 'Allowed. The customer gets the answer.',
-    denied: 'Not allowed. The customer gets the answer.',
-    notDone: 'This was not allowed, so it was not done.',
-    expired: 'This request has ended.',
-    ...texts,
-  };
+  const says: Texts = { ...TEXTS, request: describe, ...texts };
 
   checkLength(says.approveButton, 40, 'approveButton');
   checkLength(says.denyButton, 40, 'denyButton');
@@ -255,8 +239,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
     const isSent = await pushNow(group, card);
 
     if (!isSent) {
-      await chat.delete(`ai:pending:${event.webhookEventId}`);
-      await dropOpen(context, result.requests);
+      await release(context, result.requests);
     }
 
     const text = isSent ? says.wait : says.unreachable;
@@ -333,9 +316,8 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
       }
 
       const customer = openChat(tap.chat);
-      const key = `ai:pending:${tap.id}`;
       // A step, because a change of another chat stays when this handler fails and runs again.
-      const pending = await step('ai:pending', () => customer.get<Pending<B>>(key));
+      const pending = await step('ai:pending', () => readHeld<B>(customer, tap.id));
 
       if (!pending) {
         return says.expired;
@@ -348,7 +330,7 @@ export function ai<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>({
         return null;
       }
 
-      await customer.delete(key);
+      await dropHeld(customer, tap.id);
       const work = { env, event: pending.event, chat: customer, step };
       const decided = await decide(work, pending, {
         ...tools,

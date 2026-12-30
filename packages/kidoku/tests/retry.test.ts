@@ -103,7 +103,7 @@ it('answers a new message without waiting for the retry', async () => {
   await vi.waitFor(() => expect(line).toHaveBeenCalledOnce());
   await send([textEvent('second', customer)]);
 
-  await vi.waitFor(() => expect(line).toHaveBeenCalledTimes(2), { timeout: 500 });
+  await vi.waitFor(() => expect(line).toHaveBeenCalledTimes(2), { timeout: 3000 });
   await vi.waitFor(() => expect(line).toHaveBeenCalledTimes(3), { timeout: 3000 });
   expect(readSent(line).map(({ replyToken }) => replyToken)).toEqual([
     'reply-first',

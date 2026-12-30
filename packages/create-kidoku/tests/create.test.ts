@@ -66,7 +66,7 @@ it('creates a bot that is ready to deploy', { timeout: 60_000 }, () => {
 
 it.each([
   { name: 'no name', args: [], message: 'create-kidoku my-bot' },
-  { name: 'a name that Cloudflare refuses', args: ['My Bot'], message: 'my-bot' },
+  { name: 'a name that Cloudflare refuses', args: ['My Bot'], message: 'for example: my-bot' },
   { name: 'a folder with files', args: ['package'], message: 'not empty' },
 ])('stops at $name', ({ args, message }) => {
   const { status, stderr } = create(...args);

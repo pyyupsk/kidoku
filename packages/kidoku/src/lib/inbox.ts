@@ -2,6 +2,7 @@ import type { messagingApi } from '@line/bot-sdk';
 import { DurableObject } from 'cloudflare:workers';
 
 import type { AnyEvent } from '#utils/event';
+import { MAX_TRIES, waitAfter } from '#utils/retry';
 
 import { type Note, type NoteStore, readValue } from './chat';
 import { isRefused, type Keys, push, type SavedAnswer, sendAnswer } from './line';
@@ -38,8 +39,6 @@ class SlowError extends Error {}
 
 type InboxObject<B> = DurableObject<B> & NoteStore & { receive(event: AnyEvent): Promise<void> };
 
-const MAX_TRIES = 17; // about 18 hours
-
 // LINE can repeat an event, so its id stays for a day.
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -65,9 +64,7 @@ function createTimer() {
   };
 }
 
-function timeAfter(tries: number) {
-  return Date.now() + 1000 * 2 ** (tries - 1);
-}
+const timeAfter = (tries: number) => Date.now() + waitAfter(tries);
 
 function toTodo(event: AnyEvent, { to, messages }: Push): Todo {
   const answer = { messages, retryKey: crypto.randomUUID() };
@@ -146,25 +143,28 @@ export function createInbox<B extends Keys>(
       await this.#schedule();
     }
 
-    async #forget() {
+    async #listEnds() {
       const done = await this.ctx.storage.list<number>({ prefix: 'done:' });
       const notes = await this.ctx.storage.list<Note>({ prefix: 'note:' });
-      const old = [
-        ...[...done].filter(([, time]) => time <= Date.now() - DAY),
-        ...[...notes].filter(([, { until }]) => until <= Date.now()),
-      ];
 
-      await Promise.all(old.map(([key]) => this.ctx.storage.delete(key)));
+      return [
+        ...[...done].map(([key, time]) => ({ key, end: time + DAY })),
+        ...[...notes].map(([key, { until }]) => ({ key, end: until })),
+      ];
+    }
+
+    async #forget() {
+      const old = (await this.#listEnds()).filter(({ end }) => end <= Date.now());
+
+      await Promise.all(old.map(({ key }) => this.ctx.storage.delete(key)));
     }
 
     async #schedule() {
       const todos = await this.ctx.storage.list<Todo>({ prefix: 'todo:' });
-      const done = await this.ctx.storage.list<number>({ prefix: 'done:' });
-      const notes = await this.ctx.storage.list<Note>({ prefix: 'note:' });
+      const ends = await this.#listEnds();
       const times = [
         ...[...todos.values()].map(({ nextTry }) => nextTry),
-        ...[...done.values()].map((time) => time + DAY),
-        ...[...notes.values()].map(({ until }) => until),
+        ...ends.map(({ end }) => end),
       ];
 
       if (times.length > 0) {

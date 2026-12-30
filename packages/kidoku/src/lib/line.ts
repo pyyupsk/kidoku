@@ -1,13 +1,11 @@
 import type { messagingApi } from '@line/bot-sdk';
 
 import { type AnyEvent, readChat } from '#utils/event';
+import { ANSWER_TIME, TOKEN_LIFE } from '#utils/retry';
 
 export type Keys = { LINE_CHANNEL_ACCESS_TOKEN: string; LINE_CHANNEL_SECRET: string };
 
 export type SavedAnswer = { messages: messagingApi.Message[]; retryKey: string };
-
-// LINE promises that a reply token works for one minute.
-const TOKEN_LIFE = 60_000;
 
 class LineError extends Error {
   constructor(
@@ -31,7 +29,7 @@ async function post(token: string, path: string, body: object, headers = {}) {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', ...headers },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(ANSWER_TIME),
   });
 
   if (!response.ok) {
@@ -86,10 +84,7 @@ export async function isCardValid(token: string, card: messagingApi.Message) {
       throw error;
     }
 
-    console.error(
-      `kidoku: LINE refuses your own card, so the staff get the default one. ${String(error)}`,
-      error,
-    );
+    console.error(`kidoku: LINE refuses your own card. ${String(error)}`, error);
 
     return false;
   }
@@ -126,6 +121,7 @@ export async function readName(token: string, event: AnyEvent) {
   }
 }
 
+// The live sandbox of the website does the same, in `website/src/lib/line.ts`.
 export async function sendAnswer(
   token: string,
   event: AnyEvent,

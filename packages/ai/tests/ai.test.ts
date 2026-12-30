@@ -1,29 +1,14 @@
 import { ToolLoopAgent } from 'ai';
-import { MockLanguageModelV4 } from 'ai/test';
+import type { MockLanguageModelV4 } from 'ai/test';
 import { Bot } from 'kidoku';
 import { expect, it, vi } from 'vitest';
 
 import { ai } from '#ai';
 
+import { createModel } from './model';
 import { LOADING, mockLine, openChat, readAnswers } from './support';
 
 const MINUTE = 60_000;
-
-function createModel(reply: (call: number) => string) {
-  let calls = 0;
-
-  return new MockLanguageModelV4({
-    doGenerate: async () => ({
-      content: [{ type: 'text', text: reply(++calls) }],
-      finishReason: { unified: 'stop', raw: undefined },
-      usage: {
-        inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
-        outputTokens: { total: 1, text: 1, reasoning: undefined },
-      },
-      warnings: [],
-    }),
-  });
-}
 
 type Options = Partial<Parameters<typeof ai<Env>>[0]>;
 

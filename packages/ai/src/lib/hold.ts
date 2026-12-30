@@ -4,7 +4,26 @@ import { isCardValid, readName } from 'kidoku/card';
 import { createRequest, type Describe, describe, type Request, type Says } from './approval';
 import type { TextContext } from './context';
 import { DAY } from './memory';
-import { type Pending, setOpen } from './open';
+import { dropOpen, type Pending, setOpen } from './open';
+
+type Chat<B> = TextContext<B>['chat'];
+
+const pendingKey = (id: string) => `ai:pending:${id}`;
+
+export const readHeld = <B>(chat: Pick<Chat<B>, 'get'>, id: string) =>
+  chat.get<Pending<B>>(pendingKey(id));
+
+export const dropHeld = <B>(chat: Pick<Chat<B>, 'delete'>, id: string) =>
+  chat.delete(pendingKey(id));
+
+// Undoes `hold` when nobody got the request.
+export async function release<B>(
+  { event, chat }: Pick<TextContext<B>, 'event' | 'chat'>,
+  requests: Request[],
+) {
+  await dropHeld(chat, event.webhookEventId);
+  await dropOpen({ event, chat }, requests);
+}
 
 // Keeps the work of the agent until a person taps a button. Returns null if it is too long to show.
 export async function hold<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>(
@@ -40,7 +59,7 @@ export async function hold<B extends { LINE_CHANNEL_ACCESS_TOKEN: string }>(
   }
 
   const pending: Pending<B> = { event, messages, approvals: requests.map((item) => item.id) };
-  await chat.set(`ai:pending:${id}`, pending, { minutes: DAY });
+  await chat.set(pendingKey(id), pending, { minutes: DAY });
   await setOpen(chat, pending, { id });
 
   return request.messages;

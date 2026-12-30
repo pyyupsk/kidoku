@@ -10,7 +10,6 @@ const KEY = 'ai:turns';
 
 const read = async (chat: Chat) => (await chat.get<Turn[]>(KEY)) ?? [];
 
-// The last messages of each chat, which the agent sees again.
 export function createMemory({ messages, minutes }: { messages: number; minutes: number }) {
   return {
     read,

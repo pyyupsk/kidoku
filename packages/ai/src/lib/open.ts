@@ -11,7 +11,6 @@ export type Pending<B> = {
   approvals: string[];
 };
 
-// What a person decided, and the answer that the customer got.
 type Outcome = { note: string; answer: string };
 
 // The last request of a member for one tool. `end` is the time when its decision was carried out.

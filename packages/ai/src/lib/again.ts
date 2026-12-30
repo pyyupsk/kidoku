@@ -12,7 +12,6 @@ type Tools<B> = {
 
 const isFromUser = ({ role }: ModelMessage) => role === 'user';
 
-// Allows each request, unless `explain` gives a reason against it.
 function createAnswer<R extends { id: string }>(
   requests: R[],
   explain: (request: R) => string | null,

@@ -8,11 +8,12 @@ const usage = {
 type Reply = string | { cut: string } | { tools: Record<string, object> };
 
 // Each call of the model takes the next reply. 'fail' throws, 'stop' never ends, and `cut` is too long.
-export function createModel(replies: Reply[]) {
+export function createModel(replies: Reply[] | ((call: number) => string)) {
   const model = new MockLanguageModelV4({
     doGenerate: async () => {
       const call = model.doGenerateCalls.length;
-      const reply = replies[call - 1] ?? 'no reply left';
+      const reply =
+        typeof replies === 'function' ? replies(call) : (replies[call - 1] ?? 'no reply left');
 
       if (reply === 'fail') {
         throw new Error('overloaded');

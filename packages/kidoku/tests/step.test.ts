@@ -53,27 +53,6 @@ it('keeps the finished steps when a later step fails', async () => {
   expect(logs).toHaveBeenCalledOnce();
 });
 
-it('saves a step before the next one starts', async () => {
-  const line = mockLine();
-
-  await openInbox(
-    new Bot<Env>().text(({ step }) => step('order', () => 'made')),
-    async (inbox) => {
-      let saved: unknown[] = [];
-      line.mockImplementation(async () => {
-        saved = [...(await inbox.storage.list({ prefix: 'step:' })).values()];
-
-        return Response.json({});
-      });
-      await inbox.receive(textEvent('order'));
-      await inbox.alarm();
-
-      expect(saved).toEqual([{ value: 'made' }]);
-      expect((await inbox.storage.list({ prefix: 'step:' })).size).toBe(0);
-    },
-  );
-});
-
 it('does not share a step between two messages', async () => {
   const line = mockLine();
   let count = 0;

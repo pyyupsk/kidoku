@@ -1,6 +1,6 @@
 import { tool, ToolLoopAgent } from 'ai';
 import { Bot } from 'kidoku';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { assert, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { ai } from '#ai';
@@ -393,7 +393,7 @@ it('does not ask again while the allowed work runs, or for a message from that t
 
 it('does not ask again when the decision comes while the model thinks', async () => {
   const line = mockLine();
-  const { bot } = createBot([ask, { tools: { find: {} } }, again, 'It is paid.'], {
+  const { model, bot } = createBot([ask, { tools: { find: {} } }, again, 'It is paid.'], {
     staff: () => 'C-staff',
   });
 
@@ -401,8 +401,9 @@ it('does not ask again when the decision comes while the model thinks', async ()
     await say('refund please');
     find.mockImplementationOnce(async () => {
       const name = 'note:ai:open:U1:refund';
-      const { value, until } = (await storage.get<{ value: object; until: number }>(name)) ?? {};
-      await storage.put(name, { value: { ...value, end: Date.now() + 1 }, until });
+      const note = await storage.get<{ value: object; until: number }>(name);
+      assert(note);
+      await storage.put(name, { ...note, value: { ...note.value, end: Date.now() + 1 } });
 
       return 'order 7';
     });
@@ -411,6 +412,7 @@ it('does not ask again when the decision comes while the model thinks', async ()
 
   expect(readCards(line)).toHaveLength(1);
   expect(readAnswers(line).at(-1)).toEqual(['It is paid.']);
+  expect(JSON.stringify(model.doGenerateCalls.at(-1)?.prompt)).toContain('a person just decided');
 });
 
 it('still asks for other work while the first waits', async () => {

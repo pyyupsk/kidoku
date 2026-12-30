@@ -10,7 +10,6 @@ export type Request = { id: string; tool: string; input: unknown };
 
 const SCOPE = 'kidoku-ai';
 
-// The tool calls that wait for a person.
 export function findRequests(messages: ModelMessage[]): Request[] {
   const parts = messages.flatMap((message) =>
     message.role === 'assistant' && typeof message.content !== 'string' ? message.content : [],

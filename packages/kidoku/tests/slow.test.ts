@@ -54,9 +54,10 @@ it('stops waiting for a handler that never ends, and lets other messages go firs
 it('gives each step its own time', async () => {
   const logs = mockLogs();
   const line = mockLine();
+  const second = vi.fn(() => sleep(LIMIT - 1000));
   const bot = new Bot<Env>().text(async ({ step }) => {
     await step('one', () => sleep(LIMIT - 1000));
-    await step('two', () => sleep(LIMIT - 1000));
+    await step('two', second);
 
     return 'done';
   });
@@ -65,7 +66,7 @@ it('gives each step its own time', async () => {
     await inbox.receive(textEvent('hi'));
     const ended = inbox.alarm();
     await vi.advanceTimersByTimeAsync(LIMIT - 1000);
-    await vi.waitFor(() => expect(vi.getTimerCount()).toBe(2));
+    await vi.waitFor(() => expect(second).toHaveBeenCalledOnce());
     await vi.advanceTimersByTimeAsync(LIMIT - 1000);
     await ended;
   });

@@ -1,8 +1,10 @@
 import type { messagingApi } from '@line/bot-sdk';
 
 import { type Keys, readName } from '#lib/line';
+import { readInput } from '#utils/event';
 import { checkLength } from '#utils/limits';
 import { matchPath } from '#utils/pattern';
+import { createTexts } from '#utils/texts';
 
 import { action } from './action';
 import type { Context, Plugin } from './bot';
@@ -70,18 +72,7 @@ export function handoff<B extends Keys>({
   minutes?: number;
   texts?: Partial<Texts>;
 }): Handoff<B> {
-  const says: Texts = {
-    wait: 'One moment, please. A person will answer you here.',
-    unreachable: 'Sorry, I cannot reach our staff right now. Please try again later.',
-    label: 'Wants to talk to a person',
-    message: 'Message',
-    note: `The bot is off here for ${minutes} minutes. Start it when you finish.`,
-    resumeButton: 'Start the bot',
-    pauseButton: 'Keep it off',
-    resumed: 'The bot answers this customer again.',
-    paused: `The bot stays off for ${minutes} more minutes.`,
-    ...texts,
-  };
+  const says: Texts = { ...createTexts(minutes), ...texts };
 
   checkLength(says.resumeButton, 40, 'resumeButton');
   checkLength(says.pauseButton, 40, 'pauseButton');
@@ -94,9 +85,8 @@ export function handoff<B extends Keys>({
         throw new Error('kidoku: `staff` of handoff() returned no chat id.');
       }
 
-      const text =
-        event.type === 'message' && event.message.type === 'text' ? event.message.text : '';
-
+      const received = readInput(event);
+      const text = received?.kind === 'text' ? received.input : '';
       const name =
         (await readName(env.LINE_CHANNEL_ACCESS_TOKEN, event)) ?? `…${chat.id.slice(-4)}`;
 
